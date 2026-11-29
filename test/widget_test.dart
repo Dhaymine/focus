@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focus/core/database/app_database.dart';
 import 'package:focus/core/services/preferences_provider.dart';
+import 'package:focus/features/countdown/data/countdown_providers.dart';
 import 'package:focus/features/pomodoro/data/history_repository.dart';
 import 'package:focus/features/tasks/data/task_providers.dart';
 import 'package:focus/main.dart';
@@ -26,6 +27,8 @@ Future<void> _pumpApp(WidgetTester tester, String locale) async {
             .overrideWith((ref) => Stream.value(const <SubtaskRow>[])),
         categoriesProvider
             .overrideWith((ref) => Stream.value(const <CategoryRow>[])),
+        countdownsProvider
+            .overrideWith((ref) => Stream.value(const <CountdownRow>[])),
         todayStudyMsProvider.overrideWith((ref) => Stream.value(0)),
       ],
       child: const FocusApp(),
@@ -53,6 +56,13 @@ void main() {
     await tester.tap(find.text('Tasks'));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('No tasks yet'), findsOneWidget);
+  });
+
+  testWidgets('Navigating to Countdown shows the empty state', (tester) async {
+    await _pumpApp(tester, 'en');
+    await tester.tap(find.text('Countdown'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('No events yet'), findsOneWidget);
   });
 
   testWidgets('Arabic locale uses RTL', (tester) async {
