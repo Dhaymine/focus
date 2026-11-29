@@ -18,6 +18,7 @@ import 'features/focus/data/focus_blocker.dart';
 import 'features/pomodoro/data/legacy_history_migration.dart';
 import 'features/pomodoro/data/timer_controller.dart';
 import 'features/pomodoro/presentation/mini_window.dart';
+import 'features/sync/data/sync_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,12 +53,12 @@ class FocusApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final mini = ref.watch(miniWindowProvider);
 
-    // Keep these alive for the whole app lifetime: the timer engine
-    // (ticker, recovery, notifications), the Android widget updater and
-    // the app blocker (Focus mode).
+    // Keep these alive for the whole app lifetime: the timer engine,
+    // the Android widget updater, the app blocker and optional cloud sync.
     ref.read(timerControllerProvider);
     ref.read(widgetSyncProvider);
     ref.read(focusBlockerProvider);
+    ref.read(syncControllerProvider);
 
     return MaterialApp.router(
       title: 'FOCUS',
