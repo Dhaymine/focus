@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/countdown/presentation/countdown_editor_screen.dart';
 import '../../features/countdown/presentation/countdown_screen.dart';
 import '../../features/focus/presentation/focus_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -78,6 +79,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/task-editor',
         builder: (context, state) =>
             TaskEditorScreen(taskId: state.extra as String?),
+      ),
+      GoRoute(
+        path: '/countdown-editor',
+        builder: (context, state) =>
+            CountdownEditorScreen(countdownId: state.extra as String?),
       ),
     ],
   );
