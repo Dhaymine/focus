@@ -62,3 +62,24 @@ class TimerSessions extends Table {
   BoolColumn get completed => boolean()();
   TextColumn get taskId => text().nullable()();
 }
+
+@DataClassName('CountdownRow')
+class Countdowns extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  DateTimeColumn get targetAt => dateTime()();
+  IntColumn get colorValue =>
+      integer().withDefault(const Constant(0xFF7C5CFF))();
+
+  /// 0 = low, 1 = medium, 2 = high
+  IntColumn get importance => integer().withDefault(const Constant(1))();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
+  BoolColumn get notifyEnabled =>
+      boolean().withDefault(const Constant(true))();
+  TextColumn get backgroundPath => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
