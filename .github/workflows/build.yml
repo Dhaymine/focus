@@ -31,6 +31,9 @@ jobs:
       - name: Patch Android project (widgets)
         run: python3 tools/patch_android_widgets.py
 
+      - name: Patch Android project (focus mode)
+        run: python3 tools/patch_android_focus.py
+
       - name: Install dependencies
         run: flutter pub get
 
