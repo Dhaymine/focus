@@ -12,6 +12,7 @@ import '../../pomodoro/presentation/segment_labels.dart';
 import '../../pomodoro/presentation/timer_view.dart';
 import '../../sounds/data/audio_service.dart';
 import '../../tasks/data/task_providers.dart';
+import '../data/focus_blocker.dart';
 
 class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
@@ -55,6 +56,7 @@ class FocusScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
             ],
+            const _BlockBanner(),
             const _TaskBanner(),
             LayoutBuilder(
               builder: (context, c) {
@@ -79,6 +81,11 @@ class FocusScreen extends ConsumerWidget {
               runSpacing: 12,
               children: [
                 OutlinedButton.icon(
+                  onPressed: () => context.push('/focus-mode'),
+                  icon: const Icon(Icons.shield_outlined),
+                  label: Text(l10n.focusModeTitle),
+                ),
+                OutlinedButton.icon(
                   onPressed: () => context.push('/timer-settings'),
                   icon: const Icon(Icons.tune_rounded),
                   label: Text(l10n.timerSettings),
@@ -100,6 +107,31 @@ class FocusScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown while apps are being blocked.
+class _BlockBanner extends ConsumerWidget {
+  const _BlockBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(focusBlockerProvider);
+    if (!status.active) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: AppCard(
+        onTap: () => context.push('/focus-mode'),
+        child: Row(
+          children: [
+            const Icon(Icons.shield_rounded),
+            const SizedBox(width: 12),
+            Expanded(child: Text(l10n.blockStatusActive)),
           ],
         ),
       ),
