@@ -11,6 +11,7 @@ import '../../features/pomodoro/presentation/appearance_screen.dart';
 import '../../features/pomodoro/presentation/fullscreen_timer_screen.dart';
 import '../../features/pomodoro/presentation/timer_settings_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/sounds/presentation/ambient_screen.dart';
 import '../../features/sounds/presentation/sound_settings_screen.dart';
 import '../../features/statistics/presentation/statistics_screen.dart';
 import '../../features/tasks/presentation/task_editor_screen.dart';
@@ -68,6 +69,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/sound-settings',
         builder: (context, state) => const SoundSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/ambient',
+        builder: (context, state) => const AmbientScreen(),
       ),
       GoRoute(
         path: '/appearance',
