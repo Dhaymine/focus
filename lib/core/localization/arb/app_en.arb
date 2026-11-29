@@ -328,5 +328,51 @@
   "addProgram": "Add program (.exe)",
   "noAppsSelected": "No programs selected yet",
   "appsLoadFailed": "Could not load the app list",
-  "windowsExeHint": "Pick the .exe file of each program. Microsoft Store apps are not supported."
+  "windowsExeHint": "Pick the .exe file of each program. Microsoft Store apps are not supported.",
+  "statsTotalStudy": "Total study time",
+  "statsToday": "Today",
+  "statsLast7": "Last 7 days",
+  "statsLast30": "Last 30 days",
+  "statsPomodoros": "Pomodoros completed",
+  "statsTasksDone": "Tasks completed",
+  "statsStreak": "Current streak",
+  "statsBestStreak": "Best streak",
+  "statsLongest": "Longest session",
+  "statsGoalDays": "Goal reached (30 days)",
+  "daysShort": "{n} d",
+  "@daysShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "range7": "7 days",
+  "range30": "30 days",
+  "chartStudyTitle": "Study time per day (minutes)",
+  "chartTasksTitle": "Tasks completed per day",
+  "statsGoalNote": "The dashed line is your daily goal.",
+  "statsHistory": "Recent sessions",
+  "noSessions": "No study sessions yet",
+  "sessionCompleted": "Completed",
+  "sessionPartial": "Stopped early",
+  "tasksCountLabel": "{n} tasks",
+  "@tasksCountLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ambientSounds": "Ambient sounds",
+  "ambRain": "Rain",
+  "ambThunder": "Thunderstorm",
+  "ambForest": "Forest",
+  "ambOcean": "Ocean",
+  "ambFire": "Fireplace",
+  "ambWhite": "White noise",
+  "ambLibrary": "Library",
+  "stopAllAmbient": "Stop all",
+  "ambientNote": "These sounds are generated on your device and can be mixed. Playback in the background depends on the system, which may stop it.",
+  "ambientFailed": "Could not start this sound"
 }
