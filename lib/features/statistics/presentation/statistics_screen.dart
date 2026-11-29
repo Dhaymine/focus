@@ -1,19 +1,337 @@
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
-import '../../../shared/widgets/placeholder_screen.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/page_body.dart';
+import '../../../shared/widgets/responsive_grid.dart';
+import '../../../shared/widgets/stat_tile.dart';
+import '../../pomodoro/data/timer_config_controller.dart';
+import '../../tasks/data/task_providers.dart';
+import '../data/stats_providers.dart';
+import '../domain/stats_calculator.dart';
 
-class StatisticsScreen extends StatelessWidget {
+class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({super.key});
+
+  @override
+  ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
+}
+
+class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
+  int _range = 7;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return PlaceholderScreen(
-      icon: Icons.bar_chart_rounded,
-      title: l10n.navStatistics,
-      description: l10n.statisticsDesc,
-      phase: 8,
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final locale = Localizations.localeOf(context).toString();
+
+    final stats = ref.watch(statsProvider);
+    final goal = ref.watch(timerConfigProvider).dailyGoalMinutes;
+    final entries =
+        ref.watch(studyEntriesProvider).valueOrNull ?? const <StudyEntry>[];
+    final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
+    final titles = {for (final t in tasks) t.id: t.title};
+
+    String hm(int ms) =>
+        l10n.durationHm(ms ~/ 3600000, (ms ~/ 60000) % 60);
+
+    final from = stats.days.length - _range;
+    final days = stats.days.sublist(from);
+    final study = stats.studyMinutes.sublist(from);
+    final doneTasks = stats.tasksPerDay.sublist(from);
+
+    Widget title(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            text,
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        );
+
+    final recent = entries.take(30).toList();
+
+    return PageBody(
+      children: [
+        ResponsiveGrid(
+          minItemWidth: 220,
+          children: [
+            StatTile(
+              icon: Icons.timer_rounded,
+              label: l10n.statsTotalStudy,
+              value: hm(stats.totalMs),
+            ),
+            StatTile(
+              icon: Icons.today_rounded,
+              label: l10n.statsToday,
+              value: hm(stats.todayMs),
+            ),
+            StatTile(
+              icon: Icons.date_range_rounded,
+              label: l10n.statsLast7,
+              value: hm(stats.last7Ms),
+            ),
+            StatTile(
+              icon: Icons.calendar_month_rounded,
+              label: l10n.statsLast30,
+              value: hm(stats.last30Ms),
+            ),
+            StatTile(
+              icon: Icons.repeat_rounded,
+              label: l10n.statsPomodoros,
+              value: '${stats.pomodoros}',
+            ),
+            StatTile(
+              icon: Icons.task_alt_rounded,
+              label: l10n.statsTasksDone,
+              value: '${stats.tasksCompleted}',
+            ),
+            StatTile(
+              icon: Icons.local_fire_department_rounded,
+              label: l10n.statsStreak,
+              value: l10n.daysShort(stats.currentStreak),
+            ),
+            StatTile(
+              icon: Icons.emoji_events_rounded,
+              label: l10n.statsBestStreak,
+              value: l10n.daysShort(stats.bestStreak),
+            ),
+            StatTile(
+              icon: Icons.hourglass_bottom_rounded,
+              label: l10n.statsLongest,
+              value: hm(stats.longestMs),
+            ),
+            StatTile(
+              icon: Icons.flag_rounded,
+              label: l10n.statsGoalDays,
+              value: '${stats.goalDays}/30',
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SegmentedButton<int>(
+          segments: [
+            ButtonSegment(value: 7, label: Text(l10n.range7)),
+            ButtonSegment(value: 30, label: Text(l10n.range30)),
+          ],
+          selected: {_range},
+          onSelectionChanged: (s) => setState(() => _range = s.first),
+        ),
+        const SizedBox(height: 16),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title(l10n.chartStudyTitle),
+              _DayBarChart(
+                days: days,
+                values: study,
+                color: AppColors.purple,
+                goal: goal.toDouble(),
+                tooltip: (v) => l10n.minutesShort(v.round()),
+                locale: locale,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.statsGoalNote,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title(l10n.chartTasksTitle),
+              _DayBarChart(
+                days: days,
+                values: doneTasks,
+                color: AppColors.blue,
+                tooltip: (v) => l10n.tasksCountLabel(v.round()),
+                locale: locale,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title(l10n.statsHistory),
+              if (recent.isEmpty)
+                Text(
+                  l10n.noSessions,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+              for (final e in recent)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    e.completed
+                        ? Icons.check_circle_rounded
+                        : Icons.timelapse_rounded,
+                    color: e.completed ? theme.colorScheme.primary : muted,
+                  ),
+                  title: Text(l10n.minutesShort(
+                      math.max(1, (e.actualMs / 60000).round()))),
+                  subtitle: Text([
+                    DateFormat.MMMd(locale).add_Hm().format(
+                        DateTime.fromMillisecondsSinceEpoch(e.endMs)),
+                    e.completed ? l10n.sessionCompleted : l10n.sessionPartial,
+                    if (e.taskId != null && titles[e.taskId] != null)
+                      titles[e.taskId]!,
+                  ].join(' · ')),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _DayBarChart extends StatelessWidget {
+  const _DayBarChart({
+    required this.days,
+    required this.values,
+    required this.color,
+    required this.tooltip,
+    required this.locale,
+    this.goal,
+  });
+
+  final List<DateTime> days;
+  final List<double> values;
+  final Color color;
+  final double? goal;
+  final String Function(double value) tooltip;
+  final String locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+
+    final maxValue = values.fold<double>(0, math.max);
+    final top = math.max(maxValue, goal ?? 0);
+    final maxY = top <= 0 ? 1.0 : top * 1.2;
+    final weekly = days.length <= 7;
+    final interval = weekly ? 1 : 5;
+
+    return SizedBox(
+      height: 220,
+      child: BarChart(
+        BarChartData(
+          maxY: maxY,
+          minY: 0,
+          alignment: BarChartAlignment.spaceAround,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            getDrawingHorizontalLine: (v) => FlLine(
+              color: muted.withValues(alpha: 0.15),
+              strokeWidth: 1,
+            ),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            leftTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 30,
+                interval: 1,
+                getTitlesWidget: (value, meta) {
+                  final i = value.toInt();
+                  if (i < 0 ||
+                      i >= days.length ||
+                      (days.length - 1 - i) % interval != 0) {
+                    return const SizedBox.shrink();
+                  }
+                  final d = days[i];
+                  final label =
+                      weekly ? DateFormat.E(locale).format(d) : '${d.day}';
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 11, color: muted),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          extraLinesData: goal == null
+              ? null
+              : ExtraLinesData(
+                  horizontalLines: [
+                    HorizontalLine(
+                      y: goal!,
+                      color: theme.colorScheme.secondary.withValues(alpha: 0.8),
+                      strokeWidth: 1.5,
+                      dashArray: [6, 4],
+                    ),
+                  ],
+                ),
+          barTouchData: BarTouchData(
+            enabled: true,
+            touchTooltipData: BarTouchTooltipData(
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                final d = days[group.x];
+                return BarTooltipItem(
+                  '${DateFormat.MMMd(locale).format(d)}\n${tooltip(rod.toY)}',
+                  const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                );
+              },
+            ),
+          ),
+          barGroups: [
+            for (var i = 0; i < values.length; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: values[i],
+                    width: weekly ? 18 : 6,
+                    color: color,
+                    borderRadius: BorderRadius.circular(4),
+                    backDrawRodData: BackgroundBarChartRodData(
+                      show: true,
+                      toY: maxY,
+                      color: muted.withValues(alpha: 0.08),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
