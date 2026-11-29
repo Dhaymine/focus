@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/countdown/presentation/countdown_editor_screen.dart';
 import '../../features/countdown/presentation/countdown_screen.dart';
+import '../../features/focus/presentation/app_picker_screen.dart';
+import '../../features/focus/presentation/focus_mode_screen.dart';
 import '../../features/focus/presentation/focus_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/pomodoro/presentation/appearance_screen.dart';
@@ -84,6 +86,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/countdown-editor',
         builder: (context, state) =>
             CountdownEditorScreen(countdownId: state.extra as String?),
+      ),
+      GoRoute(
+        path: '/focus-mode',
+        builder: (context, state) => const FocusModeScreen(),
+      ),
+      GoRoute(
+        path: '/focus-apps',
+        builder: (context, state) =>
+            AppPickerScreen(profileId: state.extra as String),
       ),
     ],
   );
