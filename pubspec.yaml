@@ -27,6 +27,8 @@ dependencies:
   home_widget: any
   window_manager: ^0.4.3
   fl_chart: ^0.69.0
+  supabase: ^2.5.0
+  flutter_secure_storage: ^9.2.4
 
 dev_dependencies:
   flutter_test:
