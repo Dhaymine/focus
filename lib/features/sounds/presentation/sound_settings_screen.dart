@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -95,6 +96,24 @@ class SoundSettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.soundSettings)),
       body: PageBody(
         children: [
+          AppCard(
+            onTap: () => context.push('/ambient'),
+            child: Row(
+              children: [
+                const Icon(Icons.waves_rounded),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l10n.ambientSounds,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           AppCard(
             child: Column(
               children: [
