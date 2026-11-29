@@ -34,6 +34,9 @@ jobs:
       - name: Patch Android project (focus mode)
         run: python3 tools/patch_android_focus.py
 
+      - name: Apply branding (icon, name, developer)
+        run: python3 tools/apply_branding.py
+
       - name: Install dependencies
         run: flutter pub get
 
@@ -68,6 +71,9 @@ jobs:
         with:
           channel: stable
           cache: true
+
+      - name: Apply branding (icon, name, developer)
+        run: python tools/apply_branding.py
 
       - name: Install dependencies
         run: flutter pub get
