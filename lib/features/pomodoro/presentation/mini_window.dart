@@ -10,6 +10,9 @@ import '../domain/timer_snapshot.dart';
 import 'timer_view.dart';
 
 /// Compact timer shown instead of the app while the mini window is active.
+///
+/// It is drawn outside the Navigator, so there is no Overlay: never use a
+/// Tooltip (or tooltip: on a button) here, hovering it would crash the page.
 class MiniWindow extends ConsumerWidget {
   const MiniWindow({super.key});
 
@@ -39,7 +42,8 @@ class MiniWindow extends ConsumerWidget {
     if (upcoming.isNotEmpty) {
       final e = upcoming.first;
       final r = remainingUntil(e.targetAt, DateTime.now());
-      nextLine = '${e.title} · ${r.days} ${l10n.unitDays} ${r.hours} ${l10n.unitHours}';
+      nextLine =
+          '${e.title} · ${r.days} ${l10n.unitDays} ${r.hours} ${l10n.unitHours}';
     }
 
     return Material(
@@ -62,11 +66,14 @@ class MiniWindow extends ConsumerWidget {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
-                IconButton(
-                  tooltip: l10n.expandWindow,
-                  icon: const Icon(Icons.open_in_full_rounded),
-                  onPressed: () =>
-                      ref.read(miniWindowProvider.notifier).setMini(false),
+                Semantics(
+                  label: l10n.expandWindow,
+                  button: true,
+                  child: IconButton(
+                    icon: const Icon(Icons.open_in_full_rounded),
+                    onPressed: () =>
+                        ref.read(miniWindowProvider.notifier).setMini(false),
+                  ),
                 ),
               ],
             ),
