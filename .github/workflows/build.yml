@@ -28,6 +28,9 @@ jobs:
       - name: Patch Android project (notifications)
         run: python3 tools/patch_android.py
 
+      - name: Patch Android project (widgets)
+        run: python3 tools/patch_android_widgets.py
+
       - name: Install dependencies
         run: flutter pub get
 
