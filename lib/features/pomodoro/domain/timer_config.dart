@@ -19,6 +19,11 @@ class TimerConfig {
   final bool autoRepeat;
   final int dailyGoalMinutes;
 
+  /// Limits (in minutes) shared by the settings screen and JSON loading.
+  static const maxStudy = 720;
+  static const maxShortBreak = 240;
+  static const maxLongBreak = 480;
+
   /// Derived: total study time of one full plan.
   int get totalStudyMinutes => studyMinutes * sessionsBeforeLongBreak * cycles;
 
@@ -61,11 +66,11 @@ class TimerConfig {
     int geti(String k, int def) => j[k] is num ? (j[k] as num).toInt() : def;
     bool getb(String k, bool def) => j[k] is bool ? j[k] as bool : def;
     return TimerConfig(
-      studyMinutes: geti('studyMinutes', d.studyMinutes).clamp(1, 180),
+      studyMinutes: geti('studyMinutes', d.studyMinutes).clamp(1, maxStudy),
       shortBreakMinutes:
-          geti('shortBreakMinutes', d.shortBreakMinutes).clamp(1, 60),
+          geti('shortBreakMinutes', d.shortBreakMinutes).clamp(1, maxShortBreak),
       longBreakMinutes:
-          geti('longBreakMinutes', d.longBreakMinutes).clamp(1, 120),
+          geti('longBreakMinutes', d.longBreakMinutes).clamp(1, maxLongBreak),
       sessionsBeforeLongBreak:
           geti('sessionsBeforeLongBreak', d.sessionsBeforeLongBreak)
               .clamp(1, 12),
