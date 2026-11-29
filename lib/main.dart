@@ -1,19 +1,28 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
 import 'core/localization/generated/app_localizations.dart';
 import 'core/routing/app_router.dart';
 import 'core/services/app_settings.dart';
+import 'core/services/mini_window_controller.dart';
 import 'core/services/preferences_provider.dart';
+import 'core/services/widget_sync.dart';
 import 'core/theme/app_theme.dart';
 import 'features/pomodoro/data/legacy_history_migration.dart';
 import 'features/pomodoro/data/timer_controller.dart';
+import 'features/pomodoro/presentation/mini_window.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isWindows) {
+    await windowManager.ensureInitialized();
+  }
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase.open();
   try {
@@ -40,10 +49,12 @@ class FocusApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
     final router = ref.watch(routerProvider);
+    final mini = ref.watch(miniWindowProvider);
 
-    // Make sure the timer engine is alive for the whole app lifetime
-    // (ticker, recovery after restart, notification scheduling).
+    // Keep these alive for the whole app lifetime: the timer engine
+    // (ticker, recovery, notifications) and the Android widget updater.
     ref.read(timerControllerProvider);
+    ref.read(widgetSyncProvider);
 
     return MaterialApp.router(
       title: 'FOCUS',
@@ -55,6 +66,14 @@ class FocusApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: router,
+      builder: (context, child) {
+        return Stack(
+          children: [
+            Offstage(offstage: mini, child: child ?? const SizedBox()),
+            if (mini) const Positioned.fill(child: MiniWindow()),
+          ],
+        );
+      },
     );
   }
 }
