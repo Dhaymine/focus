@@ -284,5 +284,49 @@
   "miniWindow": "Mini window",
   "miniWindowDesc": "A small always-on-top timer that also shows your next event.",
   "expandWindow": "Back to full window",
-  "removePhoto": "Remove photo"
+  "removePhoto": "Remove photo",
+  "focusModeTitle": "Focus mode",
+  "blockStatusActive": "Blocking is active",
+  "blockStatusInactive": "Not blocking right now",
+  "manualBlockUntil": "Manual block until {time}",
+  "@manualBlockUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopBlocking": "Stop blocking",
+  "actionRetry": "Retry",
+  "blockProfiles": "Blocking profiles",
+  "newProfile": "New profile",
+  "profileName": "Profile name",
+  "renameProfile": "Rename",
+  "deleteProfileQ": "Delete this profile?",
+  "appsCount": "{count} apps",
+  "@appsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editApps": "Choose apps",
+  "noProfiles": "Create a profile, then choose the apps to block.",
+  "autoBlockPomodoro": "Block during Pomodoro",
+  "autoBlockPomodoroDesc": "Blocks the selected apps while a session runs",
+  "blockBreaksToo": "Also block during breaks",
+  "blockBreaksWindows": "On Windows the block stays on during breaks to avoid repeated permission prompts. Pausing the timer removes the block.",
+  "blockNow": "Block now",
+  "noteAndroid": "Uses a local VPN that drops the traffic of the selected apps. Nothing is inspected, stored or sent anywhere. Only one VPN can be active at a time, and you can still turn it off in the system settings.",
+  "noteWindows": "Adds outbound Windows Firewall rules for the selected programs. Windows asks for administrator permission each time the rules are added or removed.",
+  "noteIos": "iOS does not allow per-app internet blocking for ordinary apps, so app blocking is not available on iOS.",
+  "problemVpnPermission": "VPN permission was not granted. Tap Retry and accept the system dialog.",
+  "problemApplyFailed": "Could not change the block. On Windows this usually means the administrator prompt was declined.",
+  "problemNoApps": "The active profile has no apps. Choose apps first.",
+  "searchApps": "Search apps",
+  "addProgram": "Add program (.exe)",
+  "noAppsSelected": "No programs selected yet",
+  "appsLoadFailed": "Could not load the app list",
+  "windowsExeHint": "Pick the .exe file of each program. Microsoft Store apps are not supported."
 }
