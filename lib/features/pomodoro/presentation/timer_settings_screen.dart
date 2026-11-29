@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/duration_field.dart';
 import '../../../shared/widgets/number_stepper.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/timer_config_controller.dart';
@@ -20,8 +21,6 @@ class TimerSettingsScreen extends ConsumerWidget {
     void update(TimerConfig c) =>
         ref.read(timerConfigProvider.notifier).update(c);
 
-    String minutes(int n) => l10n.minutesShort(n);
-
     final total = cfg.totalStudyMinutes;
 
     return Scaffold(
@@ -31,30 +30,28 @@ class TimerSettingsScreen extends ConsumerWidget {
           AppCard(
             child: Column(
               children: [
-                NumberStepper(
+                DurationField(
                   label: l10n.studyDuration,
-                  value: cfg.studyMinutes,
-                  min: 1,
-                  max: 180,
+                  minutes: cfg.studyMinutes,
+                  minMinutes: 1,
+                  maxMinutes: TimerConfig.maxStudy,
                   step: 5,
-                  valueText: minutes(cfg.studyMinutes),
                   onChanged: (v) => update(cfg.copyWith(studyMinutes: v)),
                 ),
-                NumberStepper(
+                DurationField(
                   label: l10n.shortBreakDuration,
-                  value: cfg.shortBreakMinutes,
-                  min: 1,
-                  max: 60,
-                  valueText: minutes(cfg.shortBreakMinutes),
+                  minutes: cfg.shortBreakMinutes,
+                  minMinutes: 1,
+                  maxMinutes: TimerConfig.maxShortBreak,
+                  step: 1,
                   onChanged: (v) => update(cfg.copyWith(shortBreakMinutes: v)),
                 ),
-                NumberStepper(
+                DurationField(
                   label: l10n.longBreakDuration,
-                  value: cfg.longBreakMinutes,
-                  min: 1,
-                  max: 120,
+                  minutes: cfg.longBreakMinutes,
+                  minMinutes: 1,
+                  maxMinutes: TimerConfig.maxLongBreak,
                   step: 5,
-                  valueText: minutes(cfg.longBreakMinutes),
                   onChanged: (v) => update(cfg.copyWith(longBreakMinutes: v)),
                 ),
               ],
@@ -110,13 +107,12 @@ class TimerSettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           AppCard(
-            child: NumberStepper(
+            child: DurationField(
               label: l10n.dailyGoalMinutes,
-              value: cfg.dailyGoalMinutes,
-              min: 10,
-              max: 1440,
+              minutes: cfg.dailyGoalMinutes,
+              minMinutes: 10,
+              maxMinutes: 1440,
               step: 15,
-              valueText: minutes(cfg.dailyGoalMinutes),
               onChanged: (v) => update(cfg.copyWith(dailyGoalMinutes: v)),
             ),
           ),
