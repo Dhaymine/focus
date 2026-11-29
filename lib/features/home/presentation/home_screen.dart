@@ -10,6 +10,8 @@ import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/responsive_grid.dart';
 import '../../../shared/widgets/stat_tile.dart';
+import '../../countdown/data/countdown_providers.dart';
+import '../../countdown/domain/countdown_math.dart';
 import '../../pomodoro/data/history_repository.dart';
 import '../../pomodoro/data/timer_config_controller.dart';
 import '../../pomodoro/data/timer_controller.dart';
@@ -17,8 +19,7 @@ import '../../pomodoro/domain/timer_snapshot.dart';
 import '../../pomodoro/presentation/segment_labels.dart';
 import '../../tasks/data/task_providers.dart';
 
-/// Dashboard. Study time, focus status and tasks are live; events stay a
-/// placeholder until Phase 6.
+/// Dashboard. Study time, focus status, tasks and events are all live.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -35,6 +36,7 @@ class HomeScreen extends ConsumerWidget {
     final goalMin = ref.watch(timerConfigProvider).dailyGoalMinutes;
     final completedToday = ref.watch(completedTodayCountProvider);
     final dueToday = ref.watch(dueTodayCountProvider);
+    final upcoming = ref.watch(upcomingCountdownsProvider);
 
     final studyMin = studyMs ~/ 60000;
     final double progress =
@@ -163,7 +165,7 @@ class HomeScreen extends ConsumerWidget {
             StatTile(
               icon: Icons.event_available_rounded,
               label: l10n.upcomingEvents,
-              value: '0',
+              value: '${upcoming.length}',
             ),
           ],
         ),
@@ -172,6 +174,7 @@ class HomeScreen extends ConsumerWidget {
           minItemWidth: 320,
           children: [
             AppCard(
+              onTap: () => context.go('/countdown'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -181,10 +184,45 @@ class HomeScreen extends ConsumerWidget {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    l10n.noUpcomingEvents,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  ),
+                  if (upcoming.isEmpty)
+                    Text(
+                      l10n.noUpcomingEvents,
+                      style:
+                          theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  for (final e in upcoming.take(3))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: Color(e.colorValue),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              e.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            () {
+                              final r =
+                                  remainingUntil(e.targetAt, DateTime.now());
+                              return '${r.days} ${l10n.unitDays} ${r.hours} ${l10n.unitHours}';
+                            }(),
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
