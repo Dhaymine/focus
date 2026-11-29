@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/services/app_settings.dart';
+import '../../../core/services/mini_window_controller.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
 
@@ -13,6 +16,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
 
@@ -91,6 +95,33 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (Platform.isWindows) ...[
+            const SizedBox(height: 16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.miniWindow,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.miniWindowDesc,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        ref.read(miniWindowProvider.notifier).setMini(true),
+                    icon: const Icon(Icons.picture_in_picture_alt_rounded),
+                    label: Text(l10n.miniWindow),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
