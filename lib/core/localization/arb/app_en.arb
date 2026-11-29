@@ -254,5 +254,35 @@
   "dueToday": "Due today",
   "overdue": "Overdue",
   "taskReminderBody": "Task reminder",
-  "titleRequired": "Please enter a title"
+  "titleRequired": "Please enter a title",
+  "newEvent": "New event",
+  "editEvent": "Edit event",
+  "addEvent": "Add event",
+  "eventTitleLabel": "Event title",
+  "eventDateLabel": "Date and time",
+  "importanceLabel": "Importance",
+  "favoriteLabel": "Favorite",
+  "notifyAtEvent": "Notify me when it starts",
+  "colorLabel": "Color",
+  "noEvents": "No events yet",
+  "noEventsHint": "Tap Add event to count down to an exam or a deadline.",
+  "deleteEventQ": "Delete this event?",
+  "eventPassed": "Event passed",
+  "unitDays": "Days",
+  "unitHours": "Hours",
+  "unitMinutes": "Minutes",
+  "unitSeconds": "Seconds",
+  "eventNotifBody": "Your event is now",
+  "widgetEndsAt": "Ends at {time}",
+  "@widgetEndsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "miniWindow": "Mini window",
+  "miniWindowDesc": "A small always-on-top timer that also shows your next event.",
+  "expandWindow": "Back to full window",
+  "removePhoto": "Remove photo"
 }
