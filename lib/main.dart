@@ -60,6 +60,7 @@ class FocusApp extends ConsumerWidget {
     ref.read(widgetSyncProvider);
     ref.read(focusBlockerProvider);
     ref.read(syncControllerProvider);
+    ref.read(plannerProvider);
 
     return MaterialApp.router(
       title: 'FOCUS',
