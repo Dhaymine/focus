@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/new_strings.dart';
+import '../../../core/localization/ui_strings.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../pomodoro/data/active_task_controller.dart';
 import '../../pomodoro/data/session_name_controller.dart';
@@ -15,16 +16,19 @@ import '../../pomodoro/presentation/timer_view.dart';
 import '../../sounds/data/audio_service.dart';
 import '../../tasks/data/task_providers.dart';
 import '../data/focus_blocker.dart';
+import '../data/focus_settings_controller.dart';
 import '../data/strict.dart';
 import 'strict_mode_screen.dart';
 
 class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
 
-  /// One button that opens every settings page.
-  void _openHub(BuildContext context) {
+  /// One button that opens every settings page, including Block apps & sites.
+  void _openHub(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final ns = NewStrings.of(context);
+    final ui = UiStrings.of(context);
+    final strictOn = ref.read(focusSettingsProvider).strictMode;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -57,13 +61,24 @@ class FocusScreen extends ConsumerWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.lock_outline_rounded),
+              leading: Icon(strictOn
+                  ? Icons.lock_rounded
+                  : Icons.lock_open_rounded),
               title: Text(ns.t('strictTitle')),
+              trailing: Text(strictOn ? ui.t('on') : ui.t('off')),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const StrictModeScreen(),
                 ));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.shield_outlined),
+              title: Text(ns.t('blockBtn')),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/focus-mode');
               },
             ),
           ],
@@ -138,14 +153,9 @@ class FocusScreen extends ConsumerWidget {
               runSpacing: 12,
               children: [
                 FilledButton.tonalIcon(
-                  onPressed: () => _openHub(context),
+                  onPressed: () => _openHub(context, ref),
                   icon: const Icon(Icons.settings_rounded),
                   label: Text(ns.t('settingsBtn')),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/focus-mode'),
-                  icon: const Icon(Icons.shield_outlined),
-                  label: Text(ns.t('blockBtn')),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => context.push('/timer-fullscreen'),
