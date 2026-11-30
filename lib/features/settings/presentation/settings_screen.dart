@@ -15,7 +15,7 @@ import '../../../shared/widgets/page_body.dart';
 import '../../sync/presentation/sync_screen.dart';
 import '../../sync/presentation/sync_strings.dart';
 
-const _appVersion = '0.1.0';
+const _appVersion = '1.0.0';
 
 Future<bool> _confirm(
   BuildContext context, {
