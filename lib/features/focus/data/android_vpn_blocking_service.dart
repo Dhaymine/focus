@@ -1,10 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import '../domain/block_windows.dart';
 import '../domain/focus_models.dart';
 import 'blocking_service.dart';
 
-/// Talks to the Kotlin FocusVpnService created by tools/patch_android_focus.py.
+/// Talks to the Kotlin services created by tools/patch_android_focus.py.
 class AndroidVpnBlockingService implements BlockingService {
   static const _channel = MethodChannel('focus/blocking');
 
@@ -42,14 +44,11 @@ class AndroidVpnBlockingService implements BlockingService {
   }
 
   @override
-  Future<bool> apply(List<BlockedApp> apps, List<BlockWindow> windows) async {
+  Future<bool> apply(List<BlockSegment> segments, String lockMessage) async {
     try {
-      return await _channel.invokeMethod<bool>('apply', {
-            'packages': apps.map((a) => a.id).toList(),
-            'windows': [
-              for (final w in windows) ...[w.startMs, w.endMs],
-            ],
-          }) ??
+      final plan = jsonEncode([for (final s in segments) s.toJson()]);
+      return await _channel
+              .invokeMethod<bool>('apply', {'plan': plan, 'msg': lockMessage}) ??
           false;
     } catch (_) {
       return false;
@@ -64,4 +63,26 @@ class AndroidVpnBlockingService implements BlockingService {
       return false;
     }
   }
+
+  @override
+  Future<bool> lockAvailable() async {
+    try {
+      return await _channel.invokeMethod<bool>('lockReady') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> openLockSettings() async {
+    try {
+      await _channel.invokeMethod<bool>('openLockSettings');
+    } catch (_) {
+      // Settings screen could not be opened.
+    }
+  }
+
+  /// The lock runs inside the native accessibility service.
+  @override
+  Future<void> setAppLock(List<String> ids) async {}
 }
