@@ -6,14 +6,16 @@ void main() {
   String show(List<BlockSegment> l) => l.map((s) => s.toString()).join(' ; ');
 
   test('overlapping sources are united and split at the changes', () {
-    final r = buildSegments([
-      SourceWindow(0, 10, ['a'], [], const []),
-      SourceWindow(5, 15, [], ['x.com'], const []),
-    ], lock: true);
-    expect(show(r), '0-5|a||  ; 5-10|a|x.com| ; 10-15||x.com|'
-        .replaceAll('  ', '')
-        .replaceAll(' ;', ' ;'));
-  });
+  final r = buildSegments([
+    SourceWindow(0, 10, ['a'], [], const []),
+    SourceWindow(5, 15, [], ['x.com'], const []),
+  ], lock: true);
+
+  expect(
+    show(r),
+    '0-5|a|| ; 5-10|a|x.com| ; 10-15||x.com|',
+  );
+});
 
   test('touching windows with the same content are merged', () {
     final r = buildSegments([
