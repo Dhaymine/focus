@@ -5,6 +5,7 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/session_name_controller.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../data/appearance_controller.dart';
