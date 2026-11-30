@@ -1,20 +1,11 @@
-
-name: iOS Build (Unsigned)
+name: iOS Build (unsigned)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: read
 
 jobs:
   ios:
-    name: Build iOS IPA
     runs-on: macos-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,8 +16,8 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Flutter version
-        run: flutter --version
+      - name: Apply branding (icon, name)
+        run: python3 tools/apply_branding.py
 
       - name: Install dependencies
         run: flutter pub get
@@ -40,19 +31,17 @@ jobs:
       - name: Test
         run: flutter test
 
-      - name: Build iOS (No Codesign)
+      - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign
 
       - name: Package unsigned IPA
         run: |
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -r focus-ios-unsigned.ipa Payload
+          zip -r focus-unsigned.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: focus-ios-unsigned-ipa
-          path: focus-ios-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
+          path: focus-unsigned.ipa
