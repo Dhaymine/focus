@@ -8,6 +8,18 @@ String segmentName(AppLocalizations l10n, SegmentType type) => switch (type) {
       SegmentType.longBreak => l10n.sessionLongBreak,
     };
 
+/// Like [segmentName], but study sessions use [studyName] when it is set.
+String segmentTitle(
+  AppLocalizations l10n,
+  SegmentType type,
+  String? studyName,
+) {
+  if (type == SegmentType.study && studyName != null && studyName.isNotEmpty) {
+    return studyName;
+  }
+  return segmentName(l10n, type);
+}
+
 String statusText(AppLocalizations l10n, TimerSnapshot s) {
   switch (s.status) {
     case TimerStatus.idle:
