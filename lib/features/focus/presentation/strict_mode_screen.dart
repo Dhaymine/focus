@@ -9,9 +9,21 @@ import '../../../shared/widgets/page_body.dart';
 import '../data/focus_blocker.dart';
 import '../data/focus_settings_controller.dart';
 import '../data/strict.dart';
+import 'math_challenge_dialog.dart';
 
 class StrictModeScreen extends ConsumerWidget {
   const StrictModeScreen({super.key});
+
+  /// Turning strict mode on is immediate; turning it off needs the challenge.
+  Future<void> _toggle(BuildContext context, WidgetRef ref, bool value) async {
+    final ctl = ref.read(focusSettingsProvider.notifier);
+    if (value) {
+      await ctl.setStrict(true);
+      return;
+    }
+    final passed = await showMathChallenge(context);
+    if (passed) await ctl.setStrict(false);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,9 +57,11 @@ class StrictModeScreen extends ConsumerWidget {
               children: [
                 SwitchListTile(
                   title: Text(ns.t('strictEnable')),
-                  subtitle: Text(ns.t('strictEnableDesc')),
+                  subtitle: Text(settings.strictMode
+                      ? '${ns.t('strictEnableDesc')}\n${ns.t('mathNeeded')}'
+                      : ns.t('strictEnableDesc')),
                   value: settings.strictMode,
-                  onChanged: locked ? null : ctl.setStrict,
+                  onChanged: locked ? null : (v) => _toggle(context, ref, v),
                 ),
                 if (Platform.isAndroid)
                   SwitchListTile(
