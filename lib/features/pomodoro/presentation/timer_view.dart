@@ -32,7 +32,8 @@ class LiveTimerView extends ConsumerWidget {
       snapshot: snap,
       nowMs: nowMs,
       appearance: appearance,
-      label: segmentName(l10n, snap.segment.type),
+      label: segmentTitle(
+          l10n, snap.segment.type, ref.watch(studyNameProvider)),
       height: height,
       borderRadius: borderRadius,
     );
