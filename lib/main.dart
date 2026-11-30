@@ -14,7 +14,6 @@ import 'core/services/mini_window_controller.dart';
 import 'core/services/preferences_provider.dart';
 import 'core/services/widget_sync.dart';
 import 'core/theme/app_theme.dart';
-import 'features/planner/data/planner_controller.dart';
 import 'features/focus/data/focus_blocker.dart';
 import 'features/pomodoro/data/legacy_history_migration.dart';
 import 'features/pomodoro/data/timer_controller.dart';
@@ -60,7 +59,6 @@ class FocusApp extends ConsumerWidget {
     ref.read(widgetSyncProvider);
     ref.read(focusBlockerProvider);
     ref.read(syncControllerProvider);
-    ref.read(plannerProvider);
 
     return MaterialApp.router(
       title: 'FOCUS',
