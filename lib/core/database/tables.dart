@@ -31,6 +31,13 @@ class Tasks extends Table {
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
 
+  /// Weekly timetable slot (both null = not scheduled). Same day only.
+  DateTimeColumn get startAt => dateTime().nullable()();
+  DateTimeColumn get endAt => dateTime().nullable()();
+
+  /// Optional color of the slot in the timetable.
+  IntColumn get slotColor => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
