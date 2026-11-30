@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/services/notification_service.dart';
+import '../domain/schedule_sync.dart';
 import '../domain/task_draft.dart';
 
 const _uuid = Uuid();
@@ -38,6 +39,8 @@ class TaskRepository {
   // ----------------------------------------------------------------- writes
 
   /// Creates or updates a task and replaces its subtasks. Returns the task id.
+  /// For a task that is in the timetable, deadline and estimate edits are
+  /// reflected in its slot (see [reconcileSchedule]).
   Future<String> saveTask(TaskDraft d) async {
     final now = DateTime.now();
     final id = d.id ?? _uuid.v4();
@@ -57,15 +60,38 @@ class TaskRepository {
               estimatedMinutes: Value(d.estimatedMinutes),
             ));
       } else {
+        final old = await (_db.select(_db.tasks)
+              ..where((t) => t.id.equals(id)))
+            .getSingleOrNull();
+        final u = old == null
+            ? ScheduleUpdate(
+                deadline: d.deadline, estimate: d.estimatedMinutes)
+            : reconcileSchedule(
+                oldStart: old.startAt,
+                oldEnd: old.endAt,
+                oldDeadline: old.deadline,
+                oldEstimate: old.estimatedMinutes,
+                newDeadline: d.deadline,
+                newEstimate: d.estimatedMinutes,
+              );
         await (_db.update(_db.tasks)..where((t) => t.id.equals(id)))
             .write(TasksCompanion(
           title: Value(d.title),
           description: Value(d.description),
           priority: Value(d.priority),
           categoryId: Value(d.categoryId),
-          deadline: Value(d.deadline),
+          deadline: Value(u.deadline),
           reminderAt: Value(d.reminderAt),
-          estimatedMinutes: Value(d.estimatedMinutes),
+          estimatedMinutes: Value(u.estimate),
+          startAt: old == null
+              ? const Value<DateTime?>.absent()
+              : Value<DateTime?>(u.start),
+          endAt: old == null
+              ? const Value<DateTime?>.absent()
+              : Value<DateTime?>(u.end),
+          slotColor: old == null
+              ? const Value<int?>.absent()
+              : Value<int?>(u.scheduled ? old.slotColor : null),
           updatedAt: Value(now),
         ));
       }
@@ -137,6 +163,106 @@ class TaskRepository {
         updatedAt: Value(now),
       ));
     });
+  }
+
+  // -------------------------------------------------------------- timetable
+
+  /// A new task that is born inside the timetable (it is a normal task).
+  Future<String> createScheduled({
+    required String title,
+    required DateTime start,
+    required DateTime end,
+    int? color,
+    int priority = 1,
+  }) async {
+    final now = DateTime.now();
+    final id = _uuid.v4();
+    await _db.into(_db.tasks).insert(TasksCompanion.insert(
+          id: id,
+          title: title,
+          createdAt: now,
+          updatedAt: now,
+          priority: Value(priority),
+          deadline: Value(end),
+          estimatedMinutes: Value(end.difference(start).inMinutes),
+          startAt: Value(start),
+          endAt: Value(end),
+          slotColor: Value(color),
+        ));
+    return id;
+  }
+
+  /// Puts an existing task in the timetable (or moves it). The deadline
+  /// becomes the end of the slot and the estimate its duration.
+  Future<void> setSchedule(
+    String id,
+    DateTime start,
+    DateTime end, {
+    int? color,
+    String? title,
+  }) async {
+    await (_db.update(_db.tasks)..where((t) => t.id.equals(id)))
+        .write(TasksCompanion(
+      title: title == null ? const Value<String>.absent() : Value(title),
+      startAt: Value<DateTime?>(start),
+      endAt: Value<DateTime?>(end),
+      slotColor: Value<int?>(color),
+      deadline: Value<DateTime?>(end),
+      estimatedMinutes: Value<int?>(end.difference(start).inMinutes),
+      updatedAt: Value(DateTime.now()),
+    ));
+    final row = await getTask(id);
+    if (row != null) await _syncReminder(row);
+  }
+
+  /// Removes the task from the timetable. The task itself stays.
+  Future<void> clearSchedule(String id) =>
+      (_db.update(_db.tasks)..where((t) => t.id.equals(id))).write(
+        TasksCompanion(
+          startAt: const Value<DateTime?>(null),
+          endAt: const Value<DateTime?>(null),
+          slotColor: const Value<int?>(null),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+
+  /// Copies every activity of the week starting at [weekStart] to the next
+  /// week as new tasks. Returns how many were copied.
+  Future<int> copyWeekForward(DateTime weekStart) async {
+    final end = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+    final rows = await (_db.select(_db.tasks)
+          ..where((t) =>
+              t.deletedAt.isNull() &
+              t.startAt.isBiggerOrEqualValue(weekStart) &
+              t.startAt.isSmallerThanValue(end)))
+        .get();
+    final now = DateTime.now();
+    var n = 0;
+    await _db.transaction(() async {
+      for (final r in rows) {
+        final s = r.startAt;
+        final e = r.endAt;
+        if (s == null || e == null) continue;
+        final ns = DateTime(s.year, s.month, s.day + 7, s.hour, s.minute);
+        final ne = ns.add(e.difference(s));
+        await _db.into(_db.tasks).insert(TasksCompanion.insert(
+              id: _uuid.v4(),
+              title: r.title,
+              createdAt: now,
+              updatedAt: now,
+              description: Value(r.description),
+              priority: Value(r.priority),
+              categoryId: Value(r.categoryId),
+              deadline: Value(ne),
+              estimatedMinutes: Value(ne.difference(ns).inMinutes),
+              startAt: Value(ns),
+              endAt: Value(ne),
+              slotColor: Value(r.slotColor),
+            ));
+        n++;
+      }
+    });
+    return n;
   }
 
   // -------------------------------------------------------------- reminders
