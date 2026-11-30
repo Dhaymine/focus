@@ -30,7 +30,10 @@ Future<void> resetAllData(WidgetRef ref) async {
   final db = ref.read(appDatabaseProvider);
 
   // 1. Stop everything that is running.
-  ref.read(timerControllerProvider.notifier).stop();
+  if (ref.read(strictLockedProvider)) {
+    throw StateError('Strict mode is running');
+  }
+  ref.read(timerControllerProvider.notifier).stop(force: true);
   await ref.read(ambientProvider.notifier).stopAll();
   if (prefs.getBool('focus_block_applied') ?? false) {
     try {
