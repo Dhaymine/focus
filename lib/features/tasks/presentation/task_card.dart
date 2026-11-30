@@ -45,7 +45,9 @@ class TaskCard extends ConsumerWidget {
       if (ok != true) return;
     }
     if (!context.mounted) return;
-    ref.read(timerControllerProvider.notifier).start(taskId: task.id);
+        ref
+        .read(timerControllerProvider.notifier)
+        .start(taskId: task.id, name: task.title);
     context.go('/focus');
   }
 
