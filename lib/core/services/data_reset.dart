@@ -6,14 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../../features/focus/data/strict.dart';
-import '../../features/planner/data/planner_controller.dart';
-import '../../features/pomodoro/data/session_name_controller.dart';
 import '../../features/focus/data/blocking_provider.dart';
 import '../../features/focus/data/focus_blocker.dart';
 import '../../features/focus/data/focus_settings_controller.dart';
+import '../../features/focus/data/strict.dart';
 import '../../features/pomodoro/data/active_task_controller.dart';
 import '../../features/pomodoro/data/appearance_controller.dart';
+import '../../features/pomodoro/data/session_name_controller.dart';
 import '../../features/pomodoro/data/timer_config_controller.dart';
 import '../../features/pomodoro/data/timer_controller.dart';
 import '../../features/sounds/data/ambient_controller.dart';
@@ -51,7 +50,7 @@ Future<void> resetAllData(WidgetRef ref) async {
   // Let a partial session finish writing before the tables are emptied.
   await Future<void>.delayed(const Duration(milliseconds: 500));
 
-  // 2. Database.
+  // 2. Database (tasks include their timetable slots).
   await db.transaction(() async {
     await db.delete(db.subtasks).go();
     await db.delete(db.tasks).go();
@@ -94,9 +93,8 @@ Future<void> resetAllData(WidgetRef ref) async {
   ref.invalidate(focusSettingsProvider);
   ref.invalidate(focusBlockerProvider);
   ref.invalidate(activeTaskIdProvider);
-  ref.invalidate(ambientProvider);
   ref.invalidate(activeSessionNameProvider);
-  ref.invalidate(plannerProvider);
+  ref.invalidate(ambientProvider);
   ref.invalidate(localeProvider);
   ref.invalidate(themeModeProvider);
   ref.invalidate(syncControllerProvider);
