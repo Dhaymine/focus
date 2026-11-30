@@ -95,6 +95,8 @@ Future<void> resetAllData(WidgetRef ref) async {
   ref.invalidate(focusBlockerProvider);
   ref.invalidate(activeTaskIdProvider);
   ref.invalidate(ambientProvider);
+  ref.invalidate(activeSessionNameProvider);
+  ref.invalidate(plannerProvider);
   ref.invalidate(localeProvider);
   ref.invalidate(themeModeProvider);
   ref.invalidate(syncControllerProvider);
