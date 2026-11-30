@@ -11,6 +11,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/services/app_settings.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/preferences_provider.dart';
+import '../../focus/data/focus_settings_controller.dart';
 import '../../sounds/data/audio_service.dart';
 import '../../sounds/data/sound_settings_controller.dart';
 import '../../sounds/domain/sound_settings.dart';
@@ -21,6 +22,7 @@ import '../domain/timer_plan.dart';
 import '../domain/timer_snapshot.dart';
 import 'active_task_controller.dart';
 import 'history_repository.dart';
+import 'session_name_controller.dart';
 import 'timer_config_controller.dart';
 
 const _snapshotKey = 'timer_snapshot';
@@ -68,7 +70,7 @@ class TimerController extends Notifier<TimerSnapshot> {
     final planFinished = res.planFinished;
     Future.microtask(() {
       _saveRecords(recovered);
-      if (planFinished) _clearActiveTask();
+      if (planFinished) _clearActiveRun();
       _persist();
       _scheduleNotifications();
     });
@@ -76,6 +78,13 @@ class TimerController extends Notifier<TimerSnapshot> {
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /// Strict mode: a running study session cannot be paused, stopped,
+  /// restarted, skipped or replaced.
+  bool _strictLocked() {
+    if (!ref.read(focusSettingsProvider).strictMode) return false;
+    return state.status == TimerStatus.running && state.segment.isStudy;
+  }
 
   void _persist() {
     ref
@@ -101,8 +110,9 @@ class TimerController extends Notifier<TimerSnapshot> {
     if (r != null) _saveRecords([r]);
   }
 
-  void _clearActiveTask() {
+  void _clearActiveRun() {
     unawaited(ref.read(activeTaskIdProvider.notifier).set(null));
+    unawaited(ref.read(activeSessionNameProvider.notifier).set(null));
   }
 
   AppLocalizations _l10n() {
@@ -176,16 +186,19 @@ class TimerController extends Notifier<TimerSnapshot> {
     final res = TimerEngine.sync(s, now);
     _setState(res.snapshot);
     _saveRecords(res.records);
-    if (res.planFinished) _clearActiveTask();
+    if (res.planFinished) _clearActiveRun();
     if (res.lastCompleted != null) _alertBoundary(res.lastCompleted!);
     _scheduleNotifications();
   }
 
   // ----------------------------------------------------------------- actions
 
-  /// Starts the plan. [taskId] links the study time to a task (null = free).
-  Future<void> start({String? taskId}) async {
+  /// Starts the plan. [taskId] links the study time to a task and [name]
+  /// names the run (the task title when started from a task).
+  Future<void> start({String? taskId, String? name}) async {
+    if (_strictLocked()) return;
     unawaited(ref.read(activeTaskIdProvider.notifier).set(taskId));
+    unawaited(ref.read(activeSessionNameProvider.notifier).set(name));
     final cfg = ref.read(timerConfigProvider);
     _setState(TimerEngine.start(cfg, _now()));
     _playStart(state.segment.type);
@@ -200,6 +213,7 @@ class TimerController extends Notifier<TimerSnapshot> {
   }
 
   void pause() {
+    if (_strictLocked()) return;
     _setState(TimerEngine.pause(state, _now()));
     _scheduleNotifications();
   }
@@ -211,16 +225,19 @@ class TimerController extends Notifier<TimerSnapshot> {
     _scheduleNotifications();
   }
 
-  void stop() {
+  /// [force] is only used by "erase all data".
+  void stop({bool force = false}) {
+    if (!force && _strictLocked()) return;
     final r = TimerEngine.stop(state, _now(), ref.read(timerConfigProvider));
     _record(r.record);
     _setState(r.snapshot);
-    _clearActiveTask();
+    _clearActiveRun();
     _scheduleNotifications();
     stopAlarm();
   }
 
   void restart() {
+    if (_strictLocked()) return;
     final r = TimerEngine.restart(state, _now());
     _record(r.record);
     _setState(r.snapshot);
@@ -228,13 +245,13 @@ class TimerController extends Notifier<TimerSnapshot> {
   }
 
   void skip() {
-    if (state.status == TimerStatus.idle) return;
+    if (state.status == TimerStatus.idle || _strictLocked()) return;
     final r = TimerEngine.skip(state, _now());
     _record(r.record);
     _setState(r.snapshot);
     _scheduleNotifications();
     if (r.finished) {
-      _clearActiveTask();
+      _clearActiveRun();
     } else {
       _playStart(r.snapshot.segment.type);
     }
