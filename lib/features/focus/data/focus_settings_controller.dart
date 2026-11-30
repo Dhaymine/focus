@@ -50,28 +50,35 @@ class FocusSettingsController extends Notifier<FocusSettings> {
     final active = state.activeProfileId == id
         ? (remaining.isEmpty ? null : remaining.first.id)
         : state.activeProfileId;
-    await _save(FocusSettings(
+    await _save(state.copyWith(
       profiles: remaining,
       activeProfileId: active,
-      autoWithPomodoro: state.autoWithPomodoro,
-      blockBreaks: state.blockBreaks,
+      clearActive: active == null,
     ));
   }
 
   Future<void> setActive(String id) =>
       _save(state.copyWith(activeProfileId: id));
 
-  Future<void> setApps(String id, List<BlockedApp> apps) =>
+  Future<void> setItems(
+    String id,
+    List<BlockedApp> apps,
+    List<String> sites,
+  ) =>
       _save(state.copyWith(
         profiles: [
           for (final p in state.profiles)
-            if (p.id == id) p.copyWith(apps: apps) else p,
+            if (p.id == id) p.copyWith(apps: apps, sites: sites) else p,
         ],
       ));
 
   Future<void> setAuto(bool v) => _save(state.copyWith(autoWithPomodoro: v));
   Future<void> setBlockBreaks(bool v) =>
       _save(state.copyWith(blockBreaks: v));
+  Future<void> setLockApps(bool v) => _save(state.copyWith(lockApps: v));
+  Future<void> setStrict(bool v) => _save(state.copyWith(strictMode: v));
+  Future<void> setStrictLockSettings(bool v) =>
+      _save(state.copyWith(strictLockSettings: v));
 }
 
 final focusSettingsProvider =
