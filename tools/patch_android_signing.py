@@ -17,24 +17,33 @@ if "FOCUS_SIGNING" in text:
     print("Signing already configured")
     sys.exit(0)
 
-header = """// FOCUS_SIGNING
-val keystoreProperties = java.util.Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
-if (keystorePropertiesFile.exists()) {
-    java.io.FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
-}
-
-"""
-
-# Statements must come after any import lines.
+# Imports must be the first statements of a Kotlin script.
+imports = ["import java.io.FileInputStream", "import java.util.Properties"]
 lines = text.split("\n")
+existing = {l.strip() for l in lines if l.startswith("import ")}
+missing = [i for i in imports if i not in existing]
 last_import = -1
 for i, line in enumerate(lines):
     if line.startswith("import "):
         last_import = i
-head = "\n".join(lines[: last_import + 1])
-tail = "\n".join(lines[last_import + 1:])
-text = (head + "\n" if head else "") + header + tail
+lines[last_import + 1:last_import + 1] = missing
+text = "\n".join(lines)
+
+header = """
+// FOCUS_SIGNING
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+"""
+
+# Put the header right after the plugins { } block when there is one.
+m = re.search(r"plugins\s*\{.*?\n\}\n", text, re.S)
+if m:
+    text = text[:m.end()] + header + text[m.end():]
+else:
+    text = header + text
 
 signing_block = """
     signingConfigs {
