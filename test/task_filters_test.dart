@@ -24,6 +24,9 @@ TaskRow _task(
     createdAt: DateTime(2026, 1, 1),
     updatedAt: DateTime(2026, 1, 1),
     deletedAt: null,
+    startAt: null,
+    endAt: null,
+    slotColor: null,
   );
 }
 
