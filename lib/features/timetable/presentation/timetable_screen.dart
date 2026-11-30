@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,7 +118,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final line = theme.colorScheme.onSurface.withValues(alpha: 0.12);
     final locale = Localizations.localeOf(context);
     final loc = locale.toString();
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final rtl = Directionality.of(context) == ui.TextDirection.rtl;
 
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final cats =
