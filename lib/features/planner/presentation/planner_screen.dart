@@ -22,7 +22,7 @@ String _daysSummary(BuildContext context, NewStrings ns, List<int> days) {
   ].join(' · ');
 }
 
-String _time(BuildContext context, int minutes) =>
+String _timeText(BuildContext context, int minutes) =>
     TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
 
 class PlannerScreen extends ConsumerWidget {
@@ -112,7 +112,7 @@ class PlannerScreen extends ConsumerWidget {
                           title: Text(o.item.title),
                           subtitle: Text([
                             if (o.item.timeMin != null)
-                              _time(context, o.item.timeMin!),
+                              _timeText(context, o.item.timeMin!),
                             o.item.auto
                                 ? ns.t('planAutoBadge')
                                 : ns.t('planManualBadge'),
@@ -166,7 +166,7 @@ class PlannerScreen extends ConsumerWidget {
                               [
                                 it.timeMin == null
                                     ? ns.t('planNoTime')
-                                    : _time(context, it.timeMin!),
+                                    : _timeText(context, it.timeMin!),
                                 it.auto
                                     ? ns.t('planAutoBadge')
                                     : ns.t('planManualBadge'),
@@ -310,7 +310,7 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
           );
     await ctl.upsert(item);
     // An automatic item for today is moved right away.
-    unawaited(ctl.runAuto());
+    await ctl.runAuto();
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -390,8 +390,9 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(ns.t('planTime')),
-                  subtitle: Text(
-                      _time == null ? ns.t('planNoTime') : _time(context)),
+                  subtitle: Text(_time == null
+                      ? ns.t('planNoTime')
+                      : _timeText(context, _time!)),
                   onTap: _pickTime,
                   trailing: _time == null
                       ? const Icon(Icons.schedule_rounded)
@@ -449,9 +450,4 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
       ),
     );
   }
-
-  String _time(BuildContext context) =>
-      TimeOfDay(hour: _timeValue ~/ 60, minute: _timeValue % 60).format(context);
-
-  int get _timeValue => _time ?? 0;
 }
