@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/localization/new_strings.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../pomodoro/data/active_task_controller.dart';
+import '../../pomodoro/data/session_name_controller.dart';
 import '../../pomodoro/data/timer_controller.dart';
 import '../../pomodoro/domain/timer_snapshot.dart';
 import '../../pomodoro/presentation/segment_labels.dart';
@@ -13,13 +15,67 @@ import '../../pomodoro/presentation/timer_view.dart';
 import '../../sounds/data/audio_service.dart';
 import '../../tasks/data/task_providers.dart';
 import '../data/focus_blocker.dart';
+import '../data/strict.dart';
+import 'strict_mode_screen.dart';
 
 class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
 
+  /// One button that opens every settings page.
+  void _openHub(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ns = NewStrings.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.tune_rounded),
+              title: Text(l10n.timerSettings),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/timer-settings');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.palette_outlined),
+              title: Text(l10n.appearanceSettings),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/appearance');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.music_note_rounded),
+              title: Text(l10n.soundSettings),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/sound-settings');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.lock_outline_rounded),
+              title: Text(ns.t('strictTitle')),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const StrictModeScreen(),
+                ));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final ns = NewStrings.of(context);
     final alarm = ref.watch(alarmActiveProvider);
 
     const timer = LiveTimerView(height: 380);
@@ -56,6 +112,7 @@ class FocusScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
             ],
+            const _StrictBanner(),
             const _BlockBanner(),
             const _TaskBanner(),
             LayoutBuilder(
@@ -80,25 +137,15 @@ class FocusScreen extends ConsumerWidget {
               spacing: 12,
               runSpacing: 12,
               children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => _openHub(context),
+                  icon: const Icon(Icons.settings_rounded),
+                  label: Text(ns.t('settingsBtn')),
+                ),
                 OutlinedButton.icon(
                   onPressed: () => context.push('/focus-mode'),
                   icon: const Icon(Icons.shield_outlined),
-                  label: Text(l10n.focusModeTitle),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/timer-settings'),
-                  icon: const Icon(Icons.tune_rounded),
-                  label: Text(l10n.timerSettings),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/sound-settings'),
-                  icon: const Icon(Icons.music_note_rounded),
-                  label: Text(l10n.soundSettings),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/appearance'),
-                  icon: const Icon(Icons.palette_outlined),
-                  label: Text(l10n.appearanceSettings),
+                  label: Text(ns.t('blockBtn')),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => context.push('/timer-fullscreen'),
@@ -107,6 +154,28 @@ class FocusScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StrictBanner extends ConsumerWidget {
+  const _StrictBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(strictLockedProvider)) return const SizedBox.shrink();
+    final ns = NewStrings.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: AppCard(
+        child: Row(
+          children: [
+            const Icon(Icons.lock_rounded),
+            const SizedBox(width: 12),
+            Expanded(child: Text(ns.t('strictBanner'))),
           ],
         ),
       ),
@@ -184,12 +253,45 @@ class _TaskBanner extends ConsumerWidget {
 class _InfoCard extends ConsumerWidget {
   const _InfoCard();
 
+  Future<void> _rename(
+      BuildContext context, WidgetRef ref, String current) async {
+    final ns = NewStrings.of(context);
+    final c = TextEditingController(text: current);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ns.t('renameSession')),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          maxLength: 40,
+          decoration: InputDecoration(hintText: ns.t('sessionNameHint')),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, c.text),
+            child: Text(ns.t('save')),
+          ),
+        ],
+      ),
+    );
+    if (r != null) {
+      await ref.read(activeSessionNameProvider.notifier).set(r);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final snap = ref.watch(timerControllerProvider);
+    final studyName = ref.watch(studyNameProvider);
     final nowMs = ref.watch(timerClockProvider).valueOrNull ??
         DateTime.now().millisecondsSinceEpoch;
 
@@ -198,7 +300,7 @@ class _InfoCard extends ConsumerWidget {
     final nextText = next == null
         ? l10n.lastSession
         : l10n.nextSession(
-            segmentName(l10n, next.type),
+            segmentTitle(l10n, next.type, studyName),
             l10n.minutesShort((next.durationMs / 60000).round()),
           );
     final overall = snap.plan.length == 0
@@ -216,10 +318,21 @@ class _InfoCard extends ConsumerWidget {
             l10n.currentSession,
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
-          Text(
-            segmentName(l10n, seg.type),
-            style: theme.textTheme.titleLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  segmentTitle(l10n, seg.type, studyName),
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (seg.isStudy)
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _rename(context, ref, studyName ?? ''),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(nextText, style: theme.textTheme.bodyMedium),
@@ -247,15 +360,16 @@ class _Controls extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final snap = ref.watch(timerControllerProvider);
+    final strict = ref.watch(strictLockedProvider);
     final c = ref.read(timerControllerProvider.notifier);
 
-    Widget filled(IconData icon, String text, VoidCallback onPressed) =>
+    Widget filled(IconData icon, String text, VoidCallback? onPressed) =>
         FilledButton.icon(
           onPressed: onPressed,
           icon: Icon(icon),
           label: Text(text),
         );
-    Widget outlined(IconData icon, String text, VoidCallback onPressed) =>
+    Widget outlined(IconData icon, String text, VoidCallback? onPressed) =>
         OutlinedButton.icon(
           onPressed: onPressed,
           icon: Icon(icon),
@@ -269,10 +383,14 @@ class _Controls extends ConsumerWidget {
             Icons.play_arrow_rounded, l10n.actionStart, () => c.start()));
       case TimerStatus.running:
         buttons.addAll([
-          filled(Icons.pause_rounded, l10n.actionPause, c.pause),
-          outlined(Icons.replay_rounded, l10n.actionRestart, c.restart),
-          outlined(Icons.skip_next_rounded, l10n.actionSkip, c.skip),
-          outlined(Icons.stop_rounded, l10n.actionStop, c.stop),
+          filled(Icons.pause_rounded, l10n.actionPause,
+              strict ? null : c.pause),
+          outlined(Icons.replay_rounded, l10n.actionRestart,
+              strict ? null : c.restart),
+          outlined(Icons.skip_next_rounded, l10n.actionSkip,
+              strict ? null : c.skip),
+          outlined(Icons.stop_rounded, l10n.actionStop,
+              strict ? null : () => c.stop()),
         ]);
       case TimerStatus.paused:
         buttons.add(filled(
@@ -286,7 +404,7 @@ class _Controls extends ConsumerWidget {
         }
         buttons.addAll([
           outlined(Icons.skip_next_rounded, l10n.actionSkip, c.skip),
-          outlined(Icons.stop_rounded, l10n.actionStop, c.stop),
+          outlined(Icons.stop_rounded, l10n.actionStop, () => c.stop()),
         ]);
     }
 
