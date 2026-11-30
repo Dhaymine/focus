@@ -6,12 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/localization/new_strings.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/blocking_provider.dart';
 import '../data/blocking_service.dart';
 import '../data/focus_blocker.dart';
 import '../data/focus_settings_controller.dart';
+import '../data/strict.dart';
+import 'strict_mode_screen.dart';
 
 class FocusModeScreen extends ConsumerWidget {
   const FocusModeScreen({super.key});
@@ -74,13 +77,17 @@ class FocusModeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final ns = NewStrings.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final service = ref.watch(blockingServiceProvider);
     final settings = ref.watch(focusSettingsProvider);
     final status = ref.watch(focusBlockerProvider);
+    final strictLocked = ref.watch(strictLockedProvider);
     final ctl = ref.read(focusSettingsProvider.notifier);
     final blocker = ref.read(focusBlockerProvider.notifier);
+    // Profiles cannot be changed while strict mode is blocking.
+    final locked = strictLocked || (settings.strictMode && status.active);
 
     Widget heading(String text) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -104,12 +111,16 @@ class FocusModeScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          AppCard(child: Text(ns.t('iosNote'))),
         ]),
       );
     }
 
     final note = Platform.isAndroid ? l10n.noteAndroid : l10n.noteWindows;
     final until = status.manualUntilMs;
+    final needLock =
+        Platform.isAndroid && settings.lockApps && !status.lockReady;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.focusModeTitle)),
@@ -139,15 +150,27 @@ class FocusModeScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (locked) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.lock_rounded, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(ns.t('strictRunning'))),
+                    ],
+                  ),
+                ],
                 if (until != null) ...[
                   const SizedBox(height: 8),
                   Text(l10n.manualBlockUntil(DateFormat.Hm().format(
                       DateTime.fromMillisecondsSinceEpoch(until)))),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    onPressed: blocker.stopManual,
-                    child: Text(l10n.stopBlocking),
-                  ),
+                  if (!settings.strictMode) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: blocker.stopManual,
+                      child: Text(l10n.stopBlocking),
+                    ),
+                  ],
                 ],
                 if (status.problem != null) ...[
                   const SizedBox(height: 8),
@@ -163,6 +186,56 @@ class FocusModeScreen extends ConsumerWidget {
                     ),
                   ],
                 ],
+              ],
+            ),
+          ),
+          if (needLock) ...[
+            const SizedBox(height: 16),
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  heading(ns.t('lockNeedTitle')),
+                  Text(ns.t('lockNeedBody')),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: blocker.openLockSettings,
+                    child: Text(ns.t('lockEnable')),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          AppCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                  builder: (_) => const StrictModeScreen()),
+            ),
+            child: Row(
+              children: [
+                Icon(settings.strictMode
+                    ? Icons.lock_rounded
+                    : Icons.lock_open_rounded),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ns.t('strictTitle'),
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        ns.t('strictSub'),
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 16),
               ],
             ),
           ),
@@ -189,9 +262,13 @@ class FocusModeScreen extends ConsumerWidget {
                           : muted,
                     ),
                     title: Text(p.name),
-                    subtitle: Text(l10n.appsCount(p.apps.length)),
-                    onTap: () => ctl.setActive(p.id),
+                    subtitle: Text(
+                      '${l10n.appsCount(p.apps.length)} · '
+                      '${ns.t('sitesCount', {'n': '${p.sites.length}'})}',
+                    ),
+                    onTap: locked ? null : () => ctl.setActive(p.id),
                     trailing: PopupMenuButton<String>(
+                      enabled: !locked,
                       onSelected: (v) async {
                         if (v == 'apps') {
                           context.push('/focus-apps', extra: p.id);
@@ -216,14 +293,16 @@ class FocusModeScreen extends ConsumerWidget {
                   ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  onPressed: () async {
-                    final n = await _askName(context, l10n, '');
-                    if (n == null) return;
-                    final id = await ctl.addProfile(n);
-                    if (context.mounted) {
-                      context.push('/focus-apps', extra: id);
-                    }
-                  },
+                  onPressed: locked
+                      ? null
+                      : () async {
+                          final n = await _askName(context, l10n, '');
+                          if (n == null) return;
+                          final id = await ctl.addProfile(n);
+                          if (context.mounted) {
+                            context.push('/focus-apps', extra: id);
+                          }
+                        },
                   icon: const Icon(Icons.add_rounded),
                   label: Text(l10n.newProfile),
                 ),
@@ -238,14 +317,21 @@ class FocusModeScreen extends ConsumerWidget {
                 SwitchListTile(
                   title: Text(l10n.autoBlockPomodoro),
                   subtitle: Text(l10n.autoBlockPomodoroDesc),
-                  value: settings.autoWithPomodoro,
-                  onChanged: ctl.setAuto,
+                  value: settings.autoWithPomodoro || settings.strictMode,
+                  onChanged:
+                      (settings.strictMode || locked) ? null : ctl.setAuto,
+                ),
+                SwitchListTile(
+                  title: Text(ns.t('lockAppsTitle')),
+                  subtitle: Text(ns.t('lockAppsDesc')),
+                  value: settings.lockApps,
+                  onChanged: locked ? null : ctl.setLockApps,
                 ),
                 if (Platform.isAndroid)
                   SwitchListTile(
                     title: Text(l10n.blockBreaksToo),
                     value: settings.blockBreaks,
-                    onChanged: ctl.setBlockBreaks,
+                    onChanged: locked ? null : ctl.setBlockBreaks,
                   )
                 else
                   Padding(
@@ -279,8 +365,10 @@ class FocusModeScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          Text(note, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+          const SizedBox(height: 8),
           Text(
-            note,
+            Platform.isWindows ? ns.t('winLockNote') : ns.t('sitesNote'),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           const SizedBox(height: 24),
