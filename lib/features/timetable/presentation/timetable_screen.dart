@@ -1,0 +1,990 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/localization/ui_strings.dart';
+import '../../../shared/widgets/duration_field.dart';
+import '../../tasks/data/task_providers.dart';
+import '../../tasks/presentation/task_style.dart';
+import '../domain/timetable_models.dart';
+
+const double _hourH = 60;
+const double _gutterW = 46;
+const double _headerH = 52;
+
+Color _slotColor(TaskRow t, Map<String, CategoryRow> cats) {
+  if (t.slotColor != null) return Color(t.slotColor!);
+  final c = cats[t.categoryId];
+  if (c != null) return Color(c.colorValue);
+  return priorityColor(t.priority);
+}
+
+class TimetableScreen extends ConsumerStatefulWidget {
+  const TimetableScreen({super.key});
+
+  @override
+  ConsumerState<TimetableScreen> createState() => _TimetableScreenState();
+}
+
+class _TimetableScreenState extends ConsumerState<TimetableScreen> {
+  int _week = 0;
+  late final ScrollController _vertical;
+  final ScrollController _hBody = ScrollController();
+  final ScrollController _hHead = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final h = math.min(17, math.max(0, DateTime.now().hour - 1));
+    _vertical = ScrollController(initialScrollOffset: h * _hourH);
+    _hBody.addListener(_syncHead);
+  }
+
+  void _syncHead() {
+    if (!_hHead.hasClients || !_hBody.hasClients) return;
+    final p = _hHead.position;
+    final o = _hBody.offset.clamp(p.minScrollExtent, p.maxScrollExtent);
+    if ((p.pixels - o).abs() > 0.5) _hHead.jumpTo(o);
+  }
+
+  @override
+  void dispose() {
+    _hBody.removeListener(_syncHead);
+    _vertical.dispose();
+    _hBody.dispose();
+    _hHead.dispose();
+    super.dispose();
+  }
+
+  void _openEditor({
+    TaskRow? task,
+    DateTime? day,
+    int? startMin,
+    required List<DateTime> weekDays,
+  }) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (_) => _SlotEditor(
+        task: task,
+        weekDays: weekDays,
+        initialDay: day,
+        initialStartMin: startMin,
+      ),
+    );
+  }
+
+  Future<void> _copyWeek(DateTime weekStart) async {
+    final ui = UiStrings.of(context);
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repo = ref.read(taskRepositoryProvider);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(ui.t('ttCopyConfirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.actionSave),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final n = await repo.copyWeekForward(weekStart);
+    messenger.showSnackBar(
+      SnackBar(content: Text(ui.t('ttCopied', {'n': '$n'}))),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ui = UiStrings.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final line = theme.colorScheme.onSurface.withValues(alpha: 0.12);
+    final locale = Localizations.localeOf(context);
+    final loc = locale.toString();
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
+    final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
+    final cats =
+        ref.watch(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
+    final catById = {for (final c in cats) c.id: c};
+
+    final startWd = locale.languageCode == 'ar' ? 6 : 1;
+    final now = DateTime.now();
+    final base = weekStartOf(now, startWd);
+    final weekStart = DateTime(base.year, base.month, base.day + 7 * _week);
+    final days = [
+      for (var i = 0; i < 7; i++)
+        DateTime(weekStart.year, weekStart.month, weekStart.day + i),
+    ];
+    final weekEnd = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+
+    final byDay = List.generate(7, (_) => <TaskRow>[]);
+    final byId = <String, TaskRow>{};
+    for (final t in tasks) {
+      final s = t.startAt;
+      final e = t.endAt;
+      if (s == null || e == null) continue;
+      if (s.isBefore(weekStart) || !s.isBefore(weekEnd)) continue;
+      final idx = (DateTime(s.year, s.month, s.day)
+                  .difference(weekStart)
+                  .inHours /
+              24)
+          .round()
+          .clamp(0, 6);
+      byDay[idx].add(t);
+      byId[t.id] = t;
+    }
+
+    final label =
+        '${DateFormat.MMMd(loc).format(days.first)} – ${DateFormat.MMMd(loc).format(days.last)}';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(ui.t('ttTitle')),
+        actions: [
+          IconButton(
+            tooltip: ui.t('ttThisWeek'),
+            icon: const Icon(Icons.today_rounded),
+            onPressed: () => setState(() => _week = 0),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'copy') _copyWeek(weekStart);
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'copy', child: Text(ui.t('ttCopyWeek'))),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openEditor(
+          day: _week == 0 ? DateTime(now.year, now.month, now.day) : days.first,
+          startMin: 540,
+          weekDays: days,
+        ),
+        child: const Icon(Icons.add_rounded),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(
+                      rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded),
+                  onPressed: () => setState(() => _week--),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                if (_week != 0)
+                  TextButton(
+                    onPressed: () => setState(() => _week = 0),
+                    child: Text(ui.t('ttThisWeek')),
+                  ),
+                IconButton(
+                  icon: Icon(
+                      rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded),
+                  onPressed: () => setState(() => _week++),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              ui.t('ttHint'),
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final dayW = math.max(104.0, (c.maxWidth - _gutterW) / 7);
+                return Column(
+                  children: [
+                    SizedBox(
+                      height: _headerH,
+                      child: Row(
+                        children: [
+                          const SizedBox(width: _gutterW),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              controller: _hHead,
+                              scrollDirection: Axis.horizontal,
+                              physics: const NeverScrollableScrollPhysics(),
+                              child: Row(
+                                children: [
+                                  for (final d in days)
+                                    _HeaderCell(
+                                      width: dayW,
+                                      day: d,
+                                      isToday: d.year == now.year &&
+                                          d.month == now.month &&
+                                          d.day == now.day,
+                                      locale: loc,
+                                      line: line,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Divider(height: 1, color: line),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        controller: _vertical,
+                        child: SizedBox(
+                          height: _hourH * 24,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: _gutterW,
+                                child: Column(
+                                  children: [
+                                    for (var h = 0; h < 24; h++)
+                                      SizedBox(
+                                        height: _hourH,
+                                        child: Align(
+                                          alignment: Alignment.topCenter,
+                                          child: Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 2),
+                                            child: Text(
+                                              fmtMin(h * 60),
+                                              style: TextStyle(
+                                                  fontSize: 11, color: muted),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  controller: _hBody,
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      for (var i = 0; i < 7; i++)
+                                        _DayColumn(
+                                          width: dayW,
+                                          isToday: days[i].year == now.year &&
+                                              days[i].month == now.month &&
+                                              days[i].day == now.day,
+                                          nowMin: (days[i].year == now.year &&
+                                                  days[i].month == now.month &&
+                                                  days[i].day == now.day)
+                                              ? now.hour * 60 + now.minute
+                                              : null,
+                                          placed: layoutDay([
+                                            for (final t in byDay[i])
+                                              () {
+                                                final m = slotMinutes(
+                                                    t.startAt!, t.endAt!);
+                                                return SlotBox(
+                                                    t.id, m.start, m.end);
+                                              }(),
+                                          ]),
+                                          tasks: byId,
+                                          colorOf: (t) =>
+                                              _slotColor(t, catById),
+                                          durationText: (m) =>
+                                              formatDuration(l10n, m),
+                                          line: line,
+                                          onTapMinute: (m) => _openEditor(
+                                            day: days[i],
+                                            startMin: m,
+                                            weekDays: days,
+                                          ),
+                                          onTapTask: (t) => _openEditor(
+                                            task: t,
+                                            weekDays: days,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderCell extends StatelessWidget {
+  const _HeaderCell({
+    required this.width,
+    required this.day,
+    required this.isToday,
+    required this.locale,
+    required this.line,
+  });
+
+  final double width;
+  final DateTime day;
+  final bool isToday;
+  final String locale;
+  final Color line;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: width,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        border: BorderDirectional(start: BorderSide(color: line)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            DateFormat.E(locale).format(day),
+            style: TextStyle(
+              fontSize: 12,
+              color: scheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isToday ? scheme.primary : null,
+            ),
+            child: Text(
+              '${day.day}',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: isToday ? scheme.onPrimary : scheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  _GridPainter(this.line);
+
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final strong = Paint()
+      ..color = line
+      ..strokeWidth = 1;
+    final faint = Paint()
+      ..color = line.withValues(alpha: line.a * 0.45)
+      ..strokeWidth = 1;
+    for (var h = 0; h <= 24; h++) {
+      final y = h * _hourH;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), strong);
+      if (h < 24) {
+        canvas.drawLine(
+            Offset(0, y + _hourH / 2), Offset(size.width, y + _hourH / 2), faint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GridPainter old) => old.line != line;
+}
+
+class _DayColumn extends StatelessWidget {
+  const _DayColumn({
+    required this.width,
+    required this.isToday,
+    required this.nowMin,
+    required this.placed,
+    required this.tasks,
+    required this.colorOf,
+    required this.durationText,
+    required this.line,
+    required this.onTapMinute,
+    required this.onTapTask,
+  });
+
+  final double width;
+  final bool isToday;
+  final int? nowMin;
+  final List<Placed> placed;
+  final Map<String, TaskRow> tasks;
+  final Color Function(TaskRow) colorOf;
+  final String Function(int minutes) durationText;
+  final Color line;
+  final void Function(int minute) onTapMinute;
+  final void Function(TaskRow task) onTapTask;
+
+  Widget _block(Placed p) {
+    final t = tasks[p.box.id]!;
+    final done = t.isCompleted;
+    final h = math.max(
+        18.0, (p.box.endMin - p.box.startMin) * _hourH / 60 - 2);
+    final laneW = (width - 2) / p.lanes;
+    final c = colorOf(t);
+    return Positioned(
+      left: 1 + p.lane * laneW,
+      top: p.box.startMin * _hourH / 60 + 1,
+      width: laneW - 1.5,
+      height: h,
+      child: GestureDetector(
+        onTap: () => onTapTask(t),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          decoration: BoxDecoration(
+            color: c.withValues(alpha: done ? 0.45 : 0.92),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.12)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                t.title,
+                maxLines: h >= 60 ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                ),
+              ),
+              if (h >= 36)
+                Text(
+                  '${fmtMin(p.box.startMin)}–${fmtMin(p.box.endMin)} · '
+                  '${durationText(p.box.endMin - p.box.startMin)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    fontSize: 10.5,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (d) {
+        final raw = d.localPosition.dy / _hourH * 60;
+        onTapMinute(((raw / 15).floor() * 15).clamp(0, 1425));
+      },
+      child: Container(
+        width: width,
+        height: _hourH * 24,
+        decoration: BoxDecoration(
+          color: isToday ? scheme.primary.withValues(alpha: 0.05) : null,
+          border: BorderDirectional(start: BorderSide(color: line)),
+        ),
+        child: CustomPaint(
+          painter: _GridPainter(line),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (final p in placed) _block(p),
+              if (nowMin != null)
+                Positioned(
+                  top: nowMin! * _hourH / 60 - 1,
+                  left: 0,
+                  right: 0,
+                  height: 2,
+                  child: const IgnorePointer(
+                    child: ColoredBox(color: Colors.redAccent),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet to create or edit an activity.
+class _SlotEditor extends ConsumerStatefulWidget {
+  const _SlotEditor({
+    required this.weekDays,
+    this.task,
+    this.initialDay,
+    this.initialStartMin,
+  });
+
+  final TaskRow? task;
+  final List<DateTime> weekDays;
+  final DateTime? initialDay;
+  final int? initialStartMin;
+
+  @override
+  ConsumerState<_SlotEditor> createState() => _SlotEditorState();
+}
+
+class _SlotEditorState extends ConsumerState<_SlotEditor> {
+  final _title = TextEditingController();
+  bool _existing = false;
+  String? _taskId;
+  Set<int> _dayIdx = {0};
+  late DateTime _day;
+  int _start = 540;
+  int _end = 600;
+  int? _color;
+  bool _done = false;
+  String? _error;
+
+  bool get _editing => widget.task != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.task;
+    if (t != null) {
+      final m = slotMinutes(t.startAt!, t.endAt!);
+      _title.text = t.title;
+      _day = DateTime(t.startAt!.year, t.startAt!.month, t.startAt!.day);
+      _start = m.start;
+      _end = m.end;
+      _color = t.slotColor;
+      _done = t.isCompleted;
+    } else {
+      final d = widget.initialDay ?? widget.weekDays.first;
+      _day = DateTime(d.year, d.month, d.day);
+      final i = widget.weekDays.indexWhere(
+          (x) => x.year == d.year && x.month == d.month && x.day == d.day);
+      _dayIdx = {i >= 0 ? i : 0};
+      _start = (widget.initialStartMin ?? 540).clamp(0, 1425);
+      _end = math.min(1440, _start + 60);
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  DateTime _at(DateTime d, int minutes) =>
+      DateTime(d.year, d.month, d.day, 0, minutes);
+
+  Future<void> _pickStart() async {
+    final r = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: (_start ~/ 60) % 24, minute: _start % 60),
+    );
+    if (r == null) return;
+    setState(() {
+      _start = r.hour * 60 + r.minute;
+      if (_end <= _start) _end = math.min(1440, _start + 60);
+      _error = null;
+    });
+  }
+
+  Future<void> _pickEnd() async {
+    final ui = UiStrings.of(context);
+    final r = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: (_end ~/ 60) % 24, minute: _end % 60),
+    );
+    if (r == null) return;
+    var v = r.hour * 60 + r.minute;
+    if (v == 0) v = 1440;
+    setState(() {
+      if (v <= _start) {
+        _error = ui.t('ttErrTime');
+      } else {
+        _end = v;
+        _error = null;
+      }
+    });
+  }
+
+  Future<void> _pickDate() async {
+    final r = await showDatePicker(
+      context: context,
+      initialDate: _day,
+      firstDate: DateTime(_day.year - 2),
+      lastDate: DateTime(_day.year + 5),
+    );
+    if (r != null) setState(() => _day = DateTime(r.year, r.month, r.day));
+  }
+
+  void _toggleDay(int i, bool on) {
+    setState(() {
+      if (_existing) {
+        _dayIdx = {i};
+      } else if (on) {
+        _dayIdx = {..._dayIdx, i};
+      } else {
+        _dayIdx = {..._dayIdx}..remove(i);
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    final ui = UiStrings.of(context);
+    if (_end <= _start || _end > 1440) {
+      setState(() => _error = ui.t('ttErrTime'));
+      return;
+    }
+    final repo = ref.read(taskRepositoryProvider);
+    if (_editing) {
+      final t = widget.task!;
+      final title = _title.text.trim();
+      if (title.isEmpty) {
+        setState(() => _error = ui.t('ttErrName'));
+        return;
+      }
+      await repo.setSchedule(t.id, _at(_day, _start), _at(_day, _end),
+          color: _color, title: title);
+      if (_done != t.isCompleted) await repo.toggleComplete(t.id, _done);
+    } else if (_existing) {
+      if (_taskId == null) {
+        setState(() => _error = ui.t('ttErrTask'));
+        return;
+      }
+      if (_dayIdx.isEmpty) {
+        setState(() => _error = ui.t('ttErrDay'));
+        return;
+      }
+      final d = widget.weekDays[_dayIdx.first];
+      await repo.setSchedule(_taskId!, _at(d, _start), _at(d, _end),
+          color: _color);
+    } else {
+      final title = _title.text.trim();
+      if (title.isEmpty) {
+        setState(() => _error = ui.t('ttErrName'));
+        return;
+      }
+      if (_dayIdx.isEmpty) {
+        setState(() => _error = ui.t('ttErrDay'));
+        return;
+      }
+      final idx = _dayIdx.toList()..sort();
+      for (final i in idx) {
+        final d = widget.weekDays[i];
+        await repo.createScheduled(
+          title: title,
+          start: _at(d, _start),
+          end: _at(d, _end),
+          color: _color,
+        );
+      }
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    final repo = ref.read(taskRepositoryProvider);
+    final id = widget.task!.id;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(l10n.deleteTaskQ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.actionDelete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await repo.deleteTask(id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final ui = UiStrings.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final loc = Localizations.localeOf(context).toString();
+    final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
+    final free = tasks
+        .where((t) => !t.isCompleted && t.startAt == null)
+        .toList()
+      ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
+    Widget heading(String text) => Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 8),
+          child: Text(
+            text,
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        );
+
+    final colorChoices = <Widget>[
+      GestureDetector(
+        onTap: () => setState(() => _color = null),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: _color == null
+                  ? theme.colorScheme.onSurface
+                  : theme.colorScheme.outline.withValues(alpha: 0.4),
+              width: _color == null ? 3 : 1,
+            ),
+          ),
+          child: const Icon(Icons.auto_awesome_rounded, size: 16),
+        ),
+      ),
+      for (final c in categoryColors)
+        GestureDetector(
+          onTap: () => setState(() => _color = c.toARGB32()),
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: c,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _color == c.toARGB32()
+                    ? theme.colorScheme.onSurface
+                    : Colors.transparent,
+                width: 3,
+              ),
+            ),
+          ),
+        ),
+    ];
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _editing ? ui.t('ttEditSlot') : ui.t('ttNewSlot'),
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            if (!_editing)
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: false, label: Text(ui.t('ttNewTask'))),
+                  ButtonSegment(value: true, label: Text(ui.t('ttExisting'))),
+                ],
+                selected: {_existing},
+                onSelectionChanged: (s) => setState(() {
+                  _existing = s.first;
+                  if (_existing && _dayIdx.length > 1) {
+                    _dayIdx = {_dayIdx.first};
+                  }
+                  _error = null;
+                }),
+              ),
+            const SizedBox(height: 12),
+            if (_existing) ...[
+              if (free.isEmpty)
+                Text(ui.t('ttNoFree'),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted))
+              else
+                DropdownButton<String>(
+                  isExpanded: true,
+                  hint: Text(ui.t('ttPickTask')),
+                  value: free.any((t) => t.id == _taskId) ? _taskId : null,
+                  items: [
+                    for (final t in free)
+                      DropdownMenuItem(
+                        value: t.id,
+                        child: Text(t.title, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _taskId = v;
+                    final t = free.firstWhere((x) => x.id == v);
+                    final est = t.estimatedMinutes;
+                    if (est != null && est > 0) {
+                      _end = math.min(1440, _start + est);
+                    }
+                  }),
+                ),
+            ] else
+              TextField(
+                controller: _title,
+                decoration: InputDecoration(labelText: ui.t('ttName')),
+              ),
+            if (_editing) ...[
+              heading(ui.t('ttDay')),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(DateFormat.yMMMEd(loc).format(_day)),
+                trailing: const Icon(Icons.edit_calendar_rounded),
+                onTap: _pickDate,
+              ),
+            ] else ...[
+              heading(ui.t('ttDays')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < widget.weekDays.length; i++)
+                    FilterChip(
+                      label: Text(
+                          '${DateFormat.E(loc).format(widget.weekDays[i])} ${widget.weekDays[i].day}'),
+                      selected: _dayIdx.contains(i),
+                      onSelected: (v) => _toggleDay(i, v),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(ui.t('ttStart')),
+              trailing: Text(fmtMin(_start), style: theme.textTheme.titleMedium),
+              onTap: _pickStart,
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(ui.t('ttEnd')),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _end = 1440;
+                      _error = null;
+                    }),
+                    child: const Text('24:00'),
+                  ),
+                  Text(fmtMin(_end), style: theme.textTheme.titleMedium),
+                ],
+              ),
+              onTap: _pickEnd,
+            ),
+            DurationField(
+              label: ui.t('ttDuration'),
+              minutes: math.max(1, _end - _start),
+              minMinutes: 1,
+              maxMinutes: math.max(1, 1440 - _start),
+              step: 15,
+              onChanged: (v) => setState(() {
+                _end = _start + v;
+                _error = null;
+              }),
+            ),
+            heading(ui.t('ttColor')),
+            Wrap(spacing: 10, runSpacing: 10, children: colorChoices),
+            if (_editing)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(ui.t('ttDone')),
+                value: _done,
+                onChanged: (v) => setState(() => _done = v ?? false),
+              ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              ui.t('ttNote'),
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: _save,
+                  icon: const Icon(Icons.check_rounded),
+                  label: Text(l10n.actionSave),
+                ),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+                ),
+                if (_editing) ...[
+                  TextButton(
+                    onPressed: () async {
+                      await ref
+                          .read(taskRepositoryProvider)
+                          .clearSchedule(widget.task!.id);
+                      if (context.mounted) Navigator.of(context).pop();
+                    },
+                    child: Text(ui.t('ttUnschedule')),
+                  ),
+                  TextButton(
+                    onPressed: _delete,
+                    style: TextButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error),
+                    child: Text(ui.t('ttDeleteTask')),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
