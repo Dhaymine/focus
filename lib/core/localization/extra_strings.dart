@@ -81,5 +81,26 @@ class ExtraStrings {
           'تم مسح كل البيانات وعاد FOCUS إلى حالته الأولى. البيانات المخزّنة في مشروع Supabase الخاص بك لم تُحذف.',
       'resetFailed': 'فشل المسح: {e}',
     },
+    'es': {
+      'aboutTitle': 'Acerca de',
+      'devBy': 'Desarrollado por Dhaymine',
+      'version': 'Versión {v}',
+      'dataTitle': 'Datos',
+      'resetDesc':
+          'Elimina todas las tareas, eventos, sesiones de estudio, estadísticas, ajustes y perfiles de bloqueo de este dispositivo y devuelve FOCUS a su estado inicial.',
+      'resetButton': 'Borrar todos los datos…',
+      'warn1Title': '¿Borrar todos los datos?',
+      'warn1Body':
+          'Esto eliminará de forma permanente tus tareas, cuentas atrás, historial de estudio, estadísticas, ajustes, sonidos importados, fotos y perfiles de bloqueo de este dispositivo.\n\nEsta acción es irreversible y no se puede deshacer.',
+      'continue': 'Continuar',
+      'warn2Title': 'Última advertencia',
+      'warn2Body':
+          'Todo se borrará de inmediato y no se podrá recuperar jamás. Si puedes necesitar tus datos, exporta antes un archivo de copia de seguridad.\n\n¿Estás completamente seguro?',
+      'eraseNow': 'Borrar todo',
+      'resetBusy': 'Borrando…',
+      'resetDone':
+          'Todos los datos se han borrado. FOCUS ha vuelto a su estado inicial. Los datos de tu proyecto de Supabase no se han eliminado.',
+      'resetFailed': 'Error al borrar: {e}',
+    },
   };
 }
