@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// Texts for the timetable and the strict-mode toggle (en, fr, ar).
+/// Texts for the timetable and the strict-mode toggle (en, fr, ar, es).
 class UiStrings {
   UiStrings._(this._m);
 
@@ -47,7 +47,7 @@ class UiStrings {
       'ttUnschedule': 'Remove from timetable',
       'ttDeleteTask': 'Delete task',
       'ttErrName': 'Enter a name',
-      'ttErrTime': 'The end must be after the start (up to 24:00).',
+      'ttErrTime': 'The end must be after the start (up to midnight, 00:00).',
       'ttErrTask': 'Choose a task',
       'ttErrDay': 'Choose at least one day',
       'ttCopyWeek': 'Copy this week to next week',
@@ -56,6 +56,13 @@ class UiStrings {
       'ttCopied': '{n} activities copied',
       'ttNote':
           'An activity in the timetable is a normal task: it also appears in your task list, and changing its deadline or estimated time there moves it here. The timetable is not synced to the cloud.',
+      'ttPickColor': 'Pick a color',
+      'ttHue': 'Hue',
+      'ttSat': 'Saturation',
+      'ttBright': 'Brightness',
+      'ttSaved': 'Saved names',
+      'ttSavedHint':
+          'Tap a name to fill its name and color. Tap × to forget it. Names are saved when you save an activity with a color.',
     },
     'fr': {
       'on': 'ON',
@@ -88,7 +95,7 @@ class UiStrings {
       'ttUnschedule': "Retirer de l'emploi du temps",
       'ttDeleteTask': 'Supprimer la tâche',
       'ttErrName': 'Saisissez un nom',
-      'ttErrTime': 'La fin doit être après le début (jusqu\'à 24:00).',
+      'ttErrTime': "La fin doit être après le début (jusqu'à minuit, 00:00).",
       'ttErrTask': 'Choisissez une tâche',
       'ttErrDay': 'Choisissez au moins un jour',
       'ttCopyWeek': 'Copier cette semaine vers la suivante',
@@ -97,6 +104,13 @@ class UiStrings {
       'ttCopied': '{n} activités copiées',
       'ttNote':
           "Une activité de l'emploi du temps est une tâche normale : elle apparaît aussi dans votre liste de tâches, et modifier sa date limite ou sa durée estimée là-bas la déplace ici. L'emploi du temps n'est pas synchronisé dans le cloud.",
+      'ttPickColor': 'Choisir une couleur',
+      'ttHue': 'Teinte',
+      'ttSat': 'Saturation',
+      'ttBright': 'Luminosité',
+      'ttSaved': 'Noms enregistrés',
+      'ttSavedHint':
+          "Touchez un nom pour remplir son nom et sa couleur. Touchez × pour l'oublier. Les noms sont enregistrés quand vous enregistrez une activité avec une couleur.",
     },
     'ar': {
       'on': 'مفعّل',
@@ -115,7 +129,8 @@ class UiStrings {
       'ttNewTask': 'مهمة جديدة',
       'ttExisting': 'مهمة موجودة',
       'ttPickTask': 'اختر مهمة',
-      'ttNoFree': 'لا توجد مهام غير مجدولة. أنشئ واحدة في المهام أو استعمل "مهمة جديدة".',
+      'ttNoFree':
+          'لا توجد مهام غير مجدولة. أنشئ واحدة في المهام أو استعمل "مهمة جديدة".',
       'ttName': 'الاسم',
       'ttDays': 'الأيام',
       'ttDay': 'اليوم',
@@ -127,7 +142,7 @@ class UiStrings {
       'ttUnschedule': 'إزالة من الجدول',
       'ttDeleteTask': 'حذف المهمة',
       'ttErrName': 'أدخل اسماً',
-      'ttErrTime': 'يجب أن تكون النهاية بعد البداية (حتى 24:00).',
+      'ttErrTime': 'يجب أن تكون النهاية بعد البداية (حتى منتصف الليل 00:00).',
       'ttErrTask': 'اختر مهمة',
       'ttErrDay': 'اختر يوماً واحداً على الأقل',
       'ttCopyWeek': 'نسخ هذا الأسبوع إلى الأسبوع التالي',
@@ -136,6 +151,61 @@ class UiStrings {
       'ttCopied': 'نُسخ {n} نشاطاً',
       'ttNote':
           'النشاط في الجدول مهمة عادية: تظهر أيضاً في قائمة المهام، وتغيير موعدها النهائي أو مدتها المقدّرة هناك ينقلها هنا. الجدول لا يتزامن مع السحابة.',
+      'ttPickColor': 'اختر لوناً',
+      'ttHue': 'درجة اللون',
+      'ttSat': 'التشبع',
+      'ttBright': 'السطوع',
+      'ttSaved': 'الأسماء المحفوظة',
+      'ttSavedHint':
+          'المس اسماً لتعبئة اسمه ولونه. المس × لنسيانه. تُحفظ الأسماء عند حفظ نشاط له لون.',
+    },
+    'es': {
+      'on': 'ACTIVADO',
+      'off': 'DESACTIVADO',
+      'strictOnLabel': 'Modo estricto: ACTIVADO',
+      'strictOffLabel': 'Modo estricto: DESACTIVADO',
+      'strictTapOn': 'Activar el modo estricto',
+      'strictTapOff': 'Desactivar el modo estricto',
+      'strictLockedNow': 'Bloqueado hasta que termine la sesión de estudio actual.',
+      'ttTitle': 'Horario',
+      'ttBtn': 'Horario',
+      'ttThisWeek': 'Esta semana',
+      'ttHint':
+          'Toca una franja horaria para añadir una actividad. Toca una actividad para editarla.',
+      'ttNewSlot': 'Nueva actividad',
+      'ttEditSlot': 'Editar actividad',
+      'ttNewTask': 'Nueva tarea',
+      'ttExisting': 'Tarea existente',
+      'ttPickTask': 'Elegir una tarea',
+      'ttNoFree':
+          'No hay tareas sin programar. Crea una en Tareas o usa «Nueva tarea».',
+      'ttName': 'Nombre',
+      'ttDays': 'Días',
+      'ttDay': 'Día',
+      'ttStart': 'Inicio',
+      'ttEnd': 'Fin',
+      'ttDuration': 'Duración',
+      'ttColor': 'Color',
+      'ttDone': 'Completada',
+      'ttUnschedule': 'Quitar del horario',
+      'ttDeleteTask': 'Eliminar tarea',
+      'ttErrName': 'Escribe un nombre',
+      'ttErrTime': 'El fin debe ser posterior al inicio (hasta medianoche, 00:00).',
+      'ttErrTask': 'Elige una tarea',
+      'ttErrDay': 'Elige al menos un día',
+      'ttCopyWeek': 'Copiar esta semana a la siguiente',
+      'ttCopyConfirm':
+          'Todas las actividades de esta semana se copiarán a la siguiente como tareas nuevas.',
+      'ttCopied': '{n} actividades copiadas',
+      'ttNote':
+          'Una actividad del horario es una tarea normal: también aparece en tu lista de tareas, y cambiar allí su fecha límite o su duración estimada la mueve aquí. El horario no se sincroniza con la nube.',
+      'ttPickColor': 'Elegir un color',
+      'ttHue': 'Tono',
+      'ttSat': 'Saturación',
+      'ttBright': 'Brillo',
+      'ttSaved': 'Nombres guardados',
+      'ttSavedHint':
+          'Toca un nombre para rellenar su nombre y su color. Toca × para olvidarlo. Los nombres se guardan al guardar una actividad con color.',
     },
   };
 }
