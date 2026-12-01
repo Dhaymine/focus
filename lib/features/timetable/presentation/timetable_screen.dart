@@ -1081,5 +1081,3 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
     );
   }
 }
-  }
-}
