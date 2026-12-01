@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
@@ -119,7 +119,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final line = theme.colorScheme.onSurface.withValues(alpha: 0.12);
     final locale = Localizations.localeOf(context);
     final loc = locale.toString();
-    final rtl = locale.languageCode == 'ar';
+    final rtl = Directionality.of(context) == TextDirection.rtl;
 
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final cats =
