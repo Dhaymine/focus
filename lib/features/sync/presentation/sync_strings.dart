@@ -167,5 +167,54 @@ class SyncStrings {
       'reminderNote':
           'تذكيرات المهام وإشعارات الأحداث تُجدوَل على الجهاز الذي تعدّل عليه العنصر. العناصر المستلمة من جهاز آخر لا تحصل على إشعارات.',
     },
+    'es': {
+      'title': 'Sincronización y copia de seguridad',
+      'subtitle': 'Archivo de copia, restauración y sincronización opcional',
+      'intro':
+          'Opcional. Tus datos permanecen en este dispositivo salvo que conectes tu propio proyecto de Supabase. No se envía nada antes.',
+      'serverTitle': 'Tu proyecto de Supabase',
+      'serverHelp':
+          '1. Crea un proyecto gratuito en supabase.com.\n2. Abre el editor SQL y ejecuta el archivo supabase/schema.sql de este repositorio.\n3. En los ajustes de Authentication puedes desactivar «Confirm email» para simplificar el registro.\n4. Copia la Project URL y la clave anon public desde Project Settings > API.',
+      'url': 'URL del proyecto',
+      'anon': 'Clave anon pública',
+      'saveServer': 'Guardar',
+      'changeServer': 'Quitar ajustes del servidor',
+      'accountTitle': 'Cuenta',
+      'email': 'Correo electrónico',
+      'password': 'Contraseña',
+      'signIn': 'Iniciar sesión',
+      'createAccount': 'Crear cuenta',
+      'signOut': 'Cerrar sesión',
+      'signedInAs': 'Sesión iniciada como {email}',
+      'syncNow': 'Sincronizar ahora',
+      'syncing': 'Sincronizando…',
+      'lastSync': 'Última sincronización: {time}',
+      'never': 'Nunca sincronizado',
+      'auto': 'Sincronización automática',
+      'autoDesc':
+          'Sincroniza al abrir la app, al volver al primer plano y cada 5 minutos',
+      'syncOk': 'Hecho. Recibidos {pulled}, enviados {pushed}.',
+      'confirmEmail':
+          'Cuenta creada. Confírmala desde tu correo y luego inicia sesión.',
+      'errUrl': 'Escribe una URL de proyecto https:// válida.',
+      'errFields': 'Rellena todos los campos.',
+      'errSecure': 'No se pudieron guardar los ajustes de forma segura en este dispositivo.',
+      'errSync': 'Error de sincronización',
+      'errAuth': 'Error al iniciar sesión',
+      'backupTitle': 'Archivo de copia de seguridad',
+      'backupDesc':
+          'Exporta tareas, eventos, historial de estudio y ajustes del temporizador a un archivo, o combina un archivo de copia en este dispositivo.',
+      'export': 'Exportar copia',
+      'import': 'Importar copia',
+      'exported': 'Copia guardada.',
+      'errBackup': 'Error en la copia de seguridad',
+      'restored':
+          'Copia combinada: {n} elementos actualizados. Reinicia la app para aplicar los ajustes restaurados.',
+      'errRestoreInvalid': 'Este no es un archivo de copia de FOCUS válido.',
+      'privacy':
+          'Los datos se envían solo al proyecto de Supabase que configures, y la seguridad a nivel de fila mantiene privada cada cuenta. Los archivos de sonido, fotos y listas de bloqueo no se sincronizan.',
+      'reminderNote':
+          'Los recordatorios de tareas y las notificaciones de eventos se programan en el dispositivo donde editas el elemento. Los elementos recibidos de otro dispositivo no tienen notificaciones.',
+    },
   };
 }
