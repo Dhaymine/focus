@@ -26,17 +26,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final l10n = AppLocalizations.of(context);
     final ui = UiStrings.of(context);
     final theme = Theme.of(context);
-    final tasksAsync = ref.watch(tasksProvider);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
 
-    final tasks = tasksAsync.when(
-     data: (value) => value,
-     loading: () => const <TaskRow>[],
-     error: (error, stack) {
-       debugPrint('FOCUS_TASKS_DATABASE_ERROR: $error');
-       debugPrintStack(stackTrace: stack);
-       return const <TaskRow>[];
-  },
-);
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final subs = ref.watch(subtasksProvider).valueOrNull ?? const <SubtaskRow>[];
     final cats =
