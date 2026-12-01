@@ -283,5 +283,65 @@ class NewStrings {
       'mathNeeded': 'إيقافه يتطلب حل 3 عمليات حسابية.',
       'everyDay': 'كل يوم',
     },
+    'es': {
+      'save': 'Guardar',
+      'saved': 'Ajustes guardados',
+      'discardTitle': '¿Descartar los cambios?',
+      'discardBody': 'Tienes cambios sin guardar.',
+      'discard': 'Descartar',
+      'sessionName': 'Nombre de la sesión',
+      'sessionNameHint': 'Vacío = «Estudio»',
+      'renameSession': 'Renombrar sesión',
+      'settingsBtn': 'Ajustes',
+      'hubTitle': 'Ajustes de enfoque',
+      'blockBtn': 'Bloquear apps y sitios',
+      'strictTitle': 'Modo estricto',
+      'strictSub': 'Sin pausar, detener ni saltar mientras estudias',
+      'strictEnable': 'Activar el modo estricto',
+      'strictEnableDesc':
+          'Durante una sesión de estudio no puedes pausar, detener, reiniciar ni saltar el temporizador. Tus apps bloqueadas se bloquean automáticamente y los ajustes de bloqueo no se pueden cambiar.',
+      'strictSettings': 'Bloquear también los Ajustes del sistema (Android)',
+      'strictSettingsDesc':
+          'Impide desactivar el bloqueo de apps o la VPN mientras estudias. No podrás abrir Ajustes hasta que termine la sesión.',
+      'strictRunning':
+          'El modo estricto está en marcha. Estas opciones están bloqueadas hasta que termine la sesión de estudio.',
+      'strictNote':
+          'El modo estricto solo limita esta app. Aún puedes forzar el cierre de FOCUS, reiniciar el teléfono o desinstalarla. Durante los descansos puedes detener el temporizador. Elige antes un perfil con apps y sitios.',
+      'strictBanner': 'Modo estricto: bloqueado hasta que termine esta sesión',
+      'lockAppsTitle': 'Bloquear apps durante el bloqueo',
+      'lockAppsDesc':
+          'Las apps bloqueadas no se pueden abrir en absoluto, no solo se les corta Internet.',
+      'lockNeedTitle': 'El bloqueo necesita el servicio de accesibilidad',
+      'lockNeedBody':
+          'Activa «FOCUS app lock» en los ajustes de accesibilidad de Android. FOCUS solo comprueba qué app está al frente; no lee ningún contenido de la pantalla.',
+      'lockEnable': 'Abrir ajustes',
+      'lockReady': 'El bloqueo de apps está activo',
+      'lockToast': 'Esta app está bloqueada por FOCUS',
+      'winLockNote':
+          'En Windows, los programas elegidos se cierran automáticamente cada 2 segundos durante el bloqueo. FOCUS debe seguir abierto y los programas ejecutados como administrador no se pueden cerrar.',
+      'tabApps': 'Apps',
+      'tabSites': 'Sitios web',
+      'sitesHint':
+          'Escribe la dirección de un sitio, como youtube.com. Se bloquea todo el sitio, sea cual sea la página.',
+      'addSite': 'Añadir',
+      'siteInvalid': 'Escribe una dirección válida, por ejemplo youtube.com',
+      'noSites': 'Aún no hay sitios',
+      'sitesCount': '{n} sitios',
+      'sitesNote':
+          'Sitios web: en Android los bloquea la VPN local a nivel de DNS. Solo se leen nombres de dominio en tu dispositivo y los permitidos se reenvían a 1.1.1.1 o 8.8.8.8; no se guarda nada. Los navegadores o teléfonos con DNS seguro o DNS privado pueden eludirlo, desactívalos. Si hay sitios bloqueados, las apps las detiene el bloqueo de apps y no la VPN (solo puede funcionar una VPN). En Windows los sitios se añaden al archivo hosts (requiere administrador); se bloquea el dominio y su versión www.',
+      'iosNote':
+          'iPhone: no se pueden bloquear sitios ni apps desde FOCUS. Apple solo lo permite con Tiempo en pantalla (Family Controls, cuenta de desarrollador de pago) o una extensión solo para Safari (requiere Xcode). Hazlo a mano: Ajustes > Tiempo en pantalla > Restricciones de contenido y privacidad > Contenido web > Limitar sitios para adultos > Nunca permitir (añade los sitios) y pon un código de Tiempo en pantalla para no poder deshacerlo. Para apps: Tiempo en pantalla > Límites de apps.',
+      'errDays': 'Elige al menos un día',
+      'errTitle': 'Escribe un título',
+      'everyDay': 'Todos los días',
+      'mathTitle': 'Desactivar el modo estricto',
+      'mathIntro':
+          'Resuelve 3 cálculos correctamente para desactivarlo. Un error y se empieza de nuevo con preguntas nuevas.',
+      'mathProgress': 'Pregunta {n} de {total}',
+      'mathAnswer': 'Tu respuesta',
+      'mathCheck': 'Comprobar',
+      'mathWrong': 'Respuesta incorrecta. Empezamos de nuevo con preguntas nuevas.',
+      'mathNeeded': 'Desactivarlo requiere resolver 3 cálculos.',
+    },
   };
 }
