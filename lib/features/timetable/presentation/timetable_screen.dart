@@ -774,11 +774,19 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       rememberName = title;
     }
     final c = _color;
-    if (rememberName != null && c != null) {
-      await presets.remember(rememberName, c);
-    }
-    if (mounted) Navigator.of(context).pop();
+
+if (rememberName != null && c != null) {
+  try {
+    await presets.remember(rememberName, c);
+  } catch (error, stack) {
+    debugPrint('FOCUS_SLOT_PRESET_ERROR: $error');
+    debugPrintStack(stackTrace: stack);
   }
+}
+
+if (mounted) {
+  Navigator.of(context).pop();
+}
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
