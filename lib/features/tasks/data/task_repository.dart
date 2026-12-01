@@ -111,11 +111,21 @@ class TaskRepository {
       }
     });
 
-    final row = await getTask(id);
-    if (row != null) {
-      await _syncReminder(row, askPermission: d.reminderAt != null);
-    }
-    return id;
+final row = await getTask(id);
+
+if (row != null) {
+  try {
+    await _syncReminder(
+      row,
+      askPermission: d.reminderAt != null,
+    );
+  } catch (error, stack) {
+    debugPrint('FOCUS_REMINDER_SYNC_ERROR: $error');
+    debugPrintStack(stackTrace: stack);
+  }
+}
+
+return id;
   }
 
   Future<void> toggleComplete(String id, bool done) async {
