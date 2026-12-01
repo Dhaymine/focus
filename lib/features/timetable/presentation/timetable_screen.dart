@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' hide TextDirection;
+import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
@@ -774,19 +774,11 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       rememberName = title;
     }
     final c = _color;
-
-if (rememberName != null && c != null) {
-  try {
-    await presets.remember(rememberName, c);
-  } catch (error, stack) {
-    debugPrint('FOCUS_SLOT_PRESET_ERROR: $error');
-    debugPrintStack(stackTrace: stack);
+    if (rememberName != null && c != null) {
+      await presets.remember(rememberName, c);
+    }
+    if (mounted) Navigator.of(context).pop();
   }
-}
-
-if (mounted) {
-  Navigator.of(context).pop();
-}
 
   Future<void> _delete() async {
     final l10n = AppLocalizations.of(context);
