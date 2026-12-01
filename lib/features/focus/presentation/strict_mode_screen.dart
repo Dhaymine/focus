@@ -74,8 +74,7 @@ class StrictModeScreen extends ConsumerWidget {
                   width: double.infinity,
                   child: on
                       ? FilledButton.tonalIcon(
-                          onPressed:
-                              locked ? null : () => _toggle(context, ref, false),
+                          onPressed: () => _toggle(context, ref, false),
                           icon: const Icon(Icons.lock_open_rounded),
                           label: Text(ui.t('strictTapOff')),
                         )
