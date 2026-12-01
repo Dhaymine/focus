@@ -10,7 +10,9 @@ import '../../../core/localization/ui_strings.dart';
 import '../../../shared/widgets/duration_field.dart';
 import '../../tasks/data/task_providers.dart';
 import '../../tasks/presentation/task_style.dart';
+import '../data/slot_presets.dart';
 import '../domain/timetable_models.dart';
+import 'color_picker_dialog.dart';
 
 const double _hourH = 60;
 const double _gutterW = 46;
@@ -117,7 +119,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final line = theme.colorScheme.onSurface.withValues(alpha: 0.12);
     final locale = Localizations.localeOf(context);
     final loc = locale.toString();
-    final rtl = Directionality.of(context).toString() == 'TextDirection.rtl';
+    final rtl = Directionality.of(context) == TextDirection.rtl;
 
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final cats =
@@ -188,8 +190,9 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
             child: Row(
               children: [
                 IconButton(
-                  icon: Icon(
-                      rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded),
+                  icon: Icon(rtl
+                      ? Icons.chevron_right_rounded
+                      : Icons.chevron_left_rounded),
                   onPressed: () => setState(() => _week--),
                 ),
                 Expanded(
@@ -207,8 +210,9 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                     child: Text(ui.t('ttThisWeek')),
                   ),
                 IconButton(
-                  icon: Icon(
-                      rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded),
+                  icon: Icon(rtl
+                      ? Icons.chevron_left_rounded
+                      : Icons.chevron_right_rounded),
                   onPressed: () => setState(() => _week++),
                 ),
               ],
@@ -321,9 +325,10 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                                           durationText: (m) =>
                                               formatDuration(l10n, m),
                                           line: line,
-                                          onTapMinute: (m) => _openEditor(
+                                          // A tap opens a full-hour slot.
+                                          onTapHour: (h) => _openEditor(
                                             day: days[i],
-                                            startMin: m,
+                                            startMin: h * 60,
                                             weekDays: days,
                                           ),
                                           onTapTask: (t) => _openEditor(
@@ -446,7 +451,7 @@ class _DayColumn extends StatelessWidget {
     required this.colorOf,
     required this.durationText,
     required this.line,
-    required this.onTapMinute,
+    required this.onTapHour,
     required this.onTapTask,
   });
 
@@ -458,7 +463,7 @@ class _DayColumn extends StatelessWidget {
   final Color Function(TaskRow) colorOf;
   final String Function(int minutes) durationText;
   final Color line;
-  final void Function(int minute) onTapMinute;
+  final void Function(int hour) onTapHour;
   final void Function(TaskRow task) onTapTask;
 
   Widget _block(Placed p) {
@@ -499,7 +504,7 @@ class _DayColumn extends StatelessWidget {
               ),
               if (h >= 36)
                 Text(
-                  '${fmtMin(p.box.startMin)}–${fmtMin(p.box.endMin)} · '
+                  '${fmtMin(p.box.startMin)}–${fmtEnd(p.box.endMin)} · '
                   '${durationText(p.box.endMin - p.box.startMin)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -521,8 +526,8 @@ class _DayColumn extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (d) {
-        final raw = d.localPosition.dy / _hourH * 60;
-        onTapMinute(((raw / 15).floor() * 15).clamp(0, 1425));
+        final hour = (d.localPosition.dy / _hourH).floor().clamp(0, 23);
+        onTapHour(hour);
       },
       child: Container(
         width: width,
@@ -605,7 +610,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       final i = widget.weekDays.indexWhere(
           (x) => x.year == d.year && x.month == d.month && x.day == d.day);
       _dayIdx = {i >= 0 ? i : 0};
-      _start = (widget.initialStartMin ?? 540).clamp(0, 1425);
+      // Full hour: from the top of the hour to the top of the next one.
+      _start = ((widget.initialStartMin ?? 540) ~/ 60 * 60).clamp(0, 1380);
       _end = math.min(1440, _start + 60);
     }
   }
@@ -618,6 +624,42 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
 
   DateTime _at(DateTime d, int minutes) =>
       DateTime(d.year, d.month, d.day, 0, minutes);
+
+  void _onNameChanged(String v) {
+    final p = ref.read(slotPresetsProvider.notifier).find(v);
+    if (p != null && p.value != _color) setState(() => _color = p.value);
+  }
+
+  /// Picking a color that belongs to exactly one saved name fills the name.
+  void _setColor(int? c) {
+    setState(() {
+      _color = c;
+      if (c != null && !_existing && _title.text.trim().isEmpty) {
+        final m = ref
+            .read(slotPresetsProvider)
+            .where((p) => p.value == c)
+            .toList();
+        if (m.length == 1) _title.text = m.first.name;
+      }
+    });
+  }
+
+  void _usePreset(ColorPreset p) {
+    setState(() {
+      _color = p.value;
+      if (!_existing) _title.text = p.name;
+      _error = null;
+    });
+  }
+
+  Future<void> _pickCustom() async {
+    final scheme = Theme.of(context).colorScheme;
+    final c = await showColorPickerDialog(
+      context,
+      _color == null ? scheme.primary : Color(_color!),
+    );
+    if (c != null) _setColor(c.toARGB32());
+  }
 
   Future<void> _pickStart() async {
     final r = await showTimePicker(
@@ -640,7 +682,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
     );
     if (r == null) return;
     var v = r.hour * 60 + r.minute;
-    if (v == 0) v = 1440;
+    if (v == 0) v = 1440; // 00:00 means midnight at the end of the day
     setState(() {
       if (v <= _start) {
         _error = ui.t('ttErrTime');
@@ -680,6 +722,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       return;
     }
     final repo = ref.read(taskRepositoryProvider);
+    final presets = ref.read(slotPresetsProvider.notifier);
+    String? rememberName;
     if (_editing) {
       final t = widget.task!;
       final title = _title.text.trim();
@@ -690,6 +734,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       await repo.setSchedule(t.id, _at(_day, _start), _at(_day, _end),
           color: _color, title: title);
       if (_done != t.isCompleted) await repo.toggleComplete(t.id, _done);
+      rememberName = title;
     } else if (_existing) {
       if (_taskId == null) {
         setState(() => _error = ui.t('ttErrTask'));
@@ -702,6 +747,10 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       final d = widget.weekDays[_dayIdx.first];
       await repo.setSchedule(_taskId!, _at(d, _start), _at(d, _end),
           color: _color);
+      final all = ref.read(tasksProvider).valueOrNull ?? const <TaskRow>[];
+      for (final t in all) {
+        if (t.id == _taskId) rememberName = t.title;
+      }
     } else {
       final title = _title.text.trim();
       if (title.isEmpty) {
@@ -722,6 +771,11 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
           color: _color,
         );
       }
+      rememberName = title;
+    }
+    final c = _color;
+    if (rememberName != null && c != null) {
+      await presets.remember(rememberName, c);
     }
     if (mounted) Navigator.of(context).pop();
   }
@@ -759,6 +813,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final loc = Localizations.localeOf(context).toString();
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
+    final presets = ref.watch(slotPresetsProvider);
     final free = tasks
         .where((t) => !t.isCompleted && t.startAt == null)
         .toList()
@@ -773,27 +828,9 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
           ),
         );
 
-    final colorChoices = <Widget>[
-      GestureDetector(
-        onTap: () => setState(() => _color = null),
-        child: Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: _color == null
-                  ? theme.colorScheme.onSurface
-                  : theme.colorScheme.outline.withValues(alpha: 0.4),
-              width: _color == null ? 3 : 1,
-            ),
-          ),
-          child: const Icon(Icons.auto_awesome_rounded, size: 16),
-        ),
-      ),
-      for (final c in categoryColors)
+    Widget swatch(Color c, bool selected, VoidCallback onTap) =>
         GestureDetector(
-          onTap: () => setState(() => _color = c.toARGB32()),
+          onTap: onTap,
           child: Container(
             width: 34,
             height: 34,
@@ -801,14 +838,49 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
               color: c,
               shape: BoxShape.circle,
               border: Border.all(
-                color: _color == c.toARGB32()
+                color: selected
                     ? theme.colorScheme.onSurface
                     : Colors.transparent,
                 width: 3,
               ),
             ),
           ),
+        );
+
+    final inPalette =
+        _color != null && categoryColors.any((c) => c.toARGB32() == _color);
+
+    final colorChoices = <Widget>[
+      ChoiceChip(
+        label: Text(l10n.accentAuto),
+        selected: _color == null,
+        onSelected: (_) => _setColor(null),
+      ),
+      for (final c in categoryColors)
+        swatch(c, _color == c.toARGB32(), () => _setColor(c.toARGB32())),
+      if (_color != null && !inPalette)
+        swatch(Color(_color!), true, _pickCustom),
+      // Opens the full color picker.
+      GestureDetector(
+        onTap: _pickCustom,
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: SweepGradient(colors: [
+              Color(0xFFFF0000),
+              Color(0xFFFFFF00),
+              Color(0xFF00FF00),
+              Color(0xFF00FFFF),
+              Color(0xFF0000FF),
+              Color(0xFFFF00FF),
+              Color(0xFFFF0000),
+            ]),
+          ),
+          child: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
         ),
+      ),
     ];
 
     return Padding(
@@ -863,13 +935,40 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
                     if (est != null && est > 0) {
                       _end = math.min(1440, _start + est);
                     }
+                    final p = ref
+                        .read(slotPresetsProvider.notifier)
+                        .find(t.title);
+                    if (p != null) _color = p.value;
                   }),
                 ),
             ] else
               TextField(
                 controller: _title,
+                onChanged: _onNameChanged,
                 decoration: InputDecoration(labelText: ui.t('ttName')),
               ),
+            if (presets.isNotEmpty) ...[
+              heading(ui.t('ttSaved')),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final p in presets)
+                    InputChip(
+                      avatar: CircleAvatar(backgroundColor: p.color),
+                      label: Text(p.name),
+                      onPressed: () => _usePreset(p),
+                      onDeleted: () => ref
+                          .read(slotPresetsProvider.notifier)
+                          .remove(p.name),
+                    ),
+                ],
+              ),
+              Text(
+                ui.t('ttSavedHint'),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ],
             if (_editing) ...[
               heading(ui.t('ttDay')),
               ListTile(
@@ -904,19 +1003,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(ui.t('ttEnd')),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _end = 1440;
-                      _error = null;
-                    }),
-                    child: const Text('24:00'),
-                  ),
-                  Text(fmtMin(_end), style: theme.textTheme.titleMedium),
-                ],
-              ),
+              trailing: Text(fmtEnd(_end), style: theme.textTheme.titleMedium),
               onTap: _pickEnd,
             ),
             DurationField(
@@ -931,7 +1018,12 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
               }),
             ),
             heading(ui.t('ttColor')),
-            Wrap(spacing: 10, runSpacing: 10, children: colorChoices),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: colorChoices,
+            ),
             if (_editing)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -961,7 +1053,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
                 ),
                 OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+                  child:
+                      Text(MaterialLocalizations.of(context).cancelButtonLabel),
                 ),
                 if (_editing) ...[
                   TextButton(
@@ -986,5 +1079,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
         ),
       ),
     );
+  }
+}
   }
 }
