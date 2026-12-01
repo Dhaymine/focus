@@ -7,9 +7,12 @@ DateTime weekStartOf(DateTime d, int startWeekday) {
   return DateTime(d.year, d.month, d.day - diff);
 }
 
-/// "09:05"; 1440 is shown as "24:00".
+/// "09:05"; 1440 is shown as "24:00" (used for the hour labels only).
 String fmtMin(int m) =>
     '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+
+/// End of a slot: midnight is shown as "00:00".
+String fmtEnd(int m) => fmtMin(m >= 1440 ? 0 : m);
 
 /// Minutes from midnight of the start day. The end never goes past 24:00.
 ({int start, int end}) slotMinutes(DateTime start, DateTime end) {
