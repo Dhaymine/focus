@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../../features/timetable/data/slot_presets.dart';
 import '../../features/focus/data/blocking_provider.dart';
 import '../../features/focus/data/focus_blocker.dart';
 import '../../features/focus/data/focus_settings_controller.dart';
@@ -95,6 +96,7 @@ Future<void> resetAllData(WidgetRef ref) async {
   ref.invalidate(activeTaskIdProvider);
   ref.invalidate(activeSessionNameProvider);
   ref.invalidate(ambientProvider);
+  ref.invalidate(slotPresetsProvider);
   ref.invalidate(localeProvider);
   ref.invalidate(themeModeProvider);
   ref.invalidate(syncControllerProvider);
