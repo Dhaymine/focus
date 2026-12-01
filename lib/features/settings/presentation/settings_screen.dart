@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/timetable/data/slot_presets.dart';
 import '../../../core/localization/extra_strings.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/services/app_settings.dart';
