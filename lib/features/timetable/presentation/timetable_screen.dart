@@ -119,7 +119,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final line = theme.colorScheme.onSurface.withValues(alpha: 0.12);
     final locale = Localizations.localeOf(context);
     final loc = locale.toString();
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final rtl = locale.languageCode == 'ar';
 
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final cats =
