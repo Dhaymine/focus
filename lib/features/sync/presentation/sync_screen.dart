@@ -148,12 +148,14 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _url,
+              onChanged: (_) => ctl.clearError(),
               keyboardType: TextInputType.url,
               decoration: InputDecoration(labelText: t.t('url')),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _key,
+              onChanged: (_) => ctl.clearError(),
               decoration: InputDecoration(labelText: t.t('anon')),
             ),
             const SizedBox(height: 12),
@@ -172,12 +174,14 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
             heading(t.t('accountTitle')),
             TextField(
               controller: _email,
+              onChanged: (_) => ctl.clearError(),
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(labelText: t.t('email')),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _password,
+              onChanged: (_) => ctl.clearError(),
               obscureText: true,
               decoration: InputDecoration(labelText: t.t('password')),
             ),
