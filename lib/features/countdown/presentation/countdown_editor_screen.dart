@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show debugPrint, debugPrintStack;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../tasks/presentation/task_style.dart';
@@ -27,6 +29,8 @@ class CountdownEditorScreen extends ConsumerStatefulWidget {
 
 class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
   final _title = TextEditingController();
+  final _titleFocus = FocusNode();
+  final _scroll = ScrollController();
   late DateTime _target;
   int _importance = 1;
   bool _favorite = false;
@@ -35,7 +39,29 @@ class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
   String? _photo;
   bool _loading = false;
 
+  /// Guards against double taps creating the same event twice.
+  bool _saving = false;
+
+  /// True once Save was pressed with a blank title. The error text is always
+  /// derived from the *current* title, so it can never be stale.
+  bool _showTitleError = false;
+
   bool get _editing => widget.countdownId != null;
+
+  String? _titleErrorText(AppLocalizations l10n) =>
+      _showTitleError && !hasText(_title.text) ? l10n.titleRequired : null;
+
+  void _onTitleChanged(String _) {
+    if (_showTitleError) setState(() {});
+  }
+
+  void _revealTitleError() {
+    setState(() => _showTitleError = true);
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _titleFocus.requestFocus();
+    });
+  }
 
   @override
   void initState() {
@@ -51,6 +77,8 @@ class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
   @override
   void dispose() {
     _title.dispose();
+    _titleFocus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -115,24 +143,39 @@ class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
   }
 
   Future<void> _save() async {
-    final l10n = AppLocalizations.of(context);
-    final title = _title.text.trim();
-    if (title.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.titleRequired)));
+    if (_saving) return;
+    if (!hasText(_title.text)) {
+      _revealTitleError();
       return;
     }
-    await ref.read(countdownRepositoryProvider).save(CountdownDraft(
-          id: widget.countdownId,
-          title: title,
-          targetAt: _target,
-          colorValue: _color,
-          importance: _importance,
-          isFavorite: _favorite,
-          notifyEnabled: _notify,
-          backgroundPath: _photo,
-        ));
-    if (mounted) context.pop();
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final draft = CountdownDraft(
+      id: widget.countdownId,
+      title: _title.text.trim(),
+      targetAt: _target,
+      colorValue: _color,
+      importance: _importance,
+      isFavorite: _favorite,
+      notifyEnabled: _notify,
+      backgroundPath: _photo,
+    );
+
+    setState(() => _saving = true);
+    try {
+      await ref.read(countdownRepositoryProvider).save(draft);
+    } catch (error, stack) {
+      // A storage failure is reported as such, never as a missing title.
+      debugPrint('FOCUS_COUNTDOWN_SAVE_ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      return;
+    }
+    if (!mounted) return;
+    messenger.hideCurrentSnackBar();
+    context.pop();
   }
 
   Future<void> _delete() async {
@@ -193,19 +236,25 @@ class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
           IconButton(
             tooltip: l10n.actionSave,
             icon: const Icon(Icons.check_rounded),
-            onPressed: _save,
+            onPressed: _saving ? null : _save,
           ),
         ],
       ),
       body: PageBody(
+        controller: _scroll,
         children: [
           AppCard(
             child: Column(
               children: [
                 TextField(
                   controller: _title,
+                  focusNode: _titleFocus,
                   textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(labelText: l10n.eventTitleLabel),
+                  onChanged: _onTitleChanged,
+                  decoration: InputDecoration(
+                    labelText: l10n.eventTitleLabel,
+                    errorText: _titleErrorText(l10n),
+                  ),
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
