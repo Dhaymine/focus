@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint, debugPrintStack;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -111,21 +112,12 @@ class TaskRepository {
       }
     });
 
-final row = await getTask(id);
+    final row = await getTask(id);
+    if (row != null) {
+      await _syncReminder(row, askPermission: d.reminderAt != null);
+    }
 
-if (row != null) {
-  try {
-    await _syncReminder(
-      row,
-      askPermission: d.reminderAt != null,
-    );
-  } catch (error, stack) {
-    debugPrint('FOCUS_REMINDER_SYNC_ERROR: $error');
-    debugPrintStack(stackTrace: stack);
-  }
-}
-
-return id;
+    return id;
   }
 
   Future<void> toggleComplete(String id, bool done) async {
@@ -277,23 +269,34 @@ return id;
 
   // -------------------------------------------------------------- reminders
 
+  /// Keeps the system notification in line with the stored task.
+  ///
+  /// This never throws: a reminder that cannot be scheduled (permission
+  /// denied, battery rules, ...) must not make a save, a completion toggle or
+  /// a timetable change look like it failed, because the data is already
+  /// stored by the time this runs.
   Future<void> _syncReminder(TaskRow row, {bool askPermission = false}) async {
-    final at = row.reminderAt;
-    if (row.deletedAt != null ||
-        row.isCompleted ||
-        at == null ||
-        !at.isAfter(DateTime.now())) {
-      await _notifications.cancelTaskReminder(row.id);
-      return;
+    try {
+      final at = row.reminderAt;
+      if (row.deletedAt != null ||
+          row.isCompleted ||
+          at == null ||
+          !at.isAfter(DateTime.now())) {
+        await _notifications.cancelTaskReminder(row.id);
+        return;
+      }
+      if (askPermission) {
+        await _notifications.requestPermissions(askExact: false);
+      }
+      await _notifications.scheduleTaskReminder(
+        taskId: row.id,
+        title: row.title,
+        body: _reminderBody(),
+        at: at,
+      );
+    } catch (error, stack) {
+      debugPrint('FOCUS_REMINDER_SYNC_ERROR: $error');
+      debugPrintStack(stackTrace: stack);
     }
-    if (askPermission) {
-      await _notifications.requestPermissions(askExact: false);
-    }
-    await _notifications.scheduleTaskReminder(
-      taskId: row.id,
-      title: row.title,
-      body: _reminderBody(),
-      at: at,
-    );
   }
 }
