@@ -23,13 +23,14 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
+          // A file written by a newer build must not block an older one
+          // (drift reports downgrades through onUpgrade as well).
+          if (from > to) return;
           if (from < 2) {
             await _ensureTable(m, 'countdowns', () => m.createTable(countdowns));
           }
           // Version 3 columns are added by beforeOpen when missing.
         },
-        // A file written by a newer build must not block an older one.
-        onDowngrade: (m, from, to) async {},
         beforeOpen: (details) async {
           await _ensureTasksColumns();
         },
