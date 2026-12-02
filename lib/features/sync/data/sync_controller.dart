@@ -210,6 +210,14 @@ class SyncController extends Notifier<SyncState> {
 
   // ----------------------------------------------------------- user actions
 
+  /// Called when the user edits a field: a message about the previous attempt
+  /// must not stay on screen while they are correcting it.
+  void clearError() {
+    if (state.errorCode != null || state.detail != null) {
+      _set(state.copyWith(clearMessages: true));
+    }
+  }
+
   Future<bool> saveConfig(String url, String key) async {
     final u = url.trim();
     final k = key.trim();
