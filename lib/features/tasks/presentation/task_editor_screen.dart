@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show debugPrint, debugPrintStack;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/localization/ui_strings.dart';
+import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/number_stepper.dart';
 import '../../../shared/widgets/page_body.dart';
@@ -25,6 +28,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _subtaskInput = TextEditingController();
+  final _titleFocus = FocusNode();
+  final _scroll = ScrollController();
   final List<SubtaskDraft> _subtasks = [];
 
   int _priority = 1;
@@ -35,7 +40,32 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   int _actualSeconds = 0;
   bool _loading = false;
 
+  /// Guards against double taps creating the same task twice.
+  bool _saving = false;
+
+  /// Becomes true the first time Save is pressed with a blank title. The
+  /// error text itself is always derived from the *current* title (see
+  /// [_titleErrorText]) so it can never be stale.
+  bool _showTitleError = false;
+
   bool get _editing => widget.taskId != null;
+
+  String? _titleErrorText(AppLocalizations l10n) =>
+      _showTitleError && !hasText(_title.text) ? l10n.titleRequired : null;
+
+  void _onTitleChanged(String _) {
+    // Rebuild so the error clears the moment a real title is typed.
+    if (_showTitleError) setState(() {});
+  }
+
+  void _revealTitleError() {
+    setState(() => _showTitleError = true);
+    // The list is lazy: bring the title field back before focusing it.
+    if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _titleFocus.requestFocus();
+    });
+  }
 
   @override
   void initState() {
@@ -51,6 +81,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     _title.dispose();
     _description.dispose();
     _subtaskInput.dispose();
+    _titleFocus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -107,8 +139,10 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
 
   Future<void> _newCategory() async {
     final l10n = AppLocalizations.of(context);
+    final ui = UiStrings.of(context);
     final controller = TextEditingController();
     var color = categoryColors.first;
+    var showError = false;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -120,7 +154,15 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
               TextField(
                 controller: controller,
                 autofocus: true,
-                decoration: InputDecoration(labelText: l10n.categoryName),
+                onChanged: (_) {
+                  if (showError) setLocal(() {});
+                },
+                decoration: InputDecoration(
+                  labelText: l10n.categoryName,
+                  errorText: showError && !hasText(controller.text)
+                      ? ui.t('ttErrName')
+                      : null,
+                ),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -155,7 +197,15 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
               child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                // A blank name keeps the dialog open with an error instead
+                // of silently creating nothing.
+                if (!hasText(controller.text)) {
+                  setLocal(() => showError = true);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
               child: Text(l10n.actionSave),
             ),
           ],
@@ -197,32 +247,54 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
   }
 
   Future<void> _save() async {
-    final l10n = AppLocalizations.of(context);
-    final title = _title.text.trim();
-    if (title.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.titleRequired)));
+    if (_saving) return;
+    // Validate against the controller, which always holds what the user
+    // typed, rather than against any widget that may be scrolled away.
+    if (!hasText(_title.text)) {
+      _revealTitleError();
       return;
     }
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    // Build the subtask list locally so a failed save that is retried does
+    // not add the pending subtask a second time.
     final pending = _subtaskInput.text.trim();
-    if (pending.isNotEmpty) _subtasks.add(SubtaskDraft(title: pending));
+    final subtasks = <SubtaskDraft>[
+      ..._subtasks,
+      if (pending.isNotEmpty) SubtaskDraft(title: pending),
+    ];
 
     final cats = ref.read(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
     final category = cats.any((c) => c.id == _categoryId) ? _categoryId : null;
 
     final draft = TaskDraft(
       id: widget.taskId,
-      title: title,
+      title: _title.text.trim(),
       description: _description.text.trim(),
       priority: _priority,
       categoryId: category,
       deadline: _deadline,
       reminderAt: _reminder,
       estimatedMinutes: _estimate > 0 ? _estimate : null,
-      subtasks: List.of(_subtasks),
+      subtasks: subtasks,
     );
-    await ref.read(taskRepositoryProvider).saveTask(draft);
-    if (mounted) context.pop();
+
+    setState(() => _saving = true);
+    try {
+      await ref.read(taskRepositoryProvider).saveTask(draft);
+    } catch (error, stack) {
+      // A storage failure is reported as such, never as a missing title.
+      debugPrint('FOCUS_TASK_SAVE_ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      return;
+    }
+    if (!mounted) return;
+    messenger.hideCurrentSnackBar();
+    context.pop();
   }
 
   Future<void> _delete() async {
@@ -315,19 +387,25 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
           IconButton(
             tooltip: l10n.actionSave,
             icon: const Icon(Icons.check_rounded),
-            onPressed: _save,
+            onPressed: _saving ? null : _save,
           ),
         ],
       ),
       body: PageBody(
+        controller: _scroll,
         children: [
           AppCard(
             child: Column(
               children: [
                 TextField(
                   controller: _title,
+                  focusNode: _titleFocus,
                   textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(labelText: l10n.taskTitleLabel),
+                  onChanged: _onTitleChanged,
+                  decoration: InputDecoration(
+                    labelText: l10n.taskTitleLabel,
+                    errorText: _titleErrorText(l10n),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
