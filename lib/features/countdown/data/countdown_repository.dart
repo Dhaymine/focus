@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show debugPrint, debugPrintStack;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -72,19 +73,26 @@ class CountdownRepository {
     await _notifications.cancelTaskReminder('cd:$id');
   }
 
+  /// Never throws: the event is already stored when this runs, so a
+  /// notification problem must not make the save look like it failed.
   Future<void> _syncNotification(CountdownRow row, {bool ask = false}) async {
-    if (row.deletedAt != null ||
-        !row.notifyEnabled ||
-        !row.targetAt.isAfter(DateTime.now())) {
-      await _notifications.cancelTaskReminder('cd:${row.id}');
-      return;
+    try {
+      if (row.deletedAt != null ||
+          !row.notifyEnabled ||
+          !row.targetAt.isAfter(DateTime.now())) {
+        await _notifications.cancelTaskReminder('cd:${row.id}');
+        return;
+      }
+      if (ask) await _notifications.requestPermissions(askExact: false);
+      await _notifications.scheduleTaskReminder(
+        taskId: 'cd:${row.id}',
+        title: row.title,
+        body: _body(),
+        at: row.targetAt,
+      );
+    } catch (error, stack) {
+      debugPrint('FOCUS_COUNTDOWN_NOTIFY_ERROR: $error');
+      debugPrintStack(stackTrace: stack);
     }
-    if (ask) await _notifications.requestPermissions(askExact: false);
-    await _notifications.scheduleTaskReminder(
-      taskId: 'cd:${row.id}',
-      title: row.title,
-      body: _body(),
-      at: row.targetAt,
-    );
   }
 }
