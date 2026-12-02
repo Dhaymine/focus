@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugPrint, debugPrintStack;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/ui_strings.dart';
+import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/duration_field.dart';
 import '../../tasks/data/task_providers.dart';
 import '../../tasks/presentation/task_style.dart';
@@ -580,6 +582,8 @@ class _SlotEditor extends ConsumerStatefulWidget {
 
 class _SlotEditorState extends ConsumerState<_SlotEditor> {
   final _title = TextEditingController();
+  final _titleFocus = FocusNode();
+  final _scroll = ScrollController();
   bool _existing = false;
   String? _taskId;
   Set<int> _dayIdx = {0};
@@ -588,7 +592,17 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
   int _end = 600;
   int? _color;
   bool _done = false;
+
+  /// Message for the time / day / task / storage problems shown above the
+  /// Save button. Cleared by every edit and at the start of every save.
   String? _error;
+
+  /// Guards against double taps creating the same activity twice.
+  bool _saving = false;
+
+  /// True once Save was pressed with a blank name. The error text is always
+  /// derived from the *current* name, so it can never be stale.
+  bool _showNameError = false;
 
   bool get _editing => widget.task != null;
 
@@ -619,6 +633,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
   @override
   void dispose() {
     _title.dispose();
+    _titleFocus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -627,7 +643,11 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
 
   void _onNameChanged(String v) {
     final p = ref.read(slotPresetsProvider.notifier).find(v);
-    if (p != null && p.value != _color) setState(() => _color = p.value);
+    setState(() {
+      // Typing is a fresh start: no earlier error may stay on screen.
+      _error = null;
+      if (p != null && p.value != _color) _color = p.value;
+    });
   }
 
   /// Picking a color that belongs to exactly one saved name fills the name.
@@ -700,11 +720,17 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       firstDate: DateTime(_day.year - 2),
       lastDate: DateTime(_day.year + 5),
     );
-    if (r != null) setState(() => _day = DateTime(r.year, r.month, r.day));
+    if (r != null) {
+      setState(() {
+        _day = DateTime(r.year, r.month, r.day);
+        _error = null;
+      });
+    }
   }
 
   void _toggleDay(int i, bool on) {
     setState(() {
+      _error = null;
       if (_existing) {
         _dayIdx = {i};
       } else if (on) {
@@ -716,66 +742,88 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final ui = UiStrings.of(context);
+    final l10n = AppLocalizations.of(context);
+
+    // ---- validation: every problem gets its own message, checked top-down.
+    // The name field exists whenever the user is not picking an existing task.
+    if (!_existing && !hasText(_title.text)) {
+      setState(() {
+        _showNameError = true;
+        _error = null;
+      });
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _titleFocus.requestFocus();
+      });
+      return;
+    }
+    if (_existing && _taskId == null) {
+      setState(() => _error = ui.t('ttErrTask'));
+      return;
+    }
     if (_end <= _start || _end > 1440) {
       setState(() => _error = ui.t('ttErrTime'));
       return;
     }
+    if (!_editing && _dayIdx.isEmpty) {
+      setState(() => _error = ui.t('ttErrDay'));
+      return;
+    }
+
+    // ---- persistence
     final repo = ref.read(taskRepositoryProvider);
     final presets = ref.read(slotPresetsProvider.notifier);
-    String? rememberName;
-    if (_editing) {
-      final t = widget.task!;
-      final title = _title.text.trim();
-      if (title.isEmpty) {
-        setState(() => _error = ui.t('ttErrName'));
-        return;
+    setState(() {
+      _error = null;
+      _saving = true;
+    });
+    try {
+      String? rememberName;
+      if (_editing) {
+        final t = widget.task!;
+        final title = _title.text.trim();
+        await repo.setSchedule(t.id, _at(_day, _start), _at(_day, _end),
+            color: _color, title: title);
+        if (_done != t.isCompleted) await repo.toggleComplete(t.id, _done);
+        rememberName = title;
+      } else if (_existing) {
+        final d = widget.weekDays[_dayIdx.first];
+        await repo.setSchedule(_taskId!, _at(d, _start), _at(d, _end),
+            color: _color);
+        final all = ref.read(tasksProvider).valueOrNull ?? const <TaskRow>[];
+        for (final t in all) {
+          if (t.id == _taskId) rememberName = t.title;
+        }
+      } else {
+        final title = _title.text.trim();
+        final idx = _dayIdx.toList()..sort();
+        for (final i in idx) {
+          final d = widget.weekDays[i];
+          await repo.createScheduled(
+            title: title,
+            start: _at(d, _start),
+            end: _at(d, _end),
+            color: _color,
+          );
+        }
+        rememberName = title;
       }
-      await repo.setSchedule(t.id, _at(_day, _start), _at(_day, _end),
-          color: _color, title: title);
-      if (_done != t.isCompleted) await repo.toggleComplete(t.id, _done);
-      rememberName = title;
-    } else if (_existing) {
-      if (_taskId == null) {
-        setState(() => _error = ui.t('ttErrTask'));
-        return;
+      final c = _color;
+      if (rememberName != null && c != null) {
+        await presets.remember(rememberName, c);
       }
-      if (_dayIdx.isEmpty) {
-        setState(() => _error = ui.t('ttErrDay'));
-        return;
-      }
-      final d = widget.weekDays[_dayIdx.first];
-      await repo.setSchedule(_taskId!, _at(d, _start), _at(d, _end),
-          color: _color);
-      final all = ref.read(tasksProvider).valueOrNull ?? const <TaskRow>[];
-      for (final t in all) {
-        if (t.id == _taskId) rememberName = t.title;
-      }
-    } else {
-      final title = _title.text.trim();
-      if (title.isEmpty) {
-        setState(() => _error = ui.t('ttErrName'));
-        return;
-      }
-      if (_dayIdx.isEmpty) {
-        setState(() => _error = ui.t('ttErrDay'));
-        return;
-      }
-      final idx = _dayIdx.toList()..sort();
-      for (final i in idx) {
-        final d = widget.weekDays[i];
-        await repo.createScheduled(
-          title: title,
-          start: _at(d, _start),
-          end: _at(d, _end),
-          color: _color,
-        );
-      }
-      rememberName = title;
-    }
-    final c = _color;
-    if (rememberName != null && c != null) {
-      await presets.remember(rememberName, c);
+    } catch (error, stack) {
+      // A storage failure is reported as such, never as a missing name.
+      debugPrint('FOCUS_SLOT_SAVE_ERROR: $error');
+      debugPrintStack(stackTrace: stack);
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = l10n.saveFailed;
+      });
+      return;
     }
     if (mounted) Navigator.of(context).pop();
   }
@@ -886,6 +934,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -929,6 +978,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
                       ),
                   ],
                   onChanged: (v) => setState(() {
+                    _error = null;
                     _taskId = v;
                     final t = free.firstWhere((x) => x.id == v);
                     final est = t.estimatedMinutes;
@@ -944,8 +994,14 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
             ] else
               TextField(
                 controller: _title,
+                focusNode: _titleFocus,
                 onChanged: _onNameChanged,
-                decoration: InputDecoration(labelText: ui.t('ttName')),
+                decoration: InputDecoration(
+                  labelText: ui.t('ttName'),
+                  errorText: _showNameError && !hasText(_title.text)
+                      ? ui.t('ttErrName')
+                      : null,
+                ),
               ),
             if (presets.isNotEmpty) ...[
               heading(ui.t('ttSaved')),
@@ -1047,7 +1103,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
               runSpacing: 8,
               children: [
                 FilledButton.icon(
-                  onPressed: _save,
+                  onPressed: _saving ? null : _save,
                   icon: const Icon(Icons.check_rounded),
                   label: Text(l10n.actionSave),
                 ),
