@@ -8,12 +8,12 @@ import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../../shared/validation/required_text.dart';
+import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/duration_field.dart';
 import '../../tasks/data/task_providers.dart';
 import '../../tasks/presentation/task_style.dart';
 import '../data/slot_presets.dart';
 import '../domain/timetable_models.dart';
-import 'color_picker_dialog.dart';
 
 const double _hourH = 60;
 const double _gutterW = 46;
@@ -671,15 +671,6 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
     });
   }
 
-  Future<void> _pickCustom() async {
-    final scheme = Theme.of(context).colorScheme;
-    final c = await showColorPickerDialog(
-      context,
-      _color == null ? scheme.primary : Color(_color!),
-    );
-    if (c != null) _setColor(c.toARGB32());
-  }
-
   Future<void> _pickStart() async {
     final r = await showTimePicker(
       context: context,
@@ -875,61 +866,6 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
           ),
         );
 
-    Widget swatch(Color c, bool selected, VoidCallback onTap) =>
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: c,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: selected
-                    ? theme.colorScheme.onSurface
-                    : Colors.transparent,
-                width: 3,
-              ),
-            ),
-          ),
-        );
-
-    final inPalette =
-        _color != null && categoryColors.any((c) => c.toARGB32() == _color);
-
-    final colorChoices = <Widget>[
-      ChoiceChip(
-        label: Text(l10n.accentAuto),
-        selected: _color == null,
-        onSelected: (_) => _setColor(null),
-      ),
-      for (final c in categoryColors)
-        swatch(c, _color == c.toARGB32(), () => _setColor(c.toARGB32())),
-      if (_color != null && !inPalette)
-        swatch(Color(_color!), true, _pickCustom),
-      // Opens the full color picker.
-      GestureDetector(
-        onTap: _pickCustom,
-        child: Container(
-          width: 34,
-          height: 34,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: SweepGradient(colors: [
-              Color(0xFFFF0000),
-              Color(0xFFFFFF00),
-              Color(0xFF00FF00),
-              Color(0xFF00FFFF),
-              Color(0xFF0000FF),
-              Color(0xFFFF00FF),
-              Color(0xFFFF0000),
-            ]),
-          ),
-          child: const Icon(Icons.add_rounded, size: 18, color: Colors.white),
-        ),
-      ),
-    ];
-
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
@@ -1073,11 +1009,17 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
               }),
             ),
             heading(ui.t('ttColor')),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: colorChoices,
+            ColorChoices(
+              palette: categoryColors,
+              value: _color,
+              onChanged: _setColor,
+              leading: [
+                ChoiceChip(
+                  label: Text(l10n.accentAuto),
+                  selected: _color == null,
+                  onSelected: (_) => _setColor(null),
+                ),
+              ],
             ),
             if (_editing)
               CheckboxListTile(

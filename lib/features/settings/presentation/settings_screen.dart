@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +6,6 @@ import '../../../core/localization/extra_strings.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/services/app_settings.dart';
 import '../../../core/services/data_reset.dart';
-import '../../../core/services/mini_window_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
@@ -234,33 +231,6 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          if (Platform.isWindows) ...[
-            const SizedBox(height: 16),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.miniWindow,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.miniWindowDesc,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () =>
-                        ref.read(miniWindowProvider.notifier).setMini(true),
-                    icon: const Icon(Icons.picture_in_picture_alt_rounded),
-                    label: Text(l10n.miniWindow),
-                  ),
-                ],
-              ),
-            ),
-          ],
           const SizedBox(height: 16),
           AppCard(
             child: Column(

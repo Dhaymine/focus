@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../tasks/presentation/task_style.dart';
 import '../data/countdown_providers.dart';
@@ -302,29 +303,10 @@ class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 heading(l10n.colorLabel),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final c in categoryColors)
-                      GestureDetector(
-                        onTap: () => setState(() => _color = c.toARGB32()),
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: c,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _color == c.toARGB32()
-                                  ? theme.colorScheme.onSurface
-                                  : Colors.transparent,
-                              width: 3,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                ColorChoices(
+                  palette: categoryColors,
+                  value: _color,
+                  onChanged: (c) => setState(() => _color = c),
                 ),
                 const SizedBox(height: 20),
                 heading(l10n.backgroundLabel),

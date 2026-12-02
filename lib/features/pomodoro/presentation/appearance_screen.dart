@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/appearance_controller.dart';
 import '../domain/timer_appearance.dart';
@@ -154,37 +155,20 @@ class AppearanceScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 20),
                 title(l10n.accentColor),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
+                ColorChoices(
+                  palette: accentChoices,
+                  value: a.accentValue,
+                  size: 32,
+                  unselectedBorder:
+                      theme.colorScheme.outline.withValues(alpha: 0.3),
+                  onChanged: (c) => ctl.update(a.copyWith(accentValue: c)),
+                  leading: [
                     ChoiceChip(
                       label: Text(l10n.accentAuto),
                       selected: a.accentValue == null,
                       onSelected: (_) =>
                           ctl.update(a.copyWith(clearAccent: true)),
                     ),
-                    for (final c in accentChoices)
-                      GestureDetector(
-                        onTap: () =>
-                            ctl.update(a.copyWith(accentValue: c.toARGB32())),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: c,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: a.accentValue == c.toARGB32()
-                                  ? theme.colorScheme.onSurface
-                                  : theme.colorScheme.outline
-                                      .withValues(alpha: 0.3),
-                              width: a.accentValue == c.toARGB32() ? 3 : 1,
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ],
