@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/new_strings.dart';
+import '../../../core/localization/ui_strings.dart';
+import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/blocking_provider.dart';
@@ -27,26 +29,49 @@ class FocusModeScreen extends ConsumerWidget {
 
   Future<String?> _askName(
       BuildContext context, AppLocalizations l10n, String initial) async {
+    final ui = UiStrings.of(context);
     final c = TextEditingController(text: initial);
+    var showError = false;
     final r = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.profileName),
-        content: TextField(
-          controller: c,
-          autofocus: true,
-          onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, c.text),
-            child: Text(l10n.actionSave),
-          ),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          // A blank name keeps the dialog open with an error instead of
+          // silently discarding what the user did.
+          void submit() {
+            if (!hasText(c.text)) {
+              setLocal(() => showError = true);
+              return;
+            }
+            Navigator.pop(ctx, c.text);
+          }
+
+          return AlertDialog(
+            title: Text(l10n.profileName),
+            content: TextField(
+              controller: c,
+              autofocus: true,
+              onChanged: (_) {
+                if (showError) setLocal(() {});
+              },
+              onSubmitted: (_) => submit(),
+              decoration: InputDecoration(
+                errorText:
+                    showError && !hasText(c.text) ? ui.t('ttErrName') : null,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+              ),
+              FilledButton(
+                onPressed: submit,
+                child: Text(l10n.actionSave),
+              ),
+            ],
+          );
+        },
       ),
     );
     final t = r?.trim();

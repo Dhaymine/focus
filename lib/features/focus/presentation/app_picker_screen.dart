@@ -217,6 +217,11 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
                       controller: _siteCtl,
                       keyboardType: TextInputType.url,
                       textInputAction: TextInputAction.done,
+                      onChanged: (_) {
+                        // Do not keep "invalid site" on screen while the
+                        // user is correcting it.
+                        if (_siteError) setState(() => _siteError = false);
+                      },
                       onSubmitted: (_) => _addSite(),
                       decoration: InputDecoration(
                         hintText: 'youtube.com',
