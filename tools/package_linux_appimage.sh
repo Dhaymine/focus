@@ -22,6 +22,28 @@ EXTRA="$APPDIR/usr/lib/focus-extra"
 install -d "$LIBDIR" "$EXTRA"
 cp -a "$BUNDLE/." "$LIBDIR/"
 
+# libdartjni.so is the native half of package:jni, which reaches the app only
+# through Android-only plugins (path_provider_android, shared_preferences_android).
+# Nothing in lib/ imports package:jni and the Linux plugin registrant does not
+# register it, so it is never loaded on Linux. It links against libjvm.so,
+# which does not exist on a normal desktop, so shipping it only breaks the
+# dependency check. Drop it, but only after proving that no other bundled
+# binary needs it (otherwise we would silently break that binary).
+command -v readelf >/dev/null || { echo "readelf (binutils) is required" >&2; exit 1; }
+while IFS= read -r -d '' f; do
+  if readelf -d "$f" 2>/dev/null | grep -q 'NEEDED.*\[libdartjni\.so\]'; then
+    echo "error: $f links against libdartjni.so; refusing to remove it." >&2
+    echo "       Focus would then need a bundled JRE (libjvm.so) on Linux." >&2
+    exit 1
+  fi
+done < <(find "$LIBDIR" -type f \( -name 'focus' -o -name '*.so' -o -name '*.so.*' \) ! -name 'libdartjni.so' -print0)
+find "$LIBDIR" -type f -name 'libdartjni.so' -print -delete | sed 's/^/removed unused JNI bridge: /'
+
+# Flutter's install step leaves some libraries without the execute bit, which
+# makes ldd (and some loaders) complain. Same normalisation as the DEB script.
+find "$APPDIR" -type d -exec chmod 0755 {} +
+find "$LIBDIR" -type f \( -name '*.so' -o -name '*.so.*' -o -name focus \) -exec chmod 0755 {} +
+
 # Libraries that are not on every distribution (Fedora has no jsoncpp by
 # default) or that are loaded at run time by name (SQLite for Drift). The
 # GTK/GLib/GStreamer stack always comes from the host system.
@@ -51,6 +73,20 @@ install -D -m 0644 "$ROOT/linux/packaging/$APP_ID.metainfo.xml" "$APPDIR/usr/sha
 for s in 48 128 256 512; do
   install -D -m 0644 "$(icon_path $s)" "$APPDIR/usr/share/icons/hicolor/${s}x${s}/apps/focus.png"
 done
+
+# Dependency check on the final AppDir, using the same search path as AppRun.
+# Every required library must resolve; only a missing one fails the build.
+# libjvm.so is deliberately not special-cased: if it shows up again, a
+# JNI library has crept back in and this must fail.
+CHECK_LIBS="$LIBDIR/lib:$EXTRA${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+mapfile -t CHECK < <(find "$LIBDIR" -type f \( -name focus -o -name '*.so' -o -name '*.so.*' \))
+missing="$(LD_LIBRARY_PATH="$CHECK_LIBS" ldd "${CHECK[@]}" 2>&1 | grep 'not found' || true)"
+if [[ -n "$missing" ]]; then
+  echo "Unresolved shared libraries in the AppDir:" >&2
+  echo "$missing" | sort -u >&2
+  exit 1
+fi
+echo "OK: all shared libraries of the AppDir resolve"
 
 TOOL="${APPIMAGETOOL:-$(command -v appimagetool || true)}"
 if [[ -z "$TOOL" ]]; then
