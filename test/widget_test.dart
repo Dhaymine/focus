@@ -3,11 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focus/core/database/app_database.dart';
 import 'package:focus/core/services/preferences_provider.dart';
+import 'package:focus/core/services/secure_store.dart';
 import 'package:focus/features/countdown/data/countdown_providers.dart';
 import 'package:focus/features/pomodoro/data/history_repository.dart';
 import 'package:focus/features/tasks/data/task_providers.dart';
 import 'package:focus/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// The real store asks the desktop keyring over D-Bus on Linux; a widget test
+/// must not touch the system, so it gets one that stores nothing.
+class _NoSecureStore implements SecureStore {
+  @override
+  Future<String?> read(String key) async => null;
+
+  @override
+  Future<bool> write(String key, String? value) async => true;
+}
 
 Future<void> _pumpApp(WidgetTester tester, String locale) async {
   tester.view.physicalSize = const Size(1200, 1000);
@@ -21,6 +32,7 @@ Future<void> _pumpApp(WidgetTester tester, String locale) async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        secureStoreProvider.overrideWithValue(_NoSecureStore()),
         // Data streams are faked so tests never open a real database.
         tasksProvider.overrideWith((ref) => Stream.value(const <TaskRow>[])),
         subtasksProvider
