@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dbus/dbus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -164,3 +165,7 @@ class SecureStore {
     }
   }
 }
+
+/// One store for the app. Tests override it: the real one talks to the desktop
+/// keyring (D-Bus) on Linux, which a unit or widget test must never do.
+final secureStoreProvider = Provider<SecureStore>((ref) => SecureStore());
