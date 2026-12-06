@@ -1,4 +1,4 @@
-"""Idempotent branding: app icon (Android + Windows), app name and developer name.
+"""Idempotent branding: app icon (Android, Windows, Linux), app name and developer name.
 
 The icon is drawn here with plain Python (no extra packages) and written into
 the generated platform folders during CI.
@@ -158,5 +158,14 @@ if rc.exists():
             print("Windows file properties set")
     except Exception as e:
         print("Runner.rc not changed:", e)
+
+# -------------------------------------------------------------------- Linux
+linux_icons = pathlib.Path("linux/packaging")
+if linux_icons.exists():
+    for size in (48, 128, 256, 512):
+        d = linux_icons / "icons" / f"{size}x{size}"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "focus.png").write_bytes(png(size))
+    print("Linux icons written")
 
 print("Branding applied")

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=FOCUS
+GenericName=Productivity timer
+Comment=Pomodoro timer, tasks, countdowns and focus mode
+Comment[fr]=Minuteur Pomodoro, tâches, comptes à rebours et mode concentration
+Comment[es]=Temporizador Pomodoro, tareas, cuentas atrás y modo concentración
+Exec=focus
+Icon=focus
+Terminal=false
+Categories=Office;Utility;
+Keywords=pomodoro;timer;focus;tasks;productivity;study;
+StartupNotify=true
+StartupWMClass=com.focus.app.focus

@@ -1,13 +1,13 @@
 # FOCUS
 
-Personal productivity app for Android and Windows, built with Flutter.
+Personal productivity app for Android, Windows and Linux, built with Flutter.
 
 FOCUS helps you concentrate, organize study sessions, manage tasks, count down to exams and track your progress.
 
 ## Features (planned)
 
 - Customizable Pomodoro engine with cycles, custom sounds and ambient audio
-- Focus Mode (Android per-app network blocking via local VPN, Windows Firewall rules)
+- Focus Mode (Android per-app network blocking via local VPN, Windows Firewall rules, Linux program closing and hosts-file website blocking)
 - Tasks with priorities, subtasks, reminders and time tracking
 - Multiple countdowns with Android widgets and a Windows mini window
 - Statistics with interactive charts
@@ -16,7 +16,7 @@ FOCUS helps you concentrate, organize study sessions, manage tasks, count down t
 
 ## Platforms
 
-Android and Windows only. iOS is not supported and not planned.
+Android, Windows and Linux (AppImage and DEB, see [LINUX.md](LINUX.md)). An unsigned iOS build is available through the iOS workflow.
 
 ## Status
 
@@ -25,6 +25,7 @@ See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the current stage and [DEVELOPMEN
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md)
+- [LINUX.md](LINUX.md)
 - [CHANGELOG.md](CHANGELOG.md)
 
 ## Building

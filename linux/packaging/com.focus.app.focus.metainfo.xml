@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.focus.app.focus</id>
+  <name>FOCUS</name>
+  <summary>Pomodoro timer, tasks, countdowns and focus mode</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer_name>Dhaymine</developer_name>
+  <description>
+    <p>
+      FOCUS is a personal productivity app: a customizable Pomodoro timer,
+      tasks with reminders, countdowns, statistics, ambient sounds and a focus
+      mode that closes distracting programs and blocks websites.
+    </p>
+    <p>
+      Everything works offline. Optional cloud synchronization uses your own
+      Supabase project.
+    </p>
+  </description>
+  <launchable type="desktop-id">com.focus.app.focus.desktop</launchable>
+  <provides>
+    <binary>focus</binary>
+  </provides>
+  <categories>
+    <category>Office</category>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>
