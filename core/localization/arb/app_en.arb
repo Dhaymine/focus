@@ -1,0 +1,379 @@
+{
+  "@@locale": "en",
+  "appName": "FOCUS",
+  "navHome": "Home",
+  "navFocus": "Focus",
+  "navTasks": "Tasks",
+  "navCountdown": "Countdown",
+  "navStatistics": "Statistics",
+  "settings": "Settings",
+  "welcome": "Welcome back",
+  "theme": "Theme",
+  "themeDark": "Dark",
+  "themeLight": "Light",
+  "themeSystem": "System",
+  "language": "Language",
+  "systemDefault": "System",
+  "dailyGoal": "Daily goal",
+  "goalOf": "Goal: {time}",
+  "@goalOf": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "studyTime": "Study time",
+  "completedTasks": "Completed tasks",
+  "upcomingEvents": "Upcoming events",
+  "noUpcomingEvents": "No upcoming events yet",
+  "focusStatus": "Focus status",
+  "statusIdle": "Idle",
+  "quickStartPomodoro": "Start Pomodoro",
+  "openTimer": "Open timer",
+  "dailyProgress": "Daily progress",
+  "durationHm": "{hours}h {minutes}m",
+  "@durationHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "comingInPhase": "Coming in phase {phase}",
+  "@comingInPhase": {
+    "placeholders": {
+      "phase": {
+        "type": "int"
+      }
+    }
+  },
+  "focusDesc": "Pomodoro timer and distraction blocking",
+  "tasksDesc": "Plan and track your daily tasks",
+  "countdownDesc": "Count down to exams and important events",
+  "statisticsDesc": "Charts and productivity history",
+  "sessionStudy": "Study",
+  "sessionShortBreak": "Short break",
+  "sessionLongBreak": "Long break",
+  "actionStart": "Start",
+  "actionPause": "Pause",
+  "actionResume": "Resume",
+  "actionStop": "Stop",
+  "actionRestart": "Restart",
+  "actionSkip": "Skip",
+  "actionStartNext": "Start next",
+  "statusRunning": "Running",
+  "statusPaused": "Paused",
+  "statusWaiting": "Ready for the next session",
+  "statusFinished": "All sessions completed",
+  "currentSession": "Current session",
+  "nextSession": "Next: {name} · {time}",
+  "@nextSession": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lastSession": "This is the last session",
+  "sessionProgress": "Session {current} of {total}",
+  "@sessionProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cycleProgress": "Cycle {current} of {total}",
+  "@cycleProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "totalStudyLabel": "Total study time: {time}",
+  "@totalStudyLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesShort": "{n} min",
+  "@minutesShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "stopAlarm": "Stop alarm",
+  "alarmRinging": "Alarm is ringing",
+  "timerSettings": "Timer settings",
+  "soundSettings": "Sounds",
+  "appearanceSettings": "Appearance",
+  "fullScreen": "Full screen",
+  "studyDuration": "Study duration",
+  "shortBreakDuration": "Short break duration",
+  "longBreakDuration": "Long break duration",
+  "sessionsBeforeLongBreak": "Sessions before long break",
+  "cyclesCount": "Number of cycles",
+  "autoTransitions": "Automatic transitions",
+  "autoTransitionsDesc": "Start the next session automatically",
+  "autoRepeat": "Automatic repetition",
+  "autoRepeatDesc": "Restart the whole plan when it ends",
+  "dailyGoalMinutes": "Daily study goal",
+  "resetDefaults": "Reset to defaults",
+  "appliesNextStart": "Changes apply the next time you start the timer.",
+  "soundStudyStart": "Study start",
+  "soundStudyEnd": "Study complete",
+  "soundBreakStart": "Break start",
+  "soundBreakEnd": "Break complete",
+  "soundNone": "None",
+  "soundBell": "Bell",
+  "soundChime": "Chime",
+  "soundBeep": "Beep",
+  "soundSoft": "Soft",
+  "soundDigital": "Digital",
+  "volume": "Volume",
+  "vibration": "Vibration",
+  "repeatCount": "Repeat count",
+  "loopAlarm": "Loop until stopped",
+  "loopAlarmDesc": "Keeps playing until you tap Stop alarm",
+  "importSound": "Import audio file",
+  "customSounds": "Your sounds",
+  "previewSound": "Preview",
+  "removeSound": "Remove",
+  "noCustomSounds": "No imported sounds yet",
+  "importFailed": "Could not import the file",
+  "soundsNote": "Alerts while the app is in the background use the system notification sound. Your own sounds play while the app is open.",
+  "timerStyle": "Timer style",
+  "styleCircular": "Circular",
+  "styleDigital": "Digital",
+  "styleMinimal": "Minimal",
+  "timerThemeLabel": "Theme",
+  "accentColor": "Accent color",
+  "accentAuto": "Auto",
+  "fontLabel": "Font",
+  "fontDefault": "Default",
+  "fontMono": "Monospace",
+  "fontSerif": "Serif",
+  "fontSize": "Font size",
+  "showRing": "Show progress ring",
+  "backgroundLabel": "Background",
+  "bgPlain": "Plain",
+  "bgGradient": "Gradient",
+  "bgPhoto": "Photo",
+  "choosePhoto": "Choose photo",
+  "tmAurora": "Aurora",
+  "tmMidnight": "Midnight",
+  "tmSunset": "Sunset",
+  "tmForest": "Forest",
+  "tmMono": "Mono",
+  "notifStudyDone": "Study session complete",
+  "notifStudyDoneBody": "Time for a break",
+  "notifBreakDone": "Break is over",
+  "notifBreakDoneBody": "Time to focus",
+  "notifPlanDone": "All sessions completed",
+  "notifPlanDoneBody": "Great work!",
+  "viewToday": "Today",
+  "viewWeek": "This week",
+  "viewAll": "All",
+  "filterPending": "Pending",
+  "filterCompleted": "Completed",
+  "noTasks": "No tasks yet",
+  "noTasksHint": "Tap Add task to create your first one.",
+  "addTask": "Add task",
+  "newTask": "New task",
+  "editTask": "Edit task",
+  "taskTitleLabel": "Title",
+  "taskDescriptionLabel": "Description",
+  "priorityLabel": "Priority",
+  "priorityLow": "Low",
+  "priorityMedium": "Medium",
+  "priorityHigh": "High",
+  "categoryLabel": "Category",
+  "categoryNone": "None",
+  "newCategory": "New category",
+  "categoryName": "Category name",
+  "deleteCategoryHint": "Long-press a category to delete it",
+  "deleteCategoryQ": "Delete this category? Your tasks are kept.",
+  "deadlineLabel": "Deadline",
+  "reminderLabel": "Reminder",
+  "notSet": "Not set",
+  "clearLabel": "Clear",
+  "estimatedTime": "Estimated time",
+  "timeSpent": "Time spent: {time}",
+  "@timeSpent": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "subtasksLabel": "Subtasks",
+  "addSubtask": "Add subtask",
+  "subtasksProgress": "{done}/{total} subtasks",
+  "@subtasksProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "actionSave": "Save",
+  "actionDelete": "Delete",
+  "deleteTaskQ": "Delete this task?",
+  "startTaskFocus": "Start focus on this task",
+  "replaceTimerQ": "A timer is already running. Replace it?",
+  "actionReplace": "Replace",
+  "workingOn": "Working on: {title}",
+  "@workingOn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dueToday": "Due today",
+  "overdue": "Overdue",
+  "taskReminderBody": "Task reminder",
+  "saveFailed": "Could not save. Please try again.",
+  "titleRequired": "Please enter a title",
+  "newEvent": "New event",
+  "editEvent": "Edit event",
+  "addEvent": "Add event",
+  "eventTitleLabel": "Event title",
+  "eventDateLabel": "Date and time",
+  "importanceLabel": "Importance",
+  "favoriteLabel": "Favorite",
+  "notifyAtEvent": "Notify me when it starts",
+  "colorLabel": "Color",
+  "noEvents": "No events yet",
+  "noEventsHint": "Tap Add event to count down to an exam or a deadline.",
+  "deleteEventQ": "Delete this event?",
+  "eventPassed": "Event passed",
+  "unitDays": "Days",
+  "unitHours": "Hours",
+  "unitMinutes": "Minutes",
+  "unitSeconds": "Seconds",
+  "eventNotifBody": "Your event is now",
+  "widgetEndsAt": "Ends at {time}",
+  "@widgetEndsAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "miniWindow": "Mini window",
+  "miniWindowDesc": "A small always-on-top timer that also shows your next event.",
+  "expandWindow": "Back to full window",
+  "removePhoto": "Remove photo",
+  "focusModeTitle": "Focus mode",
+  "blockStatusActive": "Blocking is active",
+  "blockStatusInactive": "Not blocking right now",
+  "manualBlockUntil": "Manual block until {time}",
+  "@manualBlockUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopBlocking": "Stop blocking",
+  "actionRetry": "Retry",
+  "blockProfiles": "Blocking profiles",
+  "newProfile": "New profile",
+  "profileName": "Profile name",
+  "renameProfile": "Rename",
+  "deleteProfileQ": "Delete this profile?",
+  "appsCount": "{count} apps",
+  "@appsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editApps": "Choose apps",
+  "noProfiles": "Create a profile, then choose the apps to block.",
+  "autoBlockPomodoro": "Block during Pomodoro",
+  "autoBlockPomodoroDesc": "Blocks the selected apps while a session runs",
+  "blockBreaksToo": "Also block during breaks",
+  "blockBreaksWindows": "On Windows the block stays on during breaks to avoid repeated permission prompts. Pausing the timer removes the block.",
+  "blockNow": "Block now",
+  "noteAndroid": "Uses a local VPN that drops the traffic of the selected apps. Nothing is inspected, stored or sent anywhere. Only one VPN can be active at a time, and you can still turn it off in the system settings.",
+  "noteWindows": "Adds outbound Windows Firewall rules for the selected programs. Windows asks for administrator permission each time the rules are added or removed.",
+  "noteIos": "iOS does not allow per-app internet blocking for ordinary apps, so app blocking is not available on iOS.",
+  "problemVpnPermission": "VPN permission was not granted. Tap Retry and accept the system dialog.",
+  "problemApplyFailed": "Could not change the block. On Windows this usually means the administrator prompt was declined.",
+  "problemNoApps": "The active profile has no apps. Choose apps first.",
+  "searchApps": "Search apps",
+  "addProgram": "Add program (.exe)",
+  "noAppsSelected": "No programs selected yet",
+  "appsLoadFailed": "Could not load the app list",
+  "windowsExeHint": "Pick the .exe file of each program. Microsoft Store apps are not supported.",
+  "statsTotalStudy": "Total study time",
+  "statsToday": "Today",
+  "statsLast7": "Last 7 days",
+  "statsLast30": "Last 30 days",
+  "statsPomodoros": "Pomodoros completed",
+  "statsTasksDone": "Tasks completed",
+  "statsStreak": "Current streak",
+  "statsBestStreak": "Best streak",
+  "statsLongest": "Longest session",
+  "statsGoalDays": "Goal reached (30 days)",
+  "daysShort": "{n} d",
+  "@daysShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "range7": "7 days",
+  "range30": "30 days",
+  "chartStudyTitle": "Study time per day (minutes)",
+  "chartTasksTitle": "Tasks completed per day",
+  "statsGoalNote": "The dashed line is your daily goal.",
+  "statsHistory": "Recent sessions",
+  "noSessions": "No study sessions yet",
+  "sessionCompleted": "Completed",
+  "sessionPartial": "Stopped early",
+  "tasksCountLabel": "{n} tasks",
+  "@tasksCountLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ambientSounds": "Ambient sounds",
+  "ambRain": "Rain",
+  "ambThunder": "Thunderstorm",
+  "ambForest": "Forest",
+  "ambOcean": "Ocean",
+  "ambFire": "Fireplace",
+  "ambWhite": "White noise",
+  "ambLibrary": "Library",
+  "stopAllAmbient": "Stop all",
+  "ambientNote": "These sounds are generated on your device and can be mixed. Playback in the background depends on the system, which may stop it.",
+  "ambientFailed": "Could not start this sound"
+}
