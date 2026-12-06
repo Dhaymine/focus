@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/localization/new_strings.dart';
 import '../../../core/services/app_settings.dart';
 import '../../../core/services/preferences_provider.dart';
+import '../../../core/utils/platform_info.dart';
 import '../../pomodoro/data/timer_controller.dart';
 import '../domain/block_windows.dart';
 import '../domain/focus_models.dart';
@@ -198,7 +199,7 @@ class FocusBlocker extends Notifier<BlockStatus> {
     final pomo = auto
         ? pomodoroWindows(
             snap,
-            includeBreaks: settings.blockBreaks || Platform.isWindows,
+            includeBreaks: settings.blockBreaks || PlatformInfo.isDesktop,
           )
         : const <BlockWindow>[];
     for (final w in pomo) {
@@ -275,7 +276,11 @@ class FocusBlocker extends Notifier<BlockStatus> {
     }
     if (!service.handlesSchedule) {
       await service.setAppLock(
-        settings.lockApps && cur != null ? cur.apps : const <String>[],
+        // Linux has no per-program network rule: closing the program is
+        // its only app blocking, so it is always on there.
+        (settings.lockApps || Platform.isLinux) && cur != null
+            ? cur.apps
+            : const <String>[],
       );
     }
     _emit(

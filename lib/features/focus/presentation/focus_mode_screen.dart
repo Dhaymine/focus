@@ -142,7 +142,11 @@ class FocusModeScreen extends ConsumerWidget {
       );
     }
 
-    final note = Platform.isAndroid ? l10n.noteAndroid : l10n.noteWindows;
+    final note = Platform.isAndroid
+        ? l10n.noteAndroid
+        : Platform.isLinux
+            ? ns.t('linuxNote')
+            : l10n.noteWindows;
     final until = status.manualUntilMs;
     final needLock =
         Platform.isAndroid && settings.lockApps && !status.lockReady;
@@ -393,7 +397,11 @@ class FocusModeScreen extends ConsumerWidget {
           Text(note, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
           const SizedBox(height: 8),
           Text(
-            Platform.isWindows ? ns.t('winLockNote') : ns.t('sitesNote'),
+            Platform.isWindows
+                ? ns.t('winLockNote')
+                : Platform.isLinux
+                    ? ns.t('linuxLockNote')
+                    : ns.t('sitesNote'),
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           const SizedBox(height: 24),

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +7,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/new_strings.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../../core/services/mini_window_controller.dart';
+import '../../../core/utils/platform_info.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../pomodoro/data/active_task_controller.dart';
 import '../../pomodoro/data/session_name_controller.dart';
@@ -160,8 +159,8 @@ class FocusScreen extends ConsumerWidget {
                   icon: const Icon(Icons.settings_rounded),
                   label: Text(ns.t('settingsBtn')),
                 ),
-                // Windows only: the mini window relies on the desktop window manager.
-                if (Platform.isWindows)
+                // Desktop only: the mini window relies on the window manager.
+                if (PlatformInfo.isDesktop)
                   OutlinedButton.icon(
                     onPressed: () =>
                         ref.read(miniWindowProvider.notifier).setMini(true),

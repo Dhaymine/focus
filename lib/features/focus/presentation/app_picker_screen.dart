@@ -14,7 +14,7 @@ import '../data/blocking_provider.dart';
 import '../data/focus_settings_controller.dart';
 import '../domain/focus_models.dart';
 
-/// Android: pick installed apps. Windows: pick .exe programs.
+/// Android and Linux: pick installed apps. Windows: pick .exe programs.
 /// Both: a list of websites to block.
 class AppPickerScreen extends ConsumerStatefulWidget {
   const AppPickerScreen({super.key, required this.profileId});
@@ -47,7 +47,7 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
         _sites.addAll(profile.sites);
       }
     }
-    if (Platform.isAndroid) _loadApps();
+    if (_listMode) _loadApps();
   }
 
   @override
@@ -55,6 +55,9 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
     _siteCtl.dispose();
     super.dispose();
   }
+
+  /// Android (packages) and Linux (desktop entries) list what is installed.
+  bool get _listMode => Platform.isAndroid || Platform.isLinux;
 
   Future<void> _loadApps() async {
     setState(() {
@@ -113,7 +116,7 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
   }
 
   Widget _appsTab(AppLocalizations l10n, Color muted, ThemeData theme) {
-    if (Platform.isAndroid) {
+    if (_listMode) {
       if (_loading) return const Center(child: CircularProgressIndicator());
       if (_failed || _installed == null) {
         return Center(child: Text(l10n.appsLoadFailed));
@@ -127,6 +130,14 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
           .toList();
       return Column(
         children: [
+          if (Platform.isLinux)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                NewStrings.of(context).t('linuxAppsHint'),
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
@@ -253,7 +264,7 @@ class _AppPickerScreenState extends ConsumerState<AppPickerScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          ns.t('sitesNote'),
+          Platform.isLinux ? ns.t('linuxSitesNote') : ns.t('sitesNote'),
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
       ],
