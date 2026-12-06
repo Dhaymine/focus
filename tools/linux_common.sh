@@ -74,3 +74,33 @@ check_bundle_libs() {
   done < <(find "$dir" -type f \( -name focus -o -name '*.so' -o -name '*.so.*' \) -print0)
   return $bad
 }
+
+# Plugin libraries are built with the checkout's linux/flutter/ephemeral
+# directory as RUNPATH. Rewrite it to a relative one (tools/fix_elf_runpath.py).
+#   sanitize_bundle_runpaths <bundle-dir>
+sanitize_bundle_runpaths() {
+  command -v python3 >/dev/null || { echo "python3 is required" >&2; return 1; }
+  python3 "$ROOT/tools/fix_elf_runpath.py" "$1"
+}
+
+# Independent proof (readelf, not the rewriter) that no ELF file carries a
+# RUNPATH/RPATH entry that is neither relative ($ORIGIN) nor under /usr/lib.
+# Prints each offender; exit status 1 when there is one.
+#   check_bundle_runpaths <dir>
+check_bundle_runpaths() {
+  local dir="$1" f line entry bad=0 parts
+  command -v readelf >/dev/null || { echo "readelf (binutils) is required" >&2; return 1; }
+  while IFS= read -r -d '' f; do
+    while IFS= read -r line; do
+      line="${line#*[}"; line="${line%]*}"
+      IFS=: read -ra parts <<<"$line"
+      for entry in "${parts[@]}"; do
+        case "$entry" in
+          '$ORIGIN'*|'${ORIGIN}'*|/usr/lib|/usr/lib/*) ;;
+          *) echo "Insecure RUNPATH '$entry' in ${f#"$dir"/}" >&2; bad=1 ;;
+        esac
+      done
+    done < <(readelf -d "$f" 2>/dev/null | grep -E '\((RPATH|RUNPATH)\)')
+  done < <(find "$dir" -type f -print0)
+  return $bad
+}

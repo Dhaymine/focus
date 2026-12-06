@@ -52,7 +52,7 @@ sudo pacman -U focus-<version>-<release>-x86_64.pkg.tar.zst
 
 `pacman` installs the dependencies (gtk3, glib2, gstreamer and plugins, libsecret,
 jsoncpp, sqlite) and FOCUS appears in the application menu. Launch it from the menu
-or with `focus`. The files live in `/opt/focus` (the same place as the DEB) with a
+or with `focus`. The files live in `/usr/lib/focus` (the DEB uses `/opt/focus`) with a
 `/usr/bin/focus` launcher. Remove: `sudo pacman -R focus`. Your data is kept.
 
 Packaging files, the AUR plan and the release process: see

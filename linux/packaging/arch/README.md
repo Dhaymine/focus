@@ -17,12 +17,18 @@ update by installing the newer package from the GitHub release.
 
 | Path | Content |
 |---|---|
-| `/opt/focus/` | Flutter bundle (`focus`, `lib/`, `data/`), same place as the DEB |
-| `/usr/bin/focus` | symlink to `/opt/focus/focus` |
+| `/usr/lib/focus/` | Flutter bundle (`focus`, `lib/`, `data/`). Not `/opt` as in the DEB: namcap only accepts ELF files under `usr/lib`, `usr/bin`, ... |
+| `/usr/bin/focus` | symlink to `/usr/lib/focus/focus` |
 | `/usr/share/applications/com.focus.app.focus.desktop` | menu entry |
 | `/usr/share/icons/hicolor/{48,128,256,512}x…/apps/focus.png` | icons |
 | `/usr/share/metainfo/com.focus.app.focus.metainfo.xml` | AppStream data |
 | `/usr/share/licenses/focus/LICENSE` | license |
+
+The Flutter plugin libraries are linked against the build tree, so they come out of
+`flutter build linux` with the checkout's `linux/flutter/ephemeral` as RUNPATH.
+`tools/package_linux_arch.sh` rewrites it to `$ORIGIN` (`tools/fix_elf_runpath.py`, in place, no
+extra tool), proves with `readelf` that no build path is left, and both PKGBUILDs refuse a tarball
+that still has one. `focus-bin` therefore gets the same fixed files.
 
 No install script is needed: pacman's own hooks refresh the desktop, icon and
 AppStream caches. The package is `!strip`: `libapp.so` is a Dart AOT snapshot in an

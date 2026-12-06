@@ -64,11 +64,15 @@ TOP="$STAGE/$NAME"
 BUILD="$STAGE/build"
 install -d "$TOP/bundle" "$BUILD"
 
-# 1. The bundle: same content as the DEB (/opt/focus), minus the unused JNI
-#    bridge, with normalised permissions, and proven to resolve on this machine.
+# 1. The bundle: same content as the DEB, minus the unused JNI bridge, with
+#    normalised permissions and without build-machine RUNPATHs, and proven to
+#    resolve on this machine. The packages install it to /usr/lib/focus (namcap
+#    only accepts ELF files under usr/lib, usr/bin, ...; /opt is rejected).
 cp -a "$BUNDLE/." "$TOP/bundle/"
 prune_unused_jni_bridge "$TOP/bundle"
 normalise_bundle_permissions "$TOP/bundle"
+sanitize_bundle_runpaths "$TOP/bundle"
+check_bundle_runpaths "$TOP/bundle"
 check_bundle_libs "$TOP/bundle"
 
 # 2. Desktop integration files and license.

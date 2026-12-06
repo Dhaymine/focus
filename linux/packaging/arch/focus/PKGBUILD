@@ -29,11 +29,31 @@ sha256sums=('SKIP')
 package() {
   cd "$srcdir/focus-$pkgver-linux-$CARCH"
 
-  # The Flutter bundle keeps the layout the DEB uses: the executable finds
-  # lib/ and data/ relative to itself ($ORIGIN/lib).
-  install -d "$pkgdir/opt/focus" "$pkgdir/usr/bin"
-  cp -a bundle/. "$pkgdir/opt/focus/"
-  ln -s /opt/focus/focus "$pkgdir/usr/bin/focus"
+  # The Flutter bundle is installed as one directory: the executable finds lib/
+  # and data/ relative to itself ($ORIGIN/lib). It lives in /usr/lib/focus (not
+  # /opt: namcap only accepts ELF files under usr/lib, usr/bin, ...) and
+  # /usr/bin/focus points to it.
+  install -d "$pkgdir/usr/lib/focus" "$pkgdir/usr/bin"
+  cp -a bundle/. "$pkgdir/usr/lib/focus/"
+  ln -s /usr/lib/focus/focus "$pkgdir/usr/bin/focus"
+
+  # A build-machine RUNPATH (for example the CI checkout's linux/flutter/ephemeral)
+  # is an insecure RUNPATH on a user's system. tools/package_linux_arch.sh removes
+  # it when the tarball is made; refuse a tarball that still has one.
+  if command -v readelf >/dev/null; then
+    local f line entry entries
+    while IFS= read -r -d '' f; do
+      while IFS= read -r line; do
+        IFS=: read -ra entries <<<"${line#*[}"
+        for entry in "${entries[@]}"; do
+          case "${entry%]}" in
+            '$ORIGIN'*|/usr/lib|/usr/lib/*) ;;
+            *) error "insecure RUNPATH '${entry%]}' in ${f#"$pkgdir"/}"; return 1 ;;
+          esac
+        done
+      done < <(readelf -d "$f" 2>/dev/null | grep -E '\((RPATH|RUNPATH)\)')
+    done < <(find "$pkgdir/usr/lib/focus" -type f -print0)
+  fi
 
   install -Dm644 share/applications/com.focus.app.focus.desktop \
     -t "$pkgdir/usr/share/applications"

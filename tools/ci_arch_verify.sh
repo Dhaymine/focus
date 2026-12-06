@@ -20,16 +20,17 @@ pacman --noconfirm -U "${pkgs[0]}"
 
 case "${1:-verify}" in
 verify)
-  "${PM[@]}" -S desktop-file-utils >/dev/null
+  "${PM[@]}" -S desktop-file-utils binutils >/dev/null
   fail=0
   need() { if ! eval "$1"; then echo "FAIL: $2" >&2; fail=1; else echo "ok:   $2"; fi; }
 
-  need '[[ -x /opt/focus/focus ]]' 'executable /opt/focus/focus'
-  need '[[ "$(readlink /usr/bin/focus)" == /opt/focus/focus ]]' '/usr/bin/focus launcher symlink'
+  need '[[ ! -e /opt/focus ]]' 'nothing installed under /opt'
+  need '[[ -x /usr/lib/focus/focus ]]' 'executable /usr/lib/focus/focus'
+  need '[[ "$(readlink /usr/bin/focus)" == /usr/lib/focus/focus ]]' '/usr/bin/focus launcher symlink'
   need 'command -v focus >/dev/null' '`focus` is on PATH'
-  need '[[ -f /opt/focus/lib/libapp.so && -f /opt/focus/lib/libflutter_linux_gtk.so ]]' 'Flutter app and engine libraries'
-  need '[[ -d /opt/focus/data/flutter_assets && -f /opt/focus/data/icudtl.dat ]]' 'Flutter data (assets, ICU)'
-  need '[[ ! -e /opt/focus/lib/libdartjni.so ]]' 'unused JNI bridge is not shipped'
+  need '[[ -f /usr/lib/focus/lib/libapp.so && -f /usr/lib/focus/lib/libflutter_linux_gtk.so ]]' 'Flutter app and engine libraries'
+  need '[[ -d /usr/lib/focus/data/flutter_assets && -f /usr/lib/focus/data/icudtl.dat ]]' 'Flutter data (assets, ICU)'
+  need '[[ ! -e /usr/lib/focus/lib/libdartjni.so ]]' 'unused JNI bridge is not shipped'
   need '[[ -f /usr/share/applications/com.focus.app.focus.desktop ]]' 'desktop entry'
   need 'desktop-file-validate /usr/share/applications/com.focus.app.focus.desktop' 'desktop entry validates'
   need '[[ "$(sed -n "s/^Exec=//p" /usr/share/applications/com.focus.app.focus.desktop)" == focus ]]' 'desktop entry Exec=focus'
@@ -43,9 +44,34 @@ verify)
 
   echo "--- shared libraries (every ELF file, no exclusions)"
   while IFS= read -r -d '' f; do
-    out="$(LD_LIBRARY_PATH=/opt/focus/lib ldd "$f" 2>&1 | grep 'not found' || true)"
+    out="$(LD_LIBRARY_PATH=/usr/lib/focus/lib ldd "$f" 2>&1 | grep 'not found' || true)"
     if [[ -n "$out" ]]; then echo "Unresolved in $f:"; echo "$out"; fail=1; fi
-  done < <(find /opt/focus -type f \( -name focus -o -name '*.so' -o -name '*.so.*' \) -print0)
+  done < <(find /usr/lib/focus -type f \( -name focus -o -name '*.so' -o -name '*.so.*' \) -print0)
+
+  echo "--- ELF files: install location and RUNPATH (readelf)"
+  while IFS= read -r f; do
+    [[ -f "$f" ]] || continue
+    [[ "$(head -c4 "$f" | tail -c3)" == ELF ]] || continue
+    case "$f" in
+      /usr/lib/focus/*|/usr/bin/*) ;;
+      *) echo "FAIL: ELF file outside /usr/lib/focus: $f"; fail=1 ;;
+    esac
+    while IFS= read -r line; do
+      line="${line#*[}"; line="${line%]*}"
+      IFS=: read -ra parts <<<"$line"
+      for entry in "${parts[@]}"; do
+        case "$entry" in
+          '$ORIGIN'*|/usr/lib|/usr/lib/*) ;;
+          *) echo "FAIL: insecure RUNPATH '$entry' in $f"; fail=1 ;;
+        esac
+      done
+    done < <(readelf -d "$f" 2>/dev/null | grep -E '\((RPATH|RUNPATH)\)')
+  done < <(pacman -Qlq focus)
+  # Each plugin must resolve all its libraries (the Flutter engine) through its
+  # own RUNPATH, without help from LD_LIBRARY_PATH.
+  for f in /usr/lib/focus/lib/lib*_plugin.so; do
+    need "! env -u LD_LIBRARY_PATH ldd $f 2>&1 | grep -q 'not found'" "$(basename "$f") resolves its libraries by RUNPATH alone"
+  done
 
   # Loaded by name at run time (Drift/sqlite3), so ldd cannot see it.
   need 'ldconfig -p | grep -q "libsqlite3.so.0"' 'libsqlite3.so.0 resolvable (loaded at run time)'
