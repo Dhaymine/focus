@@ -293,6 +293,7 @@ jobs:
         run: |
           mkdir -p diagnostics
           docker run --rm --cap-add=SYS_PTRACE \
+            -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
             -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
             -v "$PWD/diagnostics:/diag" \
             archlinux:latest bash /tools/ci_arch_verify.sh smoke
