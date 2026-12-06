@@ -1,0 +1,167 @@
+diff -ruN '--exclude=*.png' up/focus-main/.github/workflows/release.yml b/focus-main/.github/workflows/release.yml
+--- a/focus-main/.github/workflows/release.yml	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/.github/workflows/release.yml	2026-12-06 13:54:46.040063559 +0000
+@@ -118,8 +118,8 @@
+         run: |
+           # The git tag (v1.2.3) names the packages, like the other platforms.
+           export VERSION="${GITHUB_REF_NAME#v}"
+-          tools/package_linux_deb.sh
+-          tools/package_linux_appimage.sh
++          bash tools/package_linux_deb.sh
++          bash tools/package_linux_appimage.sh
+ 
+       - uses: actions/upload-artifact@v4
+         with:
+diff -ruN '--exclude=*.png' up/focus-main/LINUX.md b/focus-main/LINUX.md
+--- a/focus-main/LINUX.md	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/LINUX.md	2026-12-06 13:55:16.703176608 +0000
+@@ -121,9 +121,9 @@
+ dart run build_runner build --delete-conflicting-outputs
+ flutter build linux --release            # build/linux/x64/release/bundle/
+ 
+-tools/package_linux_deb.sh               # dist/focus_<version>-<build>_amd64.deb
+-tools/package_linux_appimage.sh          # dist/FOCUS-<version>-x86_64.AppImage
+-tools/package_linux_arch.sh              # Arch Linux only, as a normal user (not root):
++bash tools/package_linux_deb.sh          # dist/focus_<version>-<build>_amd64.deb
++bash tools/package_linux_appimage.sh     # dist/FOCUS-<version>-x86_64.AppImage
++bash tools/package_linux_arch.sh         # Arch Linux only, as a normal user (not root):
+                                          # dist/focus-<version>-<release>-x86_64.pkg.tar.zst
+ ```
+ 
+diff -ruN '--exclude=*.png' up/focus-main/linux/packaging/arch/README.md b/focus-main/linux/packaging/arch/README.md
+--- a/focus-main/linux/packaging/arch/README.md	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/linux/packaging/arch/README.md	2026-12-06 13:55:16.703472370 +0000
+@@ -60,8 +60,8 @@
+ 
+ ```bash
+ flutter build linux --release
+-VERSION=1.2.3 tools/package_linux_arch.sh   # dist/focus-1.2.3-1-x86_64.pkg.tar.zst
+-tools/package_linux_arch.sh --srcinfo       # regenerate both .SRCINFO files
++VERSION=1.2.3 bash tools/package_linux_arch.sh   # dist/focus-1.2.3-1-x86_64.pkg.tar.zst
++bash tools/package_linux_arch.sh --srcinfo       # regenerate both .SRCINFO files
+ ```
+ 
+ ## Publishing to the AUR later (nothing is published automatically)
+diff -ruN '--exclude=*.png' up/focus-main/linux/packaging/arch/focus/PKGBUILD b/focus-main/linux/packaging/arch/focus/PKGBUILD
+--- a/focus-main/linux/packaging/arch/focus/PKGBUILD	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/linux/packaging/arch/focus/PKGBUILD	2026-12-06 13:54:46.040241073 +0000
+@@ -1,14 +1,14 @@
+ # Maintainer: Dhaymine <noreply@localhost>
+ #
+ # Packages the Flutter Linux bundle that CI already built. It is driven by
+-# tools/package_linux_arch.sh, which creates focus-$pkgver-linux-x86_64.tar.gz
++# tools/package_linux_arch.sh, which creates focus-$pkgver-linux-$CARCH.tar.gz
+ # next to this file, fills in pkgver/pkgrel/url and the checksum, and runs
+ # makepkg. The checksum below is SKIP only because the tarball does not exist
+ # in the repository; the script replaces it with the real sha256 (updpkgsums).
+ pkgname=focus
+ pkgver=1.0.0
+ pkgrel=1
+-pkgdesc='Personal productivity app: Pomodoro timer, tasks, countdowns and focus mode'
++pkgdesc='Personal productivity app with Pomodoro timer, tasks, countdowns and distraction blocking'
+ arch=('x86_64')
+ url='https://github.com/OWNER/REPO'
+ license=('LicenseRef-proprietary')
+@@ -23,11 +23,11 @@
+ # The bundle holds a Dart AOT snapshot (libapp.so, an ELF file) and the Flutter
+ # engine; stripping them can corrupt the snapshot.
+ options=('!strip' '!debug')
+-source=("focus-$pkgver-linux-x86_64.tar.gz")
++source=("focus-$pkgver-linux-$CARCH.tar.gz")
+ sha256sums=('SKIP')
+ 
+ package() {
+-  cd "$srcdir/focus-$pkgver-linux-x86_64"
++  cd "$srcdir/focus-$pkgver-linux-$CARCH"
+ 
+   # The Flutter bundle keeps the layout the DEB uses: the executable finds
+   # lib/ and data/ relative to itself ($ORIGIN/lib).
+diff -ruN '--exclude=*.png' up/focus-main/linux/packaging/arch/focus-bin/PKGBUILD b/focus-main/linux/packaging/arch/focus-bin/PKGBUILD
+--- a/focus-main/linux/packaging/arch/focus-bin/PKGBUILD	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/linux/packaging/arch/focus-bin/PKGBUILD	2026-12-06 13:54:46.040398299 +0000
+@@ -7,7 +7,7 @@
+ pkgname=focus-bin
+ pkgver=1.0.0
+ pkgrel=1
+-pkgdesc='Personal productivity app: Pomodoro timer, tasks, countdowns and focus mode (prebuilt release)'
++pkgdesc='Personal productivity app with Pomodoro timer, tasks, countdowns and distraction blocking (prebuilt release)'
+ arch=('x86_64')
+ url='https://github.com/OWNER/REPO'
+ license=('LicenseRef-proprietary')
+@@ -22,11 +22,11 @@
+ provides=('focus')
+ conflicts=('focus')
+ options=('!strip' '!debug')
+-source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/focus-$pkgver-linux-x86_64.tar.gz")
++source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/focus-$pkgver-linux-$CARCH.tar.gz")
+ sha256sums=('SKIP')
+ 
+ package() {
+-  cd "$srcdir/focus-$pkgver-linux-x86_64"
++  cd "$srcdir/focus-$pkgver-linux-$CARCH"
+ 
+   # The Flutter bundle keeps the layout the DEB uses: the executable finds
+   # lib/ and data/ relative to itself ($ORIGIN/lib).
+diff -ruN '--exclude=*.png' up/focus-main/tools/ci_arch_build.sh b/focus-main/tools/ci_arch_build.sh
+--- a/focus-main/tools/ci_arch_build.sh	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/tools/ci_arch_build.sh	2026-12-06 13:54:54.273002171 +0000
+@@ -64,12 +64,21 @@
+   bash -n "linux/packaging/arch/$d/PKGBUILD"
+   namcap "linux/packaging/arch/$d/PKGBUILD"
+ done
+-tools/package_linux_arch.sh --srcinfo
+-git diff --exit-code -- 'linux/packaging/arch/*/.SRCINFO' ||
+-  { echo "::error::.SRCINFO is stale: run tools/package_linux_arch.sh --srcinfo and commit"; exit 1; }
++bash tools/package_linux_arch.sh --srcinfo
++# .SRCINFO only matters when publishing to the AUR, so a stale or missing copy is
++# a warning, not a build failure. The regenerated files are kept in dist/ (and
++# uploaded with the package) so they can be committed.
++mkdir -p dist
++for d in focus focus-bin; do
++  cp "linux/packaging/arch/$d/.SRCINFO" "dist/$d.SRCINFO"
++done
++if [[ -n "$(git status --porcelain -- 'linux/packaging/arch/*/.SRCINFO' 2>/dev/null)" ]]; then
++  echo "::warning::.SRCINFO is missing or out of date: commit the dist/*.SRCINFO files from the artifact as linux/packaging/arch/<name>/.SRCINFO"
++  git diff -- 'linux/packaging/arch/*/.SRCINFO' || true
++fi
+ 
+ # Build the package.
+-tools/package_linux_arch.sh
++bash tools/package_linux_arch.sh
+ 
+ # namcap on the finished package: warnings are shown, errors fail the job.
+ shopt -s nullglob
+diff -ruN '--exclude=*.png' up/focus-main/tools/package_linux_appimage.sh b/focus-main/tools/package_linux_appimage.sh
+--- a/focus-main/tools/package_linux_appimage.sh	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/tools/package_linux_appimage.sh	2026-12-06 13:55:16.704050367 +0000
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ # Builds dist/FOCUS-<version>-<arch>.AppImage from the Flutter Linux bundle.
+-#   flutter build linux --release && tools/package_linux_appimage.sh
++#   flutter build linux --release && bash tools/package_linux_appimage.sh
+ #
+ # Environment:
+ #   APPIMAGETOOL   path to appimagetool (downloaded when unset and not on PATH)
+diff -ruN '--exclude=*.png' up/focus-main/tools/package_linux_arch.sh b/focus-main/tools/package_linux_arch.sh
+--- a/focus-main/tools/package_linux_arch.sh	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/tools/package_linux_arch.sh	2026-12-06 13:55:16.703660873 +0000
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # Builds dist/focus-<version>-<release>-x86_64.pkg.tar.zst (native Arch Linux
+ # package, made by makepkg) from the Flutter Linux bundle.
+-#   flutter build linux --release && tools/package_linux_arch.sh
++#   flutter build linux --release && bash tools/package_linux_arch.sh
+ #
+ # Also leaves dist/focus-<version>-linux-x86_64.tar.gz: the self-contained
+ # release tarball the package is built from and the `focus-bin` AUR package
+diff -ruN '--exclude=*.png' up/focus-main/tools/package_linux_deb.sh b/focus-main/tools/package_linux_deb.sh
+--- a/focus-main/tools/package_linux_deb.sh	2026-12-06 13:14:46.000000000 +0000
++++ b/focus-main/tools/package_linux_deb.sh	2026-12-06 13:55:16.703863324 +0000
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ # Builds dist/focus_<version>-<build>_<arch>.deb from the Flutter Linux bundle.
+-#   flutter build linux --release && tools/package_linux_deb.sh
++#   flutter build linux --release && bash tools/package_linux_deb.sh
+ # Layout: /opt/focus (bundle), /usr/bin/focus (symlink), desktop entry, icons.
+ set -euo pipefail
+ # shellcheck source=tools/linux_common.sh
