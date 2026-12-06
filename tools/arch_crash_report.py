@@ -116,8 +116,7 @@ def libs_containing(literal, lib_dir):
 
 
 def analyse(gdb_log, plain_log, plain_status, lib_dir):
-    lines = ["## Arch smoke test: crash analysis", ""]
-    lines.append("- Original (un-debugged) run: exit status **%s**" % plain_status)
+    lines = ["### Secondary: GDB re-run (a second, different execution)", ""]
 
     m = re.search(r"terminate called after throwing an instance of '([^']*)'", plain_log)
     if m:
@@ -138,8 +137,9 @@ def analyse(gdb_log, plain_log, plain_status, lib_dir):
                    "The un-debugged run above remains the authoritative failure.")
         lines += ["", verdict]
         blocks = throw_blocks(gdb_log)
-        lines.append("- `catch throw` hits in the GDB run (which did NOT crash, so this says nothing about "
-                     "the un-debugged run that aborted): %d" % len(blocks))
+        lines.append("- C++ exceptions logged in the GDB re-run: %d. That run did not crash, so this "
+                     "counter describes a healthy run and says NOTHING about the original crash "
+                     "(the core dump analysis, if present, is the evidence for that)." % len(blocks))
         return "\n".join(lines) + "\n", 1
 
     blocks = throw_blocks(gdb_log)
@@ -195,15 +195,114 @@ def analyse(gdb_log, plain_log, plain_status, lib_dir):
     return "\n".join(lines) + "\n", 0
 
 
+THREAD_RE = re.compile(r'^FOCUS_THREAD n=(\d+) lwp=(\S+) name=(".*") current=(\d)$', re.M)
+CFRAME_RE = re.compile(r"^FOCUS_FRAME t=(\d+) i=(\d+) pc=(0x[0-9a-f]+) lib=(\S+) func=(.*)$", re.M)
+LIT_RE = re.compile(r"^FOCUS_LITERAL t=(\d+) addr=(0x[0-9a-f]+) text=(.*)$", re.M)
+TERMINATE_PATH = re.compile(r"terminate|__cxa_throw|__cxa_rethrow|__cxa_call_terminate|__gxx_personality|_Unwind_")
+ABORT_PATH = re.compile(r"^(abort|raise|gsignal|pthread_kill|__pthread_kill\w*)$")
+
+
+def _json(text, default=""):
+    import json
+    try:
+        return json.loads(text)
+    except ValueError:
+        return default
+
+
+def analyse_core(core_log, core_note, lib_dir):
+    """Report on a core dump of the normal (un-debugged) crashing run."""
+    import collections
+    lines = ["## Arch smoke test: core dump analysis (the normal, non-GDB crash)", ""]
+    if core_note:
+        lines += [core_note.rstrip(), ""]
+    if "FOCUS_CORE_BEGIN" not in core_log:
+        lines += ["**No core analysis available** (no core file, or gdb could not load it). "
+                  "Why is in `core-setup.txt` / `core-search.txt`. This is missing evidence, "
+                  "not a clean result."]
+        return "\n".join(lines) + "\n", False
+
+    sig = re.search(r"^FOCUS_CORE_SIGNAL (.*)$", core_log, re.M)
+    lines.append("- signal recorded in the core: `%s`" % (sig.group(1) if sig else "unknown"))
+
+    threads = {int(n): (lwp, _json(name), cur == "1")
+               for n, lwp, name, cur in THREAD_RE.findall(core_log)}
+    frames = collections.defaultdict(list)
+    for t, i, pc, lib, func in CFRAME_RE.findall(core_log):
+        frames[int(t)].append((int(i), pc, lib, func.strip()))
+    crashing = [n for n, v in threads.items() if v[2]]
+    lines.append("- threads in the core: %d; crashing thread: %s" % (
+        len(threads), ", ".join("%d (%s)" % (n, threads[n][1] or "unnamed") for n in crashing) or "unknown"))
+
+    libs = sorted({lib for fl in frames.values() for _, _, lib, _ in fl if lib != "-"})
+    lines.append("- shared libraries seen on thread stacks: %d (full list: `info sharedlibrary` in core-gdb.log)" % len(libs))
+
+    thrower_threads = [n for n, fl in frames.items() if any(f[3] == "__cxa_throw" for f in fl)]
+    terminate_threads = [n for n, fl in frames.items() if any("terminate" in f[3] for f in fl)]
+    lines.append("- threads whose stack contains `__cxa_throw`: %s" % (thrower_threads or "none"))
+    lines.append("- threads whose stack contains `std::terminate`: %s" % (terminate_threads or "none"))
+    if len(terminate_threads) > 1:
+        lines.append("- **more than one thread is inside terminate**: this is what libstdc++'s "
+                     "`terminate called recursively` means (its handler was entered a second time).")
+
+    owners = []
+    for n in sorted(set(thrower_threads) | set(terminate_threads)):
+        fl = sorted(frames[n])
+        lines += ["", "### Thread %d `%s`%s" % (n, threads[n][1] or "unnamed",
+                                              " (crashing thread)" if threads[n][2] else "")]
+        idx = next((k for k, f in enumerate(fl) if f[3] == "__cxa_throw"), None)
+        first = next((k for k, f in enumerate(fl) if TERMINATE_PATH.search(f[3]) or ABORT_PATH.match(f[3])), 0)
+        shown = fl[first:(idx + 9) if idx is not None else first + 14]
+        origin = None
+        for i, pc, lib, func in shown:
+            lines.append("- `#%d %s  [%s]`" % (i, func, lib))
+            if idx is not None and i > fl[idx][0] and origin is None and not RUNTIME_ONLY.search(lib):
+                origin = component_of(lib + " " + func) or "application / unresolved (`%s`)" % lib
+        if idx is None:
+            lines.append("- (no `__cxa_throw` frame: terminate was reached another way, e.g. a "
+                         "`noexcept` frame or an unwinder failure; read the frames above)")
+        else:
+            caller = next((f for f in fl[:idx] if "terminate" in f[3]), None)
+            lines.append("- thrown by: **%s**" % (origin or "unknown"))
+            if origin:
+                owners.append(origin)
+
+    lits = [(int(t), a, _json(x)) for t, a, x in LIT_RE.findall(core_log)]
+    if lits:
+        lines += ["", "### String literals loaded just before `__cxa_throw` (candidates read from the machine code)", ""]
+        for t, addr, text in lits:
+            lines.append("- thread %d `%s` @ %s" % (t, text, addr))
+            for path in libs_containing(text, lib_dir):
+                lines.append("  - also present in `%s`" % path)
+    lines += ["", "### Verdict", ""]
+    if owners:
+        lines.append("- the uncaught exception was thrown from: **%s**" % "; ".join(sorted(set(owners))))
+    else:
+        lines.append("- origin NOT identified from the core; read `core-gdb.log` (insufficient evidence).")
+    return "\n".join(lines) + "\n", True
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--gdb-log", required=True)
+    ap.add_argument("--core-log")
+    ap.add_argument("--core-note", default="")
     ap.add_argument("--plain-log")
     ap.add_argument("--plain-status", default="?")
     ap.add_argument("--lib-dir", default="/usr/lib/focus/lib")
     a = ap.parse_args(argv)
-    text, _ = analyse(read(a.gdb_log), read(a.plain_log), a.plain_status, a.lib_dir)
-    sys.stdout.write(text)
+    plain = read(a.plain_log)
+    head = ["## Arch smoke test: result", "",
+            "- original (un-debugged) run: exit status **%s**" % a.plain_status]
+    m = re.search(r"terminate called after throwing an instance of '([^']*)'", plain)
+    if m:
+        head.append("- process message: `terminate called after throwing an instance of '%s'`" % m.group(1))
+    if "terminate called recursively" in plain:
+        head.append("- process message: `terminate called recursively`")
+    sys.stdout.write("\n".join(head) + "\n\n")
+    if a.core_log is not None:
+        sys.stdout.write(analyse_core(read(a.core_log), a.core_note, a.lib_dir)[0] + "\n")
+    sys.stdout.write(analyse(read(a.gdb_log), plain, a.plain_status, a.lib_dir)[0])
     return 0
 
 

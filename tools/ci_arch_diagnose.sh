@@ -64,10 +64,11 @@ _diag_gdb() {
   timeout -s KILL 600 xvfb-run -a gdb -q -batch \
     -iex 'set debuginfod enabled on' \
     -x "$_DIAG_TOOLS/arch_gdb_hooks.py" -x "$_DIAG_TOOLS/arch_gdb_run.gdb" \
-    -ex run -ex 'python focus_dump()' -ex kill \
+    -ex run -ex 'python focus_dump()' -ex "python focus_save_core('$diag/gdb-rerun-core')" -ex kill \
     --args "$_APP" >"$diag/gdb.log" 2>&1
   echo "gdb exit status: $?" >>"$diag/gdb.log"
   kill "$watchdog" 2>/dev/null; wait "$watchdog" 2>/dev/null
+  _diag_compress "$diag/gdb-rerun-core" "$diag"
   grep -E '^FOCUS_GDB_RESULT|^FOCUS_THROW_BEGIN' "$diag/gdb.log" | sed 's/^/gdb: /' || true
 }
 
@@ -113,6 +114,97 @@ _diag_publish() {
   return 0
 }
 
+# Called BEFORE the normal run. "(core dumped)" only means the kernel tried: whether a
+# FILE exists depends on `ulimit -c` and on /proc/sys/kernel/core_pattern, which is a
+# host-kernel setting a container cannot change. The workflow sets it to
+# /diag/core.%e.%p.%t (an absolute path is opened inside the crashing process's own
+# filesystem, i.e. in this container's bind-mounted /diag). We only verify and record.
+arch_core_prepare() {
+  local d pattern
+  d="$(arch_diag_dir)"
+  trap "_diag_publish '$d'" EXIT
+  ulimit -c unlimited 2>/dev/null
+  pattern="$(cat /proc/sys/kernel/core_pattern 2>&1)"
+  {
+    echo "ulimit -c (soft/hard): $(ulimit -Sc) / $(ulimit -Hc)"
+    echo "core_pattern: $pattern"
+    echo "core_uses_pid: $(cat /proc/sys/kernel/core_uses_pid 2>&1)"
+    echo "cwd: $PWD"
+    if [[ "$pattern" == \|* ]]; then
+      echo "PROBLEM: core_pattern pipes cores to a program on the HOST ('${pattern%% *}'); no file will appear in this container."
+    elif [[ "$pattern" != /* ]]; then
+      echo "NOTE: relative core_pattern: the core is written to the crashing process's cwd."
+    elif [[ "$pattern" != /diag/* ]]; then
+      echo "NOTE: core_pattern is outside /diag: the core will not be in the uploaded directory."
+    else
+      echo "OK: core files go to $(dirname "$pattern") (uploaded)."
+    fi
+    [[ "$(ulimit -Sc)" == unlimited ]] || echo "PROBLEM: core size limit is $(ulimit -Sc); a core would be truncated or not written."
+  } | tee "$d/core-setup.txt"
+}
+
+# Newest core written by the app; every candidate location is listed in core-search.txt.
+_diag_find_cores() {
+  local d="$1"
+  {
+    echo "## candidate core files (>100 KB), searched in: $d /tmp /var/tmp $PWD / /var/lib/systemd/coredump"
+    find "$d" /tmp /var/tmp "$PWD" /var/lib/systemd/coredump -xdev -maxdepth 2 -type f \
+      \( -name 'core' -o -name 'core.*' -o -name '*.core' -o -name 'core-*' \) -size +100k -printf '%s bytes  %p\n' 2>/dev/null | sort -u
+    find / -xdev -maxdepth 1 -type f \( -name 'core' -o -name 'core.*' \) -size +100k -printf '%s bytes  %p\n' 2>/dev/null
+    echo "## coredumpctl"
+    if command -v coredumpctl >/dev/null; then coredumpctl list --no-pager 2>&1 | tail -5; else echo "(not installed in this container)"; fi
+    echo "## ulimit / pattern after the crash"
+    echo "ulimit -c: $(ulimit -c)   core_pattern: $(cat /proc/sys/kernel/core_pattern 2>&1)"
+  } >"$d/core-search.txt" 2>&1
+  { find "$d" /tmp /var/tmp "$PWD" -xdev -maxdepth 2 -type f \( -name 'core.focus.*' -o -name 'core' -o -name 'core.*' \) \
+      -size +100k -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-; } | grep -v '\.zst$' | awk '!seen[$0]++' | head -5
+}
+
+# gdb on the core, here, with the very libraries that were mapped when it crashed.
+_diag_core() {
+  local d="$1" core size note=""
+  local found; found="$(_diag_find_cores "$d")"
+  core="$(grep -F 'focus' <<<"$found" | head -1)"
+  [[ -n "$core" ]] || core="$(head -1 <<<"$found")"
+  if [[ -z "$core" ]]; then
+    note="- **no core file was written.** See \`core-setup.txt\` (ulimit, core_pattern) and \`core-search.txt\` (every location searched) for the reason."
+    echo "$note" >"$d/core-note.md"; : >"$d/core-gdb.log"
+    echo "--- no core file found (see core-setup.txt / core-search.txt)"
+    return 0
+  fi
+  size="$(stat -c %s "$core")"
+  note="- core file: \`$core\` ($size bytes, $(du -h "$core" | cut -f1)); uploaded compressed (\`.zst\`, or \`.gz\` if zstd is missing) in artifact \`arch-smoke-core\`"
+  echo "--- analysing core $core ($size bytes)"
+  export DEBUGINFOD_URLS="${DEBUGINFOD_URLS:-https://debuginfod.archlinux.org}"
+  timeout -s KILL 900 gdb -q -batch -iex 'set debuginfod enabled on' -ex 'set pagination off' \
+    -x "$_DIAG_TOOLS/arch_gdb_hooks.py" -ex 'python focus_core_analysis()' \
+    "$_APP" "$core" >"$d/core-gdb.log" 2>&1
+  echo "gdb exit status: $?" >>"$d/core-gdb.log"
+  echo "$note" >"$d/core-note.md"
+  # Keep the evidence, but not 1+ GB of raw core in the workspace.
+  _diag_compress "$core" "$d"
+}
+
+# Compress a core into $2 (zstd, else gzip); the raw copy is removed only if it was in $2.
+_diag_compress() {
+  local f="$1" d="$2" out
+  [[ -f "$f" ]] || return 0
+  if command -v zstd >/dev/null; then out="$d/$(basename "$f").zst"; zstd -q -T0 -3 -f "$f" -o "$out"
+  else out="$d/$(basename "$f").gz"; gzip -3 -c "$f" >"$out"; fi
+  if [[ -s "$out" ]]; then
+    [[ "$f" == "$d"/* ]] && rm -f "$f"
+  else
+    echo "WARNING: could not compress $f; it stays uncompressed in $d"; rm -f "$out"
+  fi
+}
+
+# What the first (crashing) run left behind: later runs in the same container start from it.
+_diag_state() {
+  { echo "## files created under \$HOME ($HOME) since the container started"
+    find "$HOME" -xdev -type f -newer /proc/1 2>/dev/null | head -50
+    echo "## sizes"; du -sh "$HOME"/.local/share "$HOME"/.config "$HOME"/.cache 2>/dev/null; } >"$1" 2>&1
+}
+
 # arch_diagnose <status of the original run> <log of the original run>
 arch_diagnose() {
   local status="$1" plain="$2" diag
@@ -125,30 +217,27 @@ arch_diagnose() {
   echo "=== Arch smoke test failed with status $status; collecting evidence in $diag"
 
   _diag_environment "$diag/environment.txt"
+  _diag_state "$diag/state-after-first-run.txt"
   # Installed only now, so the authoritative run above saw the unchanged image.
-  if ! "${PM[@]}" -S gdb dbus gnome-keyring at-spi2-core openbox procps-ng \
+  if ! "${PM[@]}" -S gdb zstd dbus gnome-keyring at-spi2-core openbox procps-ng \
         >"$diag/pacman-diag.log" 2>&1; then
     echo "WARNING: could not install the diagnostic tools (see $diag/pacman-diag.log)"
   fi
 
+  # Primary evidence: the core of the NORMAL crashing run (not a re-run).
+  if command -v gdb >/dev/null; then _diag_core "$diag"
+  else echo "- gdb unavailable: cannot analyse the core" >"$diag/core-note.md"; : >"$diag/core-gdb.log"; fi
+
   if command -v gdb >/dev/null; then _diag_gdb "$diag"
   else echo "WARNING: gdb is not available; no backtrace" | tee "$diag/gdb.log"; fi
 
-  # The DBus/keyring/AT-SPI experiments were already run and are not repeated;
-  # set FOCUS_DIAG_VARIANTS=1 to run them again.
-  : >"$diag/variants.md"
-  if [[ "${FOCUS_DIAG_VARIANTS:-0}" == 1 ]]; then
-    echo "--- desktop-service variants (experiments, 20 s each)"
-    _diag_variants "$diag"
-  else
-    echo "| (not run: already tested, see FOCUS_DIAG_VARIANTS) | - |" >"$diag/variants.md"
-  fi
+  echo "--- desktop-service variants (experiments, 20 s each)"
+  _diag_variants "$diag"
 
   {
-    # The core dump analysis of the plain run comes first: it is the authoritative evidence.
-    [[ -f "$diag/core-summary.md" ]] && { cat "$diag/core-summary.md"; echo; }
     if command -v python3 >/dev/null; then
       python3 "$_DIAG_TOOLS/arch_crash_report.py" --gdb-log "$diag/gdb.log" \
+        --core-log "$diag/core-gdb.log" --core-note "$(cat "$diag/core-note.md" 2>/dev/null)" \
         --plain-log "$diag/plain.log" --plain-status "$status" --lib-dir /usr/lib/focus/lib
     else
       echo "## Arch smoke test: crash analysis"

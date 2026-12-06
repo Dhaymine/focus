@@ -96,8 +96,11 @@ evidence into the `arch-smoke-diagnostics` artifact (and the job summary):
 
 | File | Content |
 |---|---|
+| `core-setup.txt`, `core-search.txt` | `ulimit -c`, `core_pattern`, every place searched for a core, and why none was found if so |
+| `core-gdb.log` | **primary evidence**: gdb on the core of the normal crashing run (`thread apply all bt full`, all threads, shared libraries) |
+| artifact `arch-smoke-core` | the compressed core itself (`.zst`; `zstd -d`), kept 7 days |
 | `plain.log` | output of the original, un-debugged run |
-| `gdb.log` | the app under GDB: every C++ throw (`catch throw`: type, value, backtrace), then `bt full` and `thread apply all bt full` at the abort |
+| `gdb.log` | a second, GDB-supervised execution (it may not crash even when the normal run does): every C++ throw (`catch throw`: type, value, backtrace), then `bt full` and `thread apply all bt full` at the abort |
 | `report.md` | exact exception, the library/plugin that threw it, whether ATK is on the crash path |
 | `variant-*.log` | the same app with a session bus, a keyring, an AT-SPI bus, a window manager (experiments to tell causes apart; `experiment-NO_AT_BRIDGE` is a test, never a product setting) |
 | `environment.txt` | package versions, D-Bus / display state |
@@ -105,3 +108,7 @@ evidence into the `arch-smoke-diagnostics` artifact (and the job summary):
 Runners have no GPU, login session or compositor, so all of this is headless. To test a real
 desktop, open a terminal inside your Arch session and run `bash tools/arch_desktop_diagnose.sh`
 (needs `gdb`); it produces the same `report.md` for your real X11/Wayland session.
+
+"(core dumped)" only means the kernel tried. The workflow therefore sets the host's
+`kernel.core_pattern` to `/diag/core.%e.%p.%t` for the smoke step (the default pipes cores to the host's
+apport, so no file ever reaches the container) and restores it afterwards.

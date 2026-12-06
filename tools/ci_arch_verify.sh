@@ -13,8 +13,6 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_common.sh"
 # shellcheck source=tools/ci_arch_diagnose.sh
 source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_diagnose.sh"
-# shellcheck source=tools/ci_arch_core.sh
-source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_core.sh"
 arch_prepare_pacman
 
 shopt -s nullglob
@@ -90,21 +88,15 @@ smoke)
   "${PM[@]}" -S xorg-server-xvfb xorg-xauth mesa ttf-dejavu dbus >/dev/null
   export LIBGL_ALWAYS_SOFTWARE=1
   plain_log="$(mktemp)"
-  # Keep a core dump of THIS (plain, non-GDB) run. Runs before the app starts, so
-  # the core limit is inherited by xvfb-run and focus. Also publishes /diag on exit.
-  diag_dir="$(arch_diag_dir)"
-  trap "_diag_publish '$diag_dir'" EXIT
-  umask 022
-  arch_core_preflight "$diag_dir"
+  # Make the normal run leave a core file if it aborts (does not change how it runs).
+  arch_core_prepare
   set +e
   timeout 20 xvfb-run -a focus 2>&1 | tee "$plain_log"
   code=${PIPESTATUS[0]}
   # 124 = still running when the timeout stopped it = it started fine.
   [[ $code -eq 124 ]] && { echo "OK: focus started and kept running"; exit 0; }
   echo "focus exited with status $code" >&2
-  # 1) The core dump of the plain run is the primary evidence.
-  arch_core_analyze "$diag_dir" "$code"
-  # 2) Then the older GDB run (does not reproduce the crash; kept as secondary).
+  # Find out WHY (GDB backtrace, exact exception, desktop-service variants).
   # This only adds evidence; the result is still the original failure, with
   # the original exit status (134 = SIGABRT), never 0 and never a generic 1.
   arch_diagnose "$code" "$plain_log"

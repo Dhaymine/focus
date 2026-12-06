@@ -120,5 +120,62 @@ class ReportTests(unittest.TestCase):
         self.assertIn("unresolved", text.split("### Origin")[1])
 
 
+def core_log(extra=""):
+    def stack(t, thrower_lib, thrower_func, crashing):
+        rows = [("abort", "/usr/lib/libc.so.6"), ("__verbose_terminate_handler", "/usr/lib/libstdc++.so.6"),
+                ("std::terminate()", "/usr/lib/libstdc++.so.6"), ("__cxa_throw", "/usr/lib/libstdc++.so.6"),
+                (thrower_func, thrower_lib), ("g_main_context_dispatch", "/usr/lib/libglib-2.0.so.0")]
+        return "".join("FOCUS_FRAME t=%d i=%d pc=0x%x lib=%s func=%s\n" % (t, i, 0x7000 + i, lib, fn)
+                       for i, (fn, lib) in enumerate(rows))
+    return ("FOCUS_CORE_BEGIN\nFOCUS_CORE_SIGNAL signo=6 code=-6\n"
+            'FOCUS_THREAD n=1 lwp=100 name="focus" current=0\n' + stack(1, "/usr/lib/focus/lib/libaudioplayers_linux_plugin.so", "AudioPlayer::OnBus", False) +
+            'FOCUS_THREAD n=2 lwp=101 name="gdbus" current=1\n' + stack(2, "/usr/lib/focus/lib/libflutter_secure_storage_linux_plugin.so", "SecretStorage::read", True) +
+            'FOCUS_THREAD n=3 lwp=102 name="dart:io" current=0\nFOCUS_FRAME t=3 i=0 pc=0x1 lib=/usr/lib/libc.so.6 func=epoll_wait\n'
+            + extra + "FOCUS_CORE_END\n")
+
+
+class CoreTests(unittest.TestCase):
+    def test_every_thread_in_terminate_is_reported(self):
+        text, ok = R.analyse_core(core_log(), "- core: /diag/core.focus.1.2 (123 bytes)", "/nonexistent")
+        self.assertTrue(ok)
+        self.assertIn("crashing thread: 2 (gdbus)", text)
+        self.assertIn("more than one thread is inside terminate", text)
+        self.assertIn("Thread 1", text)
+        self.assertIn("Thread 2", text)
+        self.assertNotIn("Thread 3", text)           # epoll_wait thread is not on the terminate path
+        self.assertIn("audioplayers_linux plugin", text)
+        self.assertIn("flutter_secure_storage_linux plugin", text)
+        self.assertIn("/diag/core.focus.1.2 (123 bytes)", text)
+
+    def test_literal_candidates_are_matched_to_a_library(self):
+        import json
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "libx_plugin.so"), "wb") as fh:
+                fh.write(b"..Could not create element..")
+            extra = "FOCUS_LITERAL t=2 addr=0x1 text=%s\n" % json.dumps("Could not create element")
+            text, _ = R.analyse_core(core_log(extra), "", d)
+            self.assertIn("Could not create element", text)
+            self.assertIn("also present in", text)
+
+    def test_missing_core_is_not_a_clean_result(self):
+        text, ok = R.analyse_core("", "- no core file was written", "/x")
+        self.assertFalse(ok)
+        self.assertIn("missing evidence, not a clean result", text)
+
+    def test_terminate_without_throw_is_explained(self):
+        log = ("FOCUS_CORE_BEGIN\n" 'FOCUS_THREAD n=1 lwp=1 name="x" current=1\n'
+               "FOCUS_FRAME t=1 i=0 pc=0x1 lib=/usr/lib/libc.so.6 func=abort\n"
+               "FOCUS_FRAME t=1 i=1 pc=0x2 lib=/usr/lib/libstdc++.so.6 func=std::terminate()\n"
+               "FOCUS_FRAME t=1 i=2 pc=0x3 lib=/usr/lib/focus/lib/libfoo.so func=noexcept_fn\nFOCUS_CORE_END\n")
+        text, _ = R.analyse_core(log, "", "/x")
+        self.assertIn("no `__cxa_throw` frame", text)
+        self.assertIn("origin NOT identified", text)
+
+    def test_regression_zero_counter_is_labelled_as_the_rerun(self):
+        text, _ = R.analyse("\nFOCUS_GDB_RESULT alive signal=SIGINT (still running at the timeout)\n", PLAIN, 134, "/x")
+        self.assertIn("did not crash", text)
+        self.assertIn("NOTHING about the original crash", text)
+
+
 if __name__ == "__main__":
     unittest.main()
