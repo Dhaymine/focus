@@ -121,3 +121,121 @@ jobs:
         with:
           name: focus-windows
           path: build/windows/x64/runner/Release/
+
+  linux:
+    # Built on 22.04 on purpose: the app then runs on every distribution whose
+    # glibc is 2.35 or newer (Ubuntu 22.04+, Linux Mint 21+, Debian 12+,
+    # Fedora 36+).
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev libsecret-1-dev \
+            libjsoncpp-dev libsqlite3-dev libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev zsync xvfb libgl1-mesa-dri
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Apply branding (icons)
+        run: python3 tools/apply_branding.py
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code (Drift)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test
+
+      - name: Build Linux release
+        run: flutter build linux --release
+
+      - name: Smoke test (starts under a virtual display)
+        continue-on-error: true
+        run: |
+          export LIBGL_ALWAYS_SOFTWARE=1
+          set +e
+          timeout 20 xvfb-run -a build/linux/x64/release/bundle/focus
+          code=$?
+          # 124 = still running when the timeout stopped it = it started fine.
+          [ "$code" -eq 124 ]
+
+      - name: Package DEB
+        run: tools/package_linux_deb.sh
+
+      - name: Package AppImage
+        env:
+          UPDATE_INFO: gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|FOCUS-*-x86_64.AppImage.zsync
+        run: tools/package_linux_appimage.sh
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-linux
+          path: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.zsync
+
+  linux-compat:
+    # Installs/unpacks the packages on clean distribution images and checks
+    # that every shared library the app needs can be resolved there.
+    needs: linux
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "debian:12", "debian:13"]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: focus-linux
+          path: dist
+
+      - name: Install the DEB on ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" "${{ matrix.image }}" bash -ec '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends /dist/*.deb
+            test -x /usr/bin/focus
+            test -f /usr/share/applications/com.focus.app.focus.desktop
+            missing=$(LD_LIBRARY_PATH=/opt/focus/lib ldd /opt/focus/focus /opt/focus/lib/*.so | grep "not found" || true)
+            if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
+            echo "OK: all libraries resolved"
+          '
+
+  linux-compat-fedora:
+    needs: linux
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: focus-linux
+          path: dist
+
+      - name: Unpack the AppImage on Fedora
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest bash -ec '
+            dnf install -y -q gtk3 libsecret sqlite-libs gstreamer1 gstreamer1-plugins-base
+            mkdir /work && cd /work
+            cp /dist/*.AppImage app.AppImage && chmod +x app.AppImage
+            ./app.AppImage --appimage-extract >/dev/null
+            L=squashfs-root/usr/lib
+            missing=$(LD_LIBRARY_PATH=$PWD/$L/focus/lib:$PWD/$L/focus-extra ldd $L/focus/focus $L/focus/lib/*.so | grep "not found" || true)
+            if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
+            echo "OK: all libraries resolved"
+          '
