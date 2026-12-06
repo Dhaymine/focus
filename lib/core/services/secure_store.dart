@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dbus/dbus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -15,12 +16,37 @@ import 'package:path_provider/path_provider.dart';
 class SecureStore {
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
-  Future<String?> read(String key) async {
+  /// Linux only: answers "is there a keyring the plugin can use?". Replaceable
+  /// so the decision can be tested without a desktop session.
+  final Future<bool> Function() _keyringUsable;
+
+  SecureStore({Future<bool> Function()? keyringUsable})
+      : _keyringUsable = keyringUsable ?? _secretServiceHasDefaultKeyring;
+
+  /// Whether the native plugin may be called at all.
+  ///
+  /// The Linux plugin does not report a missing or unusable keyring as an
+  /// error: it throws a raw C++ `const char*` ("Failed to unlock the keyring")
+  /// inside the method-channel callback. Nothing catches it, so the process
+  /// aborts (SIGABRT, exit 134) before any Dart `catch` can run. The only
+  /// defence is not to call the plugin unless the Secret Service can serve it.
+  Future<bool> _pluginUsable() async {
+    if (!Platform.isLinux) return true;
     try {
-      final v = await _storage.read(key: key);
-      if (v != null) return v;
+      return await _keyringUsable();
     } catch (_) {
-      // Fall through to the Linux file fallback below, or report null.
+      return false;
+    }
+  }
+
+  Future<String?> read(String key) async {
+    if (await _pluginUsable()) {
+      try {
+        final v = await _storage.read(key: key);
+        if (v != null) return v;
+      } catch (_) {
+        // Fall through to the Linux file fallback below, or report null.
+      }
     }
     if (Platform.isLinux) return _fileRead(key);
     return null;
@@ -29,15 +55,17 @@ class SecureStore {
   /// Passing null deletes the key. Returns false when the write failed.
   Future<bool> write(String key, String? value) async {
     var ok = false;
-    try {
-      if (value == null) {
-        await _storage.delete(key: key);
-      } else {
-        await _storage.write(key: key, value: value);
+    if (await _pluginUsable()) {
+      try {
+        if (value == null) {
+          await _storage.delete(key: key);
+        } else {
+          await _storage.write(key: key, value: value);
+        }
+        ok = true;
+      } catch (_) {
+        ok = false;
       }
-      ok = true;
-    } catch (_) {
-      ok = false;
     }
     if (Platform.isLinux) {
       // Keyring worked: drop any older fallback copy. Otherwise keep it here.
@@ -48,6 +76,36 @@ class SecureStore {
       }
     }
     return ok;
+  }
+
+  // ------------------------------------------------- Linux keyring probe
+
+  /// True when a Secret Service answers on the session bus AND has a default
+  /// keyring, which is what libsecret needs to store anything. Asking an
+  /// activatable service starts it, exactly as libsecret would. No session
+  /// bus, no service, or no default collection ("/") all mean: do not call
+  /// the native plugin.
+  static Future<bool> _secretServiceHasDefaultKeyring() async {
+    final client = DBusClient.session();
+    try {
+      final reply = await client
+          .callMethod(
+            destination: 'org.freedesktop.secrets',
+            path: DBusObjectPath('/org/freedesktop/secrets'),
+            interface: 'org.freedesktop.Secret.Service',
+            name: 'ReadAlias',
+            values: [DBusString('default')],
+          )
+          .timeout(const Duration(seconds: 5));
+      final collection = reply.returnValues.first as DBusObjectPath;
+      return collection.value != '/';
+    } catch (_) {
+      return false;
+    } finally {
+      try {
+        await client.close();
+      } catch (_) {}
+    }
   }
 
   // ------------------------------------------------- Linux file fallback
