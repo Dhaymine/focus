@@ -28,3 +28,49 @@ require_bundle() {
 
 # Icons come from tools/apply_branding.py.
 icon_path() { echo "$ROOT/linux/packaging/icons/${1}x${1}/focus.png"; }
+
+# libdartjni.so is the native half of package:jni. It reaches the app only
+# through Android-only plugins (path_provider_android,
+# shared_preferences_android); nothing in lib/ imports package:jni and the Linux
+# plugin registrant does not register it, so it is never loaded on Linux. It
+# links against libjvm.so, which a desktop system does not have, so shipping it
+# only produces an unresolvable dependency. Remove it from a staged bundle, but
+# only after proving that no other binary in the bundle needs it.
+prune_unused_jni_bridge() {
+  local dir="$1" f
+  command -v readelf >/dev/null || { echo "readelf (binutils) is required" >&2; return 1; }
+  while IFS= read -r -d '' f; do
+    if readelf -d "$f" 2>/dev/null | grep -q 'NEEDED.*\[libdartjni\.so\]'; then
+      echo "error: $f links against libdartjni.so; refusing to remove it." >&2
+      echo "       Focus would then need a JRE (libjvm.so) on Linux." >&2
+      return 1
+    fi
+  done < <(find "$dir" -type f \( -name focus -o -name '*.so' -o -name '*.so.*' \) ! -name libdartjni.so -print0)
+  find "$dir" -type f -name libdartjni.so -print -delete | sed 's/^/removed unused JNI bridge: /'
+}
+
+# Directories 755; the launcher and every shared library 755 (Flutter's install
+# step leaves some libraries without the execute bit, which makes ldd warn).
+normalise_bundle_permissions() {
+  local dir="$1"
+  find "$dir" -type d -exec chmod 0755 {} +
+  find "$dir" -type f \( -name '*.so' -o -name '*.so.*' -o -name focus \) -exec chmod 0755 {} +
+}
+
+# Fails (exit status 1, naming the offending ELF) when any binary in the bundle
+# has an unresolved shared library. Strict: nothing is excluded.
+#   check_bundle_libs <bundle-dir> <extra LD_LIBRARY_PATH entries...>
+check_bundle_libs() {
+  local dir="$1" f out bad=0 lp
+  shift
+  lp="$dir/lib"; for f in "$@"; do lp="$lp:$f"; done
+  while IFS= read -r -d '' f; do
+    out="$(LD_LIBRARY_PATH="$lp${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$f" 2>&1 | grep 'not found' || true)"
+    if [[ -n "$out" ]]; then
+      echo "Unresolved in ${f#"$dir"/}:" >&2
+      echo "$out" | sort -u >&2
+      bad=1
+    fi
+  done < <(find "$dir" -type f \( -name focus -o -name '*.so' -o -name '*.so.*' \) -print0)
+  return $bad
+}

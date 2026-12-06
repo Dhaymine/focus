@@ -17,6 +17,7 @@ install -d "$ROOTFS/DEBIAN" "$ROOTFS/opt/focus" "$ROOTFS/usr/bin" \
   "$ROOTFS/usr/share/doc/focus"
 
 cp -a "$BUNDLE/." "$ROOTFS/opt/focus/"
+prune_unused_jni_bridge "$ROOTFS/opt/focus"
 ln -s /opt/focus/focus "$ROOTFS/usr/bin/focus"
 
 install -m 0644 "$ROOT/linux/packaging/$APP_ID.desktop" "$ROOTFS/usr/share/applications/$APP_ID.desktop"
@@ -33,7 +34,10 @@ COPY
 
 # Normalise permissions: directories 755, files 644, executables stay 755.
 find "$ROOTFS" -type d -exec chmod 0755 {} +
-find "$ROOTFS/opt/focus" -type f \( -name '*.so' -o -name focus \) -exec chmod 0755 {} +
+normalise_bundle_permissions "$ROOTFS/opt/focus"
+
+# Every library the package ships must resolve on the build machine.
+check_bundle_libs "$ROOTFS/opt/focus"
 
 INSTALLED_KB="$(du -sk "$ROOTFS" | cut -f1)"
 
