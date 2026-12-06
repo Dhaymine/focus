@@ -24,6 +24,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isWindows) {
     await windowManager.ensureInitialized();
+  } else if (Platform.isLinux) {
+    await _initLinuxWindow();
   }
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase.open();
@@ -41,6 +43,18 @@ Future<void> main() async {
       child: const FocusApp(),
     ),
   );
+}
+
+/// Linux: same window manager as Windows, plus a window title and a minimum
+/// size (the Windows runner sets those natively). Never blocks startup.
+Future<void> _initLinuxWindow() async {
+  try {
+    await windowManager.ensureInitialized();
+    await windowManager.setTitle('FOCUS');
+    await windowManager.setMinimumSize(const Size(400, 400));
+  } catch (_) {
+    // The window keeps the size and title set by the native runner.
+  }
 }
 
 class FocusApp extends ConsumerWidget {

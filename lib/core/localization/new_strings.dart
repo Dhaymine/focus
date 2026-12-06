@@ -56,6 +56,14 @@ class NewStrings {
       'lockToast': 'This app is locked by FOCUS',
       'winLockNote':
           'On Windows the selected programs are closed automatically every 2 seconds while blocking. FOCUS must stay running, and programs running as administrator cannot be closed.',
+      'linuxNote':
+          'On Linux, blocked programs are closed automatically every 2 seconds while blocking, and FOCUS must stay running. Closing is the only app blocking on Linux: programs are not cut from the internet. A system password prompt (polkit) appears when website blocking starts or stops.',
+      'linuxLockNote':
+          'Programs are matched by process name, so Flatpak and Snap apps may not be stopped. Browsers that use Secure DNS (DNS over HTTPS) can bypass website blocking: turn it off in the browser.',
+      'linuxAppsHint':
+          'Choose the programs to close while blocking. They come from your installed desktop entries.',
+      'linuxSitesNote':
+          'On Linux the sites are added to /etc/hosts (a system password prompt is shown). The domain and its www version are blocked. A browser using Secure DNS (DNS over HTTPS) can bypass this, so turn that off.',
       'tabApps': 'Apps',
       'tabSites': 'Websites',
       'sitesHint':
@@ -144,6 +152,14 @@ class NewStrings {
       'lockToast': 'Cette application est verrouillée par FOCUS',
       'winLockNote':
           "Sous Windows, les programmes choisis sont fermés automatiquement toutes les 2 secondes pendant le blocage. FOCUS doit rester ouvert, et les programmes lancés en administrateur ne peuvent pas être fermés.",
+      'linuxNote':
+          'Sous Linux, les programmes bloqués sont fermés automatiquement toutes les 2 secondes pendant le blocage, et FOCUS doit rester ouvert. La fermeture est le seul blocage d\'applications sous Linux : les programmes ne sont pas coupés d\'Internet. Une demande de mot de passe système (polkit) apparaît au début et à la fin du blocage des sites.',
+      'linuxLockNote':
+          'Les programmes sont reconnus par leur nom de processus : les applications Flatpak et Snap peuvent ne pas être arrêtées. Les navigateurs qui utilisent le DNS sécurisé (DNS over HTTPS) peuvent contourner le blocage des sites : désactivez-le dans le navigateur.',
+      'linuxAppsHint':
+          'Choisissez les programmes à fermer pendant le blocage. Ils viennent de vos entrées de bureau installées.',
+      'linuxSitesNote':
+          'Sous Linux, les sites sont ajoutés à /etc/hosts (une demande de mot de passe système s\'affiche). Le domaine et sa version www sont bloqués. Un navigateur avec DNS sécurisé (DNS over HTTPS) peut contourner ce blocage : désactivez-le.',
       'tabApps': 'Applications',
       'tabSites': 'Sites web',
       'sitesHint':
@@ -233,6 +249,14 @@ class NewStrings {
       'lockToast': 'هذا التطبيق مقفل بواسطة FOCUS',
       'winLockNote':
           'على Windows تُغلق البرامج المختارة تلقائياً كل ثانيتين أثناء الحظر. يجب أن يبقى FOCUS مفتوحاً، ولا يمكن إغلاق البرامج التي تعمل كمسؤول.',
+      'linuxNote':
+          'على Linux تُغلق البرامج المحظورة تلقائيًا كل ثانيتين أثناء الحظر، ويجب أن يبقى FOCUS قيد التشغيل. الإغلاق هو الحظر الوحيد للتطبيقات على Linux: لا يُقطع البرنامج عن الإنترنت. تظهر نافذة كلمة مرور النظام (polkit) عند بدء حظر المواقع أو إيقافه.',
+      'linuxLockNote':
+          'تُعرَّف البرامج باسم العملية، لذا قد لا تُوقَف تطبيقات Flatpak وSnap. المتصفحات التي تستخدم Secure DNS (DNS over HTTPS) قد تتجاوز حظر المواقع: عطّله في المتصفح.',
+      'linuxAppsHint':
+          'اختر البرامج التي تُغلق أثناء الحظر. تأتي من مدخلات سطح المكتب المثبّتة لديك.',
+      'linuxSitesNote':
+          'على Linux تُضاف المواقع إلى /etc/hosts (تظهر نافذة كلمة مرور النظام). يُحظر النطاق ونسخة www منه. المتصفح الذي يستخدم Secure DNS (DNS over HTTPS) قد يتجاوز ذلك، فعطّله.',
       'tabApps': 'التطبيقات',
       'tabSites': 'المواقع',
       'sitesHint':
@@ -319,6 +343,14 @@ class NewStrings {
       'lockToast': 'Esta app está bloqueada por FOCUS',
       'winLockNote':
           'En Windows, los programas elegidos se cierran automáticamente cada 2 segundos durante el bloqueo. FOCUS debe seguir abierto y los programas ejecutados como administrador no se pueden cerrar.',
+      'linuxNote':
+          'En Linux, los programas bloqueados se cierran automáticamente cada 2 segundos mientras dura el bloqueo, y FOCUS debe seguir abierto. Cerrar es el único bloqueo de aplicaciones en Linux: los programas no se cortan de Internet. Aparece una solicitud de contraseña del sistema (polkit) cuando empieza o termina el bloqueo de sitios web.',
+      'linuxLockNote':
+          'Los programas se reconocen por el nombre del proceso, así que las aplicaciones Flatpak y Snap pueden no detenerse. Los navegadores con DNS seguro (DNS over HTTPS) pueden eludir el bloqueo de sitios: desactívalo en el navegador.',
+      'linuxAppsHint':
+          'Elige los programas que se cerrarán durante el bloqueo. Vienen de tus entradas de escritorio instaladas.',
+      'linuxSitesNote':
+          'En Linux los sitios se añaden a /etc/hosts (se muestra una solicitud de contraseña del sistema). Se bloquea el dominio y su versión www. Un navegador con DNS seguro (DNS over HTTPS) puede eludirlo, así que desactívalo.',
       'tabApps': 'Apps',
       'tabSites': 'Sitios web',
       'sitesHint':

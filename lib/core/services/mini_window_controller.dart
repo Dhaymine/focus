@@ -1,10 +1,11 @@
-import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
-/// Windows only: shrinks the window into a small always-on-top timer.
+import '../utils/platform_info.dart';
+
+/// Windows and Linux: shrinks the window into a small always-on-top timer.
 class MiniWindowController extends Notifier<bool> {
   Size? _previous;
 
@@ -12,7 +13,7 @@ class MiniWindowController extends Notifier<bool> {
   bool build() => false;
 
   Future<void> setMini(bool value) async {
-    if (!Platform.isWindows || value == state) return;
+    if (!PlatformInfo.isDesktop || value == state) return;
     try {
       if (value) {
         _previous = await windowManager.getSize();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -20,8 +21,10 @@ final notificationServiceProvider =
     Provider<NotificationService>((ref) => NotificationService());
 
 /// Schedules system notifications for timer boundaries and task reminders.
-/// Supported on Android and iOS. On Windows it is a no-op (the plugin does
-/// not support scheduled notifications there).
+/// Supported on Android and iOS. On Linux the plugin cannot schedule, so the
+/// alerts are kept in memory and shown by a 1-second check while FOCUS runs
+/// (the window may be closed to the background, not quit). On Windows it is a
+/// no-op (the plugin does not support scheduled notifications there).
 class NotificationService {
   late final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -32,7 +35,12 @@ class NotificationService {
   static const int _taskBaseId = 100000;
   static const int _taskIdRange = 900000;
 
-  bool get supported => Platform.isAndroid || Platform.isIOS;
+  bool get supported =>
+      Platform.isAndroid || Platform.isIOS || Platform.isLinux;
+
+  // Linux only: alerts waiting for their time, by notification id.
+  final Map<int, _PendingLinux> _linuxPending = {};
+  Timer? _linuxTicker;
 
   Future<void> _init() async {
     if (_initialized) return;
@@ -43,6 +51,7 @@ class NotificationService {
         requestBadgePermission: false,
         requestSoundPermission: false,
       ),
+      linux: LinuxInitializationSettings(defaultActionName: 'Open FOCUS'),
     );
     await _plugin.initialize(settings);
     _initialized = true;
@@ -99,6 +108,10 @@ class NotificationService {
     if (!supported) return;
     try {
       await _init();
+      if (Platform.isLinux) {
+        _linuxSchedule(alerts);
+        return;
+      }
       await _cancelPending();
       if (alerts.isEmpty) return;
 
@@ -140,6 +153,66 @@ class NotificationService {
     }
   }
 
+  // ------------------------------------------------------- Linux scheduler
+
+  /// Replaces the pending timer alerts (ids in the timer range only; task
+  /// reminders are kept).
+  void _linuxSchedule(List<ScheduledAlert> alerts) {
+    _linuxPending
+        .removeWhere((id, _) => id >= _baseId && id < _baseId + _slots);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var i = 0;
+    for (final a in alerts) {
+      if (a.atMs <= now + 500 || i >= _slots) continue;
+      _linuxPending[_baseId + i] =
+          _PendingLinux(a.atMs, a.title, a.body);
+      i++;
+    }
+    _linuxStartTicker();
+  }
+
+  void _linuxStartTicker() {
+    if (_linuxPending.isEmpty) {
+      _linuxTicker?.cancel();
+      _linuxTicker = null;
+      return;
+    }
+    // A wall-clock check (not one long Timer) so alerts are still on time
+    // after the computer was suspended.
+    _linuxTicker ??=
+        Timer.periodic(const Duration(seconds: 1), (_) => _linuxTick());
+  }
+
+  void _linuxTick() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final due = [
+      for (final e in _linuxPending.entries)
+        if (e.value.atMs <= now) e.key,
+    ];
+    for (final id in due) {
+      final a = _linuxPending.remove(id);
+      if (a == null) continue;
+      unawaited(_linuxShow(id, a));
+    }
+    if (_linuxPending.isEmpty) {
+      _linuxTicker?.cancel();
+      _linuxTicker = null;
+    }
+  }
+
+  Future<void> _linuxShow(int id, _PendingLinux a) async {
+    try {
+      await _plugin.show(
+        id,
+        a.title,
+        a.body,
+        const NotificationDetails(linux: LinuxNotificationDetails()),
+      );
+    } catch (_) {
+      // No notification service on this desktop; in-app alerts still work.
+    }
+  }
+
   // --------------------------------------------------------- task reminders
 
   /// Stable notification id derived from the task id (FNV-1a).
@@ -162,6 +235,15 @@ class NotificationService {
     try {
       await _init();
       final id = taskNotificationId(taskId);
+      if (Platform.isLinux) {
+        _linuxPending.remove(id);
+        if (at.isAfter(DateTime.now())) {
+          _linuxPending[id] =
+              _PendingLinux(at.millisecondsSinceEpoch, title, body);
+          _linuxStartTicker();
+        }
+        return;
+      }
       await _plugin.cancel(id);
       if (!at.isAfter(DateTime.now())) return;
 
@@ -198,9 +280,21 @@ class NotificationService {
     if (!supported) return;
     try {
       await _init();
+      if (Platform.isLinux) {
+        _linuxPending.remove(taskNotificationId(taskId));
+        return;
+      }
       await _plugin.cancel(taskNotificationId(taskId));
     } catch (_) {
       // Nothing to cancel.
     }
   }
+}
+
+class _PendingLinux {
+  const _PendingLinux(this.atMs, this.title, this.body);
+
+  final int atMs;
+  final String title;
+  final String body;
 }
