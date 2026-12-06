@@ -199,7 +199,8 @@ THREAD_RE = re.compile(r'^FOCUS_THREAD n=(\d+) lwp=(\S+) name=(".*") current=(\d
 CFRAME_RE = re.compile(r"^FOCUS_FRAME t=(\d+) i=(\d+) pc=(0x[0-9a-f]+) lib=(\S+) func=(.*)$", re.M)
 LIT_RE = re.compile(r"^FOCUS_LITERAL t=(\d+) addr=(0x[0-9a-f]+) text=(.*)$", re.M)
 TERMINATE_PATH = re.compile(r"terminate|__cxa_throw|__cxa_rethrow|__cxa_call_terminate|__gxx_personality|_Unwind_")
-ABORT_PATH = re.compile(r"^(abort|raise|gsignal|pthread_kill|__pthread_kill\w*)$")
+ABORT_PATH = re.compile(r"^(abort|raise|gsignal|pthread_kill|__pthread_kill\w*|__GI_\w+)$")
+NOISE = re.compile(r"__verbose_terminate|__cxa_|__gxx_|_Unwind")
 
 
 def _json(text, default=""):
@@ -250,22 +251,41 @@ def analyse_core(core_log, core_note, lib_dir):
         fl = sorted(frames[n])
         lines += ["", "### Thread %d `%s`%s" % (n, threads[n][1] or "unnamed",
                                               " (crashing thread)" if threads[n][2] else "")]
-        idx = next((k for k, f in enumerate(fl) if f[3] == "__cxa_throw"), None)
-        first = next((k for k, f in enumerate(fl) if TERMINATE_PATH.search(f[3]) or ABORT_PATH.match(f[3])), 0)
-        shown = fl[first:(idx + 9) if idx is not None else first + 14]
+        # The stack may contain SEVERAL terminate sequences (libstdc++'s handler rethrows to
+        # name the exception, which can terminate again). The thrower sits above the OUTERMOST one.
+        noisy = [k for k, f in enumerate(fl) if TERMINATE_PATH.search(f[3]) or ABORT_PATH.match(f[3])
+                 or NOISE.search(f[3])]
+        first = noisy[0] if noisy else 0
+        last = noisy[-1] if noisy else 0
+        shown = fl[first:last + 15]
         origin = None
-        for i, pc, lib, func in shown:
+        for k, (i, pc, lib, func) in enumerate(shown):
             lines.append("- `#%d %s  [%s]`" % (i, func, lib))
-            if idx is not None and i > fl[idx][0] and origin is None and not RUNTIME_ONLY.search(lib):
-                origin = component_of(lib + " " + func) or "application / unresolved (`%s`)" % lib
-        if idx is None:
+        for i, pc, lib, func in fl[last + 1:last + 15]:
+            if RUNTIME_ONLY.search(lib):
+                continue
+            c = component_of(lib + " " + func)
+            if c:
+                origin = c
+                break
+            origin = origin or "application / unresolved (`%s`)" % lib
+        if not any(f[3] == "__cxa_throw" for f in fl):
             lines.append("- (no `__cxa_throw` frame: terminate was reached another way, e.g. a "
                          "`noexcept` frame or an unwinder failure; read the frames above)")
-        else:
-            caller = next((f for f in fl[:idx] if "terminate" in f[3]), None)
-            lines.append("- thrown by: **%s**" % (origin or "unknown"))
-            if origin:
-                owners.append(origin)
+        foreign = sorted({lib for _, _, lib, func in fl
+                          if func.startswith("_Unwind_") and "libgcc_s" not in lib and lib != "-"})
+        if foreign:
+            lines.append("- observation: `_Unwind_*` frames are provided by %s, not by libgcc_s "
+                         "(that library carries its own unwinder; it takes part in the rethrow that "
+                         "libstdc++'s handler does while reporting)" % ", ".join("`%s`" % f for f in foreign))
+        if len(noisy) and sum(1 for k in noisy if "__terminate" in fl[k][3]) > 1:
+            lines.append("- terminate was entered more than once on this stack: this is the "
+                         "`terminate called recursively` in the log")
+        has_throw = any(f[3] == "__cxa_throw" for f in fl)
+        lines.append("- %s: **%s**" % ("thrown by" if has_throw else "terminate reached from (no throw frame)",
+                                       origin or "unknown"))
+        if origin and has_throw:
+            owners.append(origin)
 
     lits = [(int(t), a, _json(x)) for t, a, x in LIT_RE.findall(core_log)]
     if lits:

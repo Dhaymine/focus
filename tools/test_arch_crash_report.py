@@ -169,7 +169,30 @@ class CoreTests(unittest.TestCase):
                "FOCUS_FRAME t=1 i=2 pc=0x3 lib=/usr/lib/focus/lib/libfoo.so func=noexcept_fn\nFOCUS_CORE_END\n")
         text, _ = R.analyse_core(log, "", "/x")
         self.assertIn("no `__cxa_throw` frame", text)
+        self.assertIn("terminate reached from (no throw frame)", text)
         self.assertIn("origin NOT identified", text)
+
+    def test_nested_terminate_stack_from_the_real_core(self):
+        """Shape of the real CI core: terminate -> rethrow -> terminate, thrower far above."""
+        rows = [("__pthread_kill_implementation", "/usr/lib/libc.so.6"), ("__GI_raise", "/usr/lib/libc.so.6"),
+                ("__GI_abort", "/usr/lib/libc.so.6"), ("__gnu_cxx::__verbose_terminate_handler", "/usr/lib/libstdc++.so.6"),
+                ("__cxxabiv1::__terminate", "/usr/lib/libstdc++.so.6"), ("__cxa_call_terminate", "/usr/lib/libstdc++.so.6"),
+                ("__cxxabiv1::__gxx_personality_v0", "/usr/lib/libstdc++.so.6"), ("??", "/usr/lib/focus/lib/libflutter_linux_gtk.so"),
+                ("_Unwind_RaiseException", "/usr/lib/focus/lib/libflutter_linux_gtk.so"),
+                ("_Unwind_Resume_or_Rethrow", "/usr/lib/libgcc_s.so.1"), ("__cxxabiv1::__cxa_rethrow", "/usr/lib/libstdc++.so.6"),
+                ("__gnu_cxx::__verbose_terminate_handler", "/usr/lib/libstdc++.so.6"), ("__cxxabiv1::__terminate", "/usr/lib/libstdc++.so.6"),
+                ("std::terminate()", "/usr/lib/libstdc++.so.6"), ("__cxa_throw", "/usr/lib/libstdc++.so.6"),
+                ("SecretStorage::warmupKeyring()", "/usr/lib/focus/lib/libflutter_secure_storage_linux_plugin.so"),
+                ("SecretStorage::readFromKeyring()", "/usr/lib/focus/lib/libflutter_secure_storage_linux_plugin.so"),
+                ("method_call_cb", "/usr/lib/focus/lib/libflutter_secure_storage_linux_plugin.so"),
+                ("??", "/usr/lib/focus/lib/libflutter_linux_gtk.so")]
+        log = 'FOCUS_CORE_BEGIN\nFOCUS_THREAD n=1 lwp=1 name="" current=1\n' + "".join(
+            "FOCUS_FRAME t=1 i=%d pc=0x%x lib=%s func=%s\n" % (i, i, lib, fn) for i, (fn, lib) in enumerate(rows)) + "FOCUS_CORE_END\n"
+        text, _ = R.analyse_core(log, "", "/x")
+        self.assertIn("SecretStorage::warmupKeyring()", text)            # no longer cut off at 14 frames
+        self.assertIn("thrown by: **flutter_secure_storage_linux plugin", text)
+        self.assertIn("provided by `/usr/lib/focus/lib/libflutter_linux_gtk.so`", text)
+        self.assertIn("terminate called recursively", text)
 
     def test_regression_zero_counter_is_labelled_as_the_rerun(self):
         text, _ = R.analyse("\nFOCUS_GDB_RESULT alive signal=SIGINT (still running at the timeout)\n", PLAIN, 134, "/x")
