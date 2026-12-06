@@ -259,6 +259,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test the crash-analysis tooling used by the smoke test
+        run: |
+          bash -n tools/ci_arch_verify.sh tools/ci_arch_diagnose.sh tools/arch_desktop_diagnose.sh
+          python3 -m unittest tools/test_arch_crash_report.py -v
+
       - name: Build the Flutter bundle and the package on Arch Linux
         run: |
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
@@ -280,8 +285,27 @@ jobs:
             dist/focus-*-linux-x86_64.tar.gz
             dist/*.SRCINFO
 
+      # No `continue-on-error`: an abort (exit 134) must fail this job. On
+      # failure the script gathers a GDB backtrace of the crash and the
+      # desktop-service variants into ./diagnostics, then exits with the
+      # ORIGINAL status. SYS_PTRACE is only there so GDB can attach.
       - name: Startup smoke test (starts under a virtual display)
-        continue-on-error: true
         run: |
-          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
+          mkdir -p diagnostics
+          docker run --rm --cap-add=SYS_PTRACE \
+            -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
+            -v "$PWD/diagnostics:/diag" \
             archlinux:latest bash /tools/ci_arch_verify.sh smoke
+
+      - name: Crash analysis (job summary)
+        if: always()
+        run: |
+          if [ -f diagnostics/report.md ]; then cat diagnostics/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload smoke-test diagnostics (gdb.log, report.md, variants)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-smoke-diagnostics
+          path: diagnostics/
+          if-no-files-found: ignore
