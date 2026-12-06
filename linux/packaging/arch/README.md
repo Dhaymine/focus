@@ -87,3 +87,21 @@ bash tools/package_linux_arch.sh --srcinfo       # regenerate both .SRCINFO file
 The committed `SKIP` checksums are placeholders for files that only exist after a
 release; the AUR must get real checksums. `OWNER/REPO` is also still a placeholder
 in the committed `PKGBUILD`s: CI fills in the URL when it builds the package.
+
+## When the startup smoke test fails
+
+`tools/ci_arch_verify.sh smoke` starts the installed app under Xvfb. If it does not stay up it
+still fails with the **original exit status** (134 = SIGABRT), and before exiting it collects
+evidence into the `arch-smoke-diagnostics` artifact (and the job summary):
+
+| File | Content |
+|---|---|
+| `plain.log` | output of the original, un-debugged run |
+| `gdb.log` | the app under GDB: every C++ throw (`catch throw`: type, value, backtrace), then `bt full` and `thread apply all bt full` at the abort |
+| `report.md` | exact exception, the library/plugin that threw it, whether ATK is on the crash path |
+| `variant-*.log` | the same app with a session bus, a keyring, an AT-SPI bus, a window manager (experiments to tell causes apart; `experiment-NO_AT_BRIDGE` is a test, never a product setting) |
+| `environment.txt` | package versions, D-Bus / display state |
+
+Runners have no GPU, login session or compositor, so all of this is headless. To test a real
+desktop, open a terminal inside your Arch session and run `bash tools/arch_desktop_diagnose.sh`
+(needs `gdb`); it produces the same `report.md` for your real X11/Wayland session.

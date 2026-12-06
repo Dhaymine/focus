@@ -4,11 +4,15 @@
 #   docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
 #     archlinux:latest bash /tools/ci_arch_verify.sh verify|smoke
 #   verify  install with pacman -U and check the installed files and libraries
-#   smoke   start the app under a virtual display
+#   smoke   start the app under a virtual display; if it does not stay up, collect
+#           evidence (GDB backtrace of the crash, desktop-service variants) into
+#           $FOCUS_DIAG_DIR (default /diag) and still fail with the ORIGINAL status
 set -euo pipefail
 
 # shellcheck source=tools/ci_arch_common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_common.sh"
+# shellcheck source=tools/ci_arch_diagnose.sh
+source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_diagnose.sh"
 arch_prepare_pacman
 
 shopt -s nullglob
@@ -83,13 +87,18 @@ verify)
 smoke)
   "${PM[@]}" -S xorg-server-xvfb xorg-xauth mesa ttf-dejavu dbus >/dev/null
   export LIBGL_ALWAYS_SOFTWARE=1
+  plain_log="$(mktemp)"
   set +e
-  timeout 20 xvfb-run -a focus
-  code=$?
+  timeout 20 xvfb-run -a focus 2>&1 | tee "$plain_log"
+  code=${PIPESTATUS[0]}
   # 124 = still running when the timeout stopped it = it started fine.
   [[ $code -eq 124 ]] && { echo "OK: focus started and kept running"; exit 0; }
   echo "focus exited with status $code" >&2
-  exit 1
+  # Find out WHY (GDB backtrace, exact exception, desktop-service variants).
+  # This only adds evidence; the result is still the original failure, with
+  # the original exit status (134 = SIGABRT), never 0 and never a generic 1.
+  arch_diagnose "$code" "$plain_log"
+  exit "$code"
   ;;
 *) echo "usage: $0 verify|smoke" >&2; exit 2 ;;
 esac
