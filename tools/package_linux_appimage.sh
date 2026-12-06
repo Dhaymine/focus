@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds dist/FOCUS-<version>-<arch>.AppImage from the Flutter Linux bundle.
-#   flutter build linux --release && tools/package_linux_appimage.sh
+#   flutter build linux --release && bash tools/package_linux_appimage.sh
 #
 # Environment:
 #   APPIMAGETOOL   path to appimagetool (downloaded when unset and not on PATH)

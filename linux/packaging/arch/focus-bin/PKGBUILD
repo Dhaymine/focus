@@ -7,7 +7,7 @@
 pkgname=focus-bin
 pkgver=1.0.0
 pkgrel=1
-pkgdesc='Personal productivity app: Pomodoro timer, tasks, countdowns and focus mode (prebuilt release)'
+pkgdesc='Personal productivity app with Pomodoro timer, tasks, countdowns and distraction blocking (prebuilt release)'
 arch=('x86_64')
 url='https://github.com/OWNER/REPO'
 license=('LicenseRef-proprietary')
@@ -22,11 +22,11 @@ optdepends=('zenity: native file dialogs (backup, custom sounds)'
 provides=('focus')
 conflicts=('focus')
 options=('!strip' '!debug')
-source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/focus-$pkgver-linux-x86_64.tar.gz")
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/focus-$pkgver-linux-$CARCH.tar.gz")
 sha256sums=('SKIP')
 
 package() {
-  cd "$srcdir/focus-$pkgver-linux-x86_64"
+  cd "$srcdir/focus-$pkgver-linux-$CARCH"
 
   # The Flutter bundle keeps the layout the DEB uses: the executable finds
   # lib/ and data/ relative to itself ($ORIGIN/lib).

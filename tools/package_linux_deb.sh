@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds dist/focus_<version>-<build>_<arch>.deb from the Flutter Linux bundle.
-#   flutter build linux --release && tools/package_linux_deb.sh
+#   flutter build linux --release && bash tools/package_linux_deb.sh
 # Layout: /opt/focus (bundle), /usr/bin/focus (symlink), desktop entry, icons.
 set -euo pipefail
 # shellcheck source=tools/linux_common.sh

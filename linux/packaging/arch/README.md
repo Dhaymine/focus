@@ -60,8 +60,8 @@ These were derived from the linked libraries of the executable and the bundle.
 
 ```bash
 flutter build linux --release
-VERSION=1.2.3 tools/package_linux_arch.sh   # dist/focus-1.2.3-1-x86_64.pkg.tar.zst
-tools/package_linux_arch.sh --srcinfo       # regenerate both .SRCINFO files
+VERSION=1.2.3 bash tools/package_linux_arch.sh   # dist/focus-1.2.3-1-x86_64.pkg.tar.zst
+bash tools/package_linux_arch.sh --srcinfo       # regenerate both .SRCINFO files
 ```
 
 ## Publishing to the AUR later (nothing is published automatically)

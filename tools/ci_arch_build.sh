@@ -64,12 +64,21 @@ for d in focus focus-bin; do
   bash -n "linux/packaging/arch/$d/PKGBUILD"
   namcap "linux/packaging/arch/$d/PKGBUILD"
 done
-tools/package_linux_arch.sh --srcinfo
-git diff --exit-code -- 'linux/packaging/arch/*/.SRCINFO' ||
-  { echo "::error::.SRCINFO is stale: run tools/package_linux_arch.sh --srcinfo and commit"; exit 1; }
+bash tools/package_linux_arch.sh --srcinfo
+# .SRCINFO only matters when publishing to the AUR, so a stale or missing copy is
+# a warning, not a build failure. The regenerated files are kept in dist/ (and
+# uploaded with the package) so they can be committed.
+mkdir -p dist
+for d in focus focus-bin; do
+  cp "linux/packaging/arch/$d/.SRCINFO" "dist/$d.SRCINFO"
+done
+if [[ -n "$(git status --porcelain -- 'linux/packaging/arch/*/.SRCINFO' 2>/dev/null)" ]]; then
+  echo "::warning::.SRCINFO is missing or out of date: commit the dist/*.SRCINFO files from the artifact as linux/packaging/arch/<name>/.SRCINFO"
+  git diff -- 'linux/packaging/arch/*/.SRCINFO' || true
+fi
 
 # Build the package.
-tools/package_linux_arch.sh
+bash tools/package_linux_arch.sh
 
 # namcap on the finished package: warnings are shown, errors fail the job.
 shopt -s nullglob

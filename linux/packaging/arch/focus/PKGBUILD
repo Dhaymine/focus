@@ -1,14 +1,14 @@
 # Maintainer: Dhaymine <noreply@localhost>
 #
 # Packages the Flutter Linux bundle that CI already built. It is driven by
-# tools/package_linux_arch.sh, which creates focus-$pkgver-linux-x86_64.tar.gz
+# tools/package_linux_arch.sh, which creates focus-$pkgver-linux-$CARCH.tar.gz
 # next to this file, fills in pkgver/pkgrel/url and the checksum, and runs
 # makepkg. The checksum below is SKIP only because the tarball does not exist
 # in the repository; the script replaces it with the real sha256 (updpkgsums).
 pkgname=focus
 pkgver=1.0.0
 pkgrel=1
-pkgdesc='Personal productivity app: Pomodoro timer, tasks, countdowns and focus mode'
+pkgdesc='Personal productivity app with Pomodoro timer, tasks, countdowns and distraction blocking'
 arch=('x86_64')
 url='https://github.com/OWNER/REPO'
 license=('LicenseRef-proprietary')
@@ -23,11 +23,11 @@ optdepends=('zenity: native file dialogs (backup, custom sounds)'
 # The bundle holds a Dart AOT snapshot (libapp.so, an ELF file) and the Flutter
 # engine; stripping them can corrupt the snapshot.
 options=('!strip' '!debug')
-source=("focus-$pkgver-linux-x86_64.tar.gz")
+source=("focus-$pkgver-linux-$CARCH.tar.gz")
 sha256sums=('SKIP')
 
 package() {
-  cd "$srcdir/focus-$pkgver-linux-x86_64"
+  cd "$srcdir/focus-$pkgver-linux-$CARCH"
 
   # The Flutter bundle keeps the layout the DEB uses: the executable finds
   # lib/ and data/ relative to itself ($ORIGIN/lib).

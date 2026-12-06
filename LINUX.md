@@ -121,9 +121,9 @@ flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 flutter build linux --release            # build/linux/x64/release/bundle/
 
-tools/package_linux_deb.sh               # dist/focus_<version>-<build>_amd64.deb
-tools/package_linux_appimage.sh          # dist/FOCUS-<version>-x86_64.AppImage
-tools/package_linux_arch.sh              # Arch Linux only, as a normal user (not root):
+bash tools/package_linux_deb.sh          # dist/focus_<version>-<build>_amd64.deb
+bash tools/package_linux_appimage.sh     # dist/FOCUS-<version>-x86_64.AppImage
+bash tools/package_linux_arch.sh         # Arch Linux only, as a normal user (not root):
                                          # dist/focus-<version>-<release>-x86_64.pkg.tar.zst
 ```
 

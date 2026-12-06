@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds dist/focus-<version>-<release>-x86_64.pkg.tar.zst (native Arch Linux
 # package, made by makepkg) from the Flutter Linux bundle.
-#   flutter build linux --release && tools/package_linux_arch.sh
+#   flutter build linux --release && bash tools/package_linux_arch.sh
 #
 # Also leaves dist/focus-<version>-linux-x86_64.tar.gz: the self-contained
 # release tarball the package is built from and the `focus-bin` AUR package
