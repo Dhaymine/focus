@@ -118,8 +118,8 @@ jobs:
         run: |
           # The git tag (v1.2.3) names the packages, like the other platforms.
           export VERSION="${GITHUB_REF_NAME#v}"
-          tools/package_linux_deb.sh
-          tools/package_linux_appimage.sh
+          bash tools/package_linux_deb.sh
+          bash tools/package_linux_appimage.sh
 
       - uses: actions/upload-artifact@v4
         with:
