@@ -13,9 +13,36 @@ if [[ $EUID -eq 0 ]]; then
   source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_common.sh"
   arch_prepare_pacman
 
+  # Runtime dependencies are read from the PKGBUILDs (single source of truth),
+  # so the build image can never miss one again. makepkg runs without
+  # --syncdeps (it cannot use sudo as the build user), which means every entry
+  # of depends=() must already be installed; otherwise it stops with
+  # "Missing dependencies".
+  export CARCH=x86_64
+  pkg_deps=() pkg_optdeps=()
+  for d in focus focus-bin; do
+    mapfile -t -O "${#pkg_deps[@]}" pkg_deps < <(
+      source "/src/linux/packaging/arch/$d/PKGBUILD" >/dev/null
+      printf '%s\n' "${depends[@]}")
+    mapfile -t -O "${#pkg_optdeps[@]}" pkg_optdeps < <(
+      source "/src/linux/packaging/arch/$d/PKGBUILD" >/dev/null
+      printf '%s\n' "${optdepends[@]}")
+  done
+  mapfile -t pkg_deps < <(printf '%s\n' "${pkg_deps[@]}" | sed 's/[<>=].*//' | sort -u)
+  mapfile -t pkg_optdeps < <(printf '%s\n' "${pkg_optdeps[@]}" | sed 's/:.*//' | sort -u)
+  [[ ${#pkg_deps[@]} -gt 0 ]] || { echo "::error::no depends=() found in the PKGBUILDs" >&2; exit 1; }
+
+  # Every name must exist in the official repositories (a typo or a renamed
+  # package fails here with its name, not later inside makepkg).
+  for dep in "${pkg_deps[@]}" "${pkg_optdeps[@]}"; do
+    pacman -Sp "$dep" >/dev/null 2>&1 || { echo "::error::'$dep' (from a PKGBUILD) is not in the Arch repositories" >&2; exit 1; }
+  done
+  echo "PKGBUILD dependencies verified in the repositories: ${pkg_deps[*]}"
+
   "${PM[@]}" -S base-devel git clang cmake ninja pkgconf python curl unzip xz which \
     gtk3 glib2 libsecret jsoncpp sqlite gstreamer gst-plugins-base-libs \
-    namcap pacman-contrib desktop-file-utils
+    namcap pacman-contrib desktop-file-utils \
+    "${pkg_deps[@]}"
 
   id builder >/dev/null 2>&1 || useradd --create-home builder
   rm -rf /home/builder/src
@@ -93,3 +120,35 @@ if grep -E ' E: ' dist/namcap.txt; then
   exit 1
 fi
 rm -f dist/namcap.txt
+
+# focus-bin downloads its tarball from the GitHub release, which does not exist
+# yet during CI. Build it anyway from the tarball just made: makepkg uses a
+# source file that is already present under the name given before "::". The
+# result goes to a scratch directory, not dist/ (dist/ holds exactly one
+# package for the install test).
+tarballs=(dist/focus-*-linux-x86_64.tar.gz)
+[[ ${#tarballs[@]} -eq 1 ]] || { echo "expected exactly one release tarball, found ${#tarballs[@]}" >&2; exit 1; }
+ver="${tarballs[0]#dist/focus-}"; ver="${ver%-linux-x86_64.tar.gz}"
+bindir="$(mktemp -d)"
+cp linux/packaging/arch/focus-bin/PKGBUILD "$bindir/PKGBUILD"
+cp "${tarballs[0]}" "$bindir/focus-bin-$ver.tar.gz"
+sed -i -e "s/^pkgver=.*/pkgver=$ver/" "$bindir/PKGBUILD"
+(
+  cd "$bindir"
+  updpkgsums
+  PACKAGER="Dhaymine <noreply@localhost>" PKGDEST="$bindir/out" BUILDDIR="$bindir/build" \
+    PKGEXT=.pkg.tar.zst makepkg --force --noconfirm --cleanbuild
+)
+binpkgs=("$bindir"/out/focus-bin-*.pkg.tar.zst)
+[[ ${#binpkgs[@]} -eq 1 ]] || { echo "focus-bin: expected one package, found ${#binpkgs[@]}" >&2; exit 1; }
+pacman -Qip "${binpkgs[0]}"
+namcap "${binpkgs[0]}" | tee "$bindir/namcap.txt"
+if grep -E ' E: ' "$bindir/namcap.txt"; then
+  echo "::error::namcap reported errors in focus-bin"
+  exit 1
+fi
+# Same payload as the main package.
+diff <(pacman -Qlp "$pkg" | sed 's/^focus //' | sort) \
+     <(pacman -Qlp "${binpkgs[0]}" | sed 's/^focus-bin //; s#/usr/share/licenses/focus-bin/#/usr/share/licenses/focus/#' | sort) ||
+  { echo "::error::focus and focus-bin package different files"; exit 1; }
+echo "OK: focus and focus-bin both build"

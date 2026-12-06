@@ -45,6 +45,12 @@ required: the only JNI library in the build (`libdartjni.so`, from Android-only
 plugins) is never loaded on Linux and is removed from the package.
 
 These were derived from the linked libraries of the executable and the bundle.
+
+`makepkg` runs in CI without `--syncdeps`, so `tools/ci_arch_build.sh` reads `depends`/`optdepends`
+from both PKGBUILDs, checks every name with `pacman -Sp` and installs the `depends` before building.
+Adding a dependency to a PKGBUILD is therefore enough; nothing else has to be edited. CI also builds
+`focus-bin` from the freshly made tarball (its release download does not exist yet) and checks that
+both packages contain the same files.
 `namcap` runs in CI and fails the build on any error, including a missing dependency.
 
 ## Files
