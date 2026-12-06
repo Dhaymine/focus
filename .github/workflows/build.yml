@@ -250,3 +250,38 @@ jobs:
             [ "$bad" -eq 0 ]
             echo "OK: all libraries resolved"
           '
+
+  arch:
+    # Native Arch Linux package. Independent of the other jobs: everything is
+    # built and tested on the official archlinux image (makepkg runs as a
+    # non-root user inside it).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Flutter bundle and the package on Arch Linux
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          docker run --rm -v "$PWD:/src" \
+            -e SOURCE_DATE_EPOCH -e GITHUB_REPOSITORY \
+            archlinux:latest bash /src/tools/ci_arch_build.sh
+
+      - name: Install with pacman -U on a clean Arch image and verify
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
+            archlinux:latest bash /tools/ci_arch_verify.sh verify
+
+      - name: Upload the Arch package
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-arch
+          path: |
+            dist/*.pkg.tar.zst
+            dist/focus-*-linux-x86_64.tar.gz
+            dist/*.SRCINFO
+
+      - name: Startup smoke test (starts under a virtual display)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
+            archlinux:latest bash /tools/ci_arch_verify.sh smoke

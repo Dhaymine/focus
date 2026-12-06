@@ -129,9 +129,36 @@ jobs:
             dist/*.AppImage
             dist/*.zsync
 
+  arch:
+    # Native Arch Linux package, built on the official archlinux image.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Flutter bundle and the package on Arch Linux
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          # The git tag (v1.2.3) names the package, like the other platforms.
+          export VERSION="${GITHUB_REF_NAME#v}"
+          docker run --rm -v "$PWD:/src" \
+            -e VERSION -e SOURCE_DATE_EPOCH -e GITHUB_REPOSITORY \
+            archlinux:latest bash /src/tools/ci_arch_build.sh
+
+      - name: Install with pacman -U on a clean Arch image and verify
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
+            archlinux:latest bash /tools/ci_arch_verify.sh verify
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-package
+          path: |
+            dist/*.pkg.tar.zst
+            dist/focus-*-linux-x86_64.tar.gz
+
   publish:
-    needs: [android, windows, linux]
-    # A failing Linux build must not stop the Android and Windows release.
+    needs: [android, windows, linux, arch]
+    # A failing Linux or Arch build must not stop the Android and Windows release.
     if: ${{ !cancelled() && needs.android.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -153,6 +180,12 @@ jobs:
           name: linux-packages
           path: dist
 
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: arch-package
+          path: dist
+
       - name: Name the files
         run: mv dist/app-release.apk "dist/FOCUS-${GITHUB_REF_NAME}.apk"
 
@@ -164,4 +197,6 @@ jobs:
             dist/*.AppImage
             dist/*.zsync
             dist/*.deb
+            dist/*.pkg.tar.zst
+            dist/focus-*-linux-x86_64.tar.gz
           generate_release_notes: true
