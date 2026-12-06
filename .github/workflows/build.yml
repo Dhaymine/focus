@@ -261,8 +261,8 @@ jobs:
 
       - name: Test the crash-analysis tooling used by the smoke test
         run: |
-          bash -n tools/ci_arch_verify.sh tools/ci_arch_diagnose.sh tools/arch_desktop_diagnose.sh
-          python3 -m unittest tools/test_arch_crash_report.py -v
+          bash -n tools/ci_arch_verify.sh tools/ci_arch_diagnose.sh tools/ci_arch_core.sh tools/arch_desktop_diagnose.sh
+          python3 -m unittest tools/test_arch_crash_report.py tools/test_arch_core_gdb.py -v
 
       - name: Build the Flutter bundle and the package on Arch Linux
         run: |
@@ -285,28 +285,65 @@ jobs:
             dist/focus-*-linux-x86_64.tar.gz
             dist/*.SRCINFO
 
-      # No `continue-on-error`: an abort (exit 134) must fail this job. On
-      # failure the script gathers a GDB backtrace of the crash and the
-      # desktop-service variants into ./diagnostics, then exits with the
-      # ORIGINAL status. SYS_PTRACE is only there so GDB can attach.
+      # kernel.core_pattern is HOST-wide: a container cannot set it. Without this the
+      # runner's default (apport / systemd-coredump pipe) swallows the core on the host
+      # and the "(core dumped)" message leaves no file anywhere we can read. A plain
+      # path is opened inside the crashing process's own mount namespace, i.e. in the
+      # container, where /diag is this runner's ./diagnostics.
+      - name: Enable core dumps for the smoke test (host)
+        run: |
+          mkdir -p diagnostics/core
+          chmod 1777 diagnostics/core
+          echo "core_pattern before: $(cat /proc/sys/kernel/core_pattern)"
+          echo "ulimit -c (runner shell): $(ulimit -c)"
+          command -v coredumpctl >/dev/null && coredumpctl list --no-pager 2>&1 | tail -n 5 || echo "coredumpctl: not installed"
+          sudo sysctl -w kernel.core_pattern='/diag/core/core.%e.%p.%t'
+          # Fail loudly if the setting did not stick: a missing core must never be silent.
+          test "$(cat /proc/sys/kernel/core_pattern)" = '/diag/core/core.%e.%p.%t'
+          echo "core_pattern now: $(cat /proc/sys/kernel/core_pattern)"
+
+      # No `continue-on-error`: an abort (exit 134) must fail this job. On failure the
+      # script keeps the core dump of THIS plain run, analyses it with GDB, and exits
+      # with the ORIGINAL status. SYS_PTRACE is only there for the secondary GDB run.
       - name: Startup smoke test (starts under a virtual display)
         run: |
           mkdir -p diagnostics
-          docker run --rm --cap-add=SYS_PTRACE \
+          docker run --rm --cap-add=SYS_PTRACE --ulimit core=-1 \
             -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
             -v "$PWD/dist:/dist:ro" -v "$PWD/tools:/tools:ro" \
             -v "$PWD/diagnostics:/diag" \
             archlinux:latest bash /tools/ci_arch_verify.sh smoke
+
+      - name: Core dump location and size (runner view)
+        if: always()
+        run: |
+          echo "### Core dump files" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ls -la diagnostics/core >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Crash analysis (job summary)
         if: always()
         run: |
           if [ -f diagnostics/report.md ]; then cat diagnostics/report.md >> "$GITHUB_STEP_SUMMARY"; fi
 
-      - name: Upload smoke-test diagnostics (gdb.log, report.md, variants)
+      - name: Upload smoke-test diagnostics (core analysis, gdb.log, report.md)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: arch-smoke-diagnostics
-          path: diagnostics/
+          path: |
+            diagnostics/
+            !diagnostics/core/
           if-no-files-found: ignore
+
+      # The core itself (zstd-compressed by the script, already compressed: level 0).
+      - name: Upload the core dump of the crashing run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-smoke-core
+          path: diagnostics/core/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: warn
