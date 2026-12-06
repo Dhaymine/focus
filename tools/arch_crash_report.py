@@ -138,7 +138,8 @@ def analyse(gdb_log, plain_log, plain_status, lib_dir):
                    "The un-debugged run above remains the authoritative failure.")
         lines += ["", verdict]
         blocks = throw_blocks(gdb_log)
-        lines.append("- C++ exceptions thrown during that run: %d" % len(blocks))
+        lines.append("- `catch throw` hits in the GDB run (which did NOT crash, so this says nothing about "
+                     "the un-debugged run that aborted): %d" % len(blocks))
         return "\n".join(lines) + "\n", 1
 
     blocks = throw_blocks(gdb_log)

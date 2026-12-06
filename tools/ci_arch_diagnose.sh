@@ -134,10 +134,19 @@ arch_diagnose() {
   if command -v gdb >/dev/null; then _diag_gdb "$diag"
   else echo "WARNING: gdb is not available; no backtrace" | tee "$diag/gdb.log"; fi
 
-  echo "--- desktop-service variants (experiments, 20 s each)"
-  _diag_variants "$diag"
+  # The DBus/keyring/AT-SPI experiments were already run and are not repeated;
+  # set FOCUS_DIAG_VARIANTS=1 to run them again.
+  : >"$diag/variants.md"
+  if [[ "${FOCUS_DIAG_VARIANTS:-0}" == 1 ]]; then
+    echo "--- desktop-service variants (experiments, 20 s each)"
+    _diag_variants "$diag"
+  else
+    echo "| (not run: already tested, see FOCUS_DIAG_VARIANTS) | - |" >"$diag/variants.md"
+  fi
 
   {
+    # The core dump analysis of the plain run comes first: it is the authoritative evidence.
+    [[ -f "$diag/core-summary.md" ]] && { cat "$diag/core-summary.md"; echo; }
     if command -v python3 >/dev/null; then
       python3 "$_DIAG_TOOLS/arch_crash_report.py" --gdb-log "$diag/gdb.log" \
         --plain-log "$diag/plain.log" --plain-status "$status" --lib-dir /usr/lib/focus/lib
