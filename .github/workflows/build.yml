@@ -216,8 +216,12 @@ jobs:
             apt-get install -y -qq --no-install-recommends /dist/*.deb
             test -x /usr/bin/focus
             test -f /usr/share/applications/com.focus.app.focus.desktop
-            missing=$(LD_LIBRARY_PATH=/opt/focus/lib ldd /opt/focus/focus /opt/focus/lib/*.so | grep "not found" || true)
-            if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
+            bad=0
+            for f in /opt/focus/focus /opt/focus/lib/*.so; do
+              missing=$(LD_LIBRARY_PATH=/opt/focus/lib ldd "$f" 2>&1 | grep "not found" || true)
+              if [ -n "$missing" ]; then echo "Unresolved in $f:"; echo "$missing"; bad=1; fi
+            done
+            [ "$bad" -eq 0 ]
             echo "OK: all libraries resolved"
           '
 
@@ -238,7 +242,11 @@ jobs:
             cp /dist/*.AppImage app.AppImage && chmod +x app.AppImage
             ./app.AppImage --appimage-extract >/dev/null
             L=squashfs-root/usr/lib
-            missing=$(LD_LIBRARY_PATH=$PWD/$L/focus/lib:$PWD/$L/focus-extra ldd $L/focus/focus $L/focus/lib/*.so | grep "not found" || true)
-            if [ -n "$missing" ]; then echo "$missing"; exit 1; fi
+            bad=0
+            for f in $L/focus/focus $L/focus/lib/*.so; do
+              missing=$(LD_LIBRARY_PATH=$PWD/$L/focus/lib:$PWD/$L/focus-extra ldd "$f" 2>&1 | grep "not found" || true)
+              if [ -n "$missing" ]; then echo "Unresolved in $f:"; echo "$missing"; bad=1; fi
+            done
+            [ "$bad" -eq 0 ]
             echo "OK: all libraries resolved"
           '
