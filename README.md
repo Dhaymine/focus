@@ -16,7 +16,7 @@ FOCUS helps you concentrate, organize study sessions, manage tasks, count down t
 
 ## Platforms
 
-Android, Windows and Linux (AppImage and DEB, see [LINUX.md](LINUX.md)). An unsigned iOS build is available through the iOS workflow.
+Android, Windows and Linux (AppImage, DEB and native Arch Linux package, see [LINUX.md](LINUX.md)). An unsigned iOS build is available through the iOS workflow.
 
 ## Status
 

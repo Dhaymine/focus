@@ -1,0 +1,77 @@
+# FOCUS for Arch Linux
+
+Native package built with `makepkg`. Output: `focus-<version>-<release>-x86_64.pkg.tar.zst`
+(x86_64 only: it is the only architecture built and tested).
+
+## Install and update
+
+```bash
+sudo pacman -U focus-<version>-<release>-x86_64.pkg.tar.zst   # install or upgrade
+sudo pacman -R focus                                          # remove (user data is kept)
+```
+
+Launch from the application menu or with `focus`. There is no pacman repository:
+update by installing the newer package from the GitHub release.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `/opt/focus/` | Flutter bundle (`focus`, `lib/`, `data/`), same place as the DEB |
+| `/usr/bin/focus` | symlink to `/opt/focus/focus` |
+| `/usr/share/applications/com.focus.app.focus.desktop` | menu entry |
+| `/usr/share/icons/hicolor/{48,128,256,512}x…/apps/focus.png` | icons |
+| `/usr/share/metainfo/com.focus.app.focus.metainfo.xml` | AppStream data |
+| `/usr/share/licenses/focus/LICENSE` | license |
+
+No install script is needed: pacman's own hooks refresh the desktop, icon and
+AppStream caches. The package is `!strip`: `libapp.so` is a Dart AOT snapshot in an
+ELF file and must not be stripped.
+
+## Dependencies (Arch package names)
+
+| Package | Why |
+|---|---|
+| `glibc`, `gcc-libs` | C and C++ runtime of the executable and the Flutter engine |
+| `gtk3`, `glib2` | GTK window and Flutter Linux embedder (`libgtk-3`, `libgdk-3`, `libglib-2.0`, `libgobject-2.0`, `libgio-2.0`) |
+| `gstreamer`, `gst-plugins-base-libs` | audio playback (`audioplayers_linux`) |
+| `gst-plugins-base`, `gst-plugins-good` | GStreamer plugins needed at run time (playbin, decoders for WAV/OGG/FLAC…) |
+| `libsecret`, `jsoncpp` | keyring storage (`flutter_secure_storage_linux`) |
+| `sqlite` | `libsqlite3.so.0`, loaded by name at run time by Drift (invisible to `ldd`) |
+
+Optional (`optdepends`): `zenity`/`kdialog` (file dialogs), `gnome-keyring`/`kwallet`,
+`polkit` (website blocking), `gst-libav`/`gst-plugins-ugly` (MP3/AAC). Java is **not**
+required: the only JNI library in the build (`libdartjni.so`, from Android-only
+plugins) is never loaded on Linux and is removed from the package.
+
+These were derived from the linked libraries of the executable and the bundle.
+`namcap` runs in CI and fails the build on any error, including a missing dependency.
+
+## Files
+
+* `focus/PKGBUILD`, `focus/.SRCINFO` — package built by CI/releases from a local
+  tarball. Do not run `makepkg` here by hand: use `tools/package_linux_arch.sh`,
+  which creates the tarball, sets `pkgver`/`pkgrel`/`url` and the real checksum.
+* `focus-bin/PKGBUILD`, `focus-bin/.SRCINFO` — AUR variant that downloads the
+  release tarball `focus-<version>-linux-x86_64.tar.gz` from GitHub.
+* `LICENSE` — installed as the package license.
+
+## Build locally (on Arch, as a normal user, not root)
+
+```bash
+flutter build linux --release
+VERSION=1.2.3 tools/package_linux_arch.sh   # dist/focus-1.2.3-1-x86_64.pkg.tar.zst
+tools/package_linux_arch.sh --srcinfo       # regenerate both .SRCINFO files
+```
+
+## Publishing to the AUR later (nothing is published automatically)
+
+1. In `focus-bin/PKGBUILD` replace `OWNER/REPO` in `url` with the real repository.
+2. After a release exists: set `pkgver`, run `updpkgsums` (replaces `SKIP`), then
+   `makepkg --printsrcinfo > .SRCINFO`.
+3. Test with `makepkg -si` in a clean Arch environment, then push `PKGBUILD` and
+   `.SRCINFO` to `ssh://aur@aur.archlinux.org/focus-bin.git` with your own AUR account.
+
+The committed `SKIP` checksums are placeholders for files that only exist after a
+release; the AUR must get real checksums. `OWNER/REPO` is also still a placeholder
+in the committed `PKGBUILD`s: CI fills in the URL when it builds the package.

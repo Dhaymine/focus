@@ -1,0 +1,47 @@
+# Maintainer: Dhaymine <noreply@localhost>
+#
+# AUR variant: downloads the official prebuilt Linux tarball attached to the
+# GitHub release instead of using a local file. Before publishing a new version
+# to the AUR: set pkgver, run `updpkgsums` (replaces SKIP with the real
+# sha256), then `makepkg --printsrcinfo > .SRCINFO`. Replace OWNER/REPO.
+pkgname=focus-bin
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Personal productivity app: Pomodoro timer, tasks, countdowns and focus mode (prebuilt release)'
+arch=('x86_64')
+url='https://github.com/OWNER/REPO'
+license=('LicenseRef-proprietary')
+depends=('glibc' 'gcc-libs' 'gtk3' 'glib2' 'gstreamer' 'gst-plugins-base-libs' 'gst-plugins-base' 'gst-plugins-good' 'libsecret' 'jsoncpp' 'sqlite')
+optdepends=('zenity: native file dialogs (backup, custom sounds)'
+            'kdialog: native file dialogs on KDE Plasma'
+            'gnome-keyring: store the cloud sign-in in the keyring'
+            'kwallet: store the cloud sign-in in the keyring (KDE)'
+            'polkit: website blocking in focus mode (pkexec password prompt)'
+            'gst-libav: MP3/AAC custom sounds'
+            'gst-plugins-ugly: MP3 custom sounds')
+provides=('focus')
+conflicts=('focus')
+options=('!strip' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/focus-$pkgver-linux-x86_64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "$srcdir/focus-$pkgver-linux-x86_64"
+
+  # The Flutter bundle keeps the layout the DEB uses: the executable finds
+  # lib/ and data/ relative to itself ($ORIGIN/lib).
+  install -d "$pkgdir/opt/focus" "$pkgdir/usr/bin"
+  cp -a bundle/. "$pkgdir/opt/focus/"
+  ln -s /opt/focus/focus "$pkgdir/usr/bin/focus"
+
+  install -Dm644 share/applications/com.focus.app.focus.desktop \
+    -t "$pkgdir/usr/share/applications"
+  install -Dm644 share/metainfo/com.focus.app.focus.metainfo.xml \
+    -t "$pkgdir/usr/share/metainfo"
+  local s
+  for s in 48 128 256 512; do
+    install -Dm644 "share/icons/hicolor/${s}x${s}/apps/focus.png" \
+      -t "$pkgdir/usr/share/icons/hicolor/${s}x${s}/apps"
+  done
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}
