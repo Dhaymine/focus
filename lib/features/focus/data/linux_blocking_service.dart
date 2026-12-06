@@ -84,7 +84,8 @@ class LinuxBlockingService implements BlockingService {
   static String hostsScript(List<String> sites) {
     final b = StringBuffer()
       ..writeln('H=$_hostsPath')
-      ..writeln(r'[ -f "$H.focus.bak" ] || cp -p "$H" "$H.focus.bak"')
+      ..writeln('B=$_hostsPath.focus.bak')
+      ..writeln(r'[ -f "$B" ] || cp -p "$H" "$B"')
       ..writeln(r'T=$(mktemp)')
       ..writeln('grep -v \'$marker\' "\$H" > "\$T" || true');
     for (final d in sites) {
