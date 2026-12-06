@@ -97,11 +97,30 @@ _diag_variants() {
     "exec dbus-run-session -- bash -c 'echo -n \"\" | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; $atspi --launch-immediately & openbox & sleep 2; exec $_APP'"
 }
 
+# Runs as root inside the container, but $DIAG is a bind mount of the runner's
+# workspace. Everything left there must be readable by, and owned by, the host
+# user (HOST_UID/HOST_GID, passed by the workflow); otherwise actions/upload-artifact
+# fails with EACCES, and the next job's cleanup cannot remove root-owned files.
+# Runs from an EXIT trap, so it also applies when the script stops half way.
+_diag_publish() {
+  local d="$1"
+  [[ -d "$d" ]] || return 0
+  find "$d" -type d -exec chmod 0755 {} + 2>/dev/null
+  find "$d" -type f -exec chmod 0644 {} + 2>/dev/null
+  if [[ -n "${HOST_UID:-}" ]]; then
+    chown -R "$HOST_UID:${HOST_GID:-$HOST_UID}" "$d" 2>/dev/null
+  fi
+  return 0
+}
+
 # arch_diagnose <status of the original run> <log of the original run>
 arch_diagnose() {
   local status="$1" plain="$2" diag
+  umask 022
   diag="$(arch_diag_dir)"
-  cp -f "$plain" "$diag/plain.log" 2>/dev/null || true
+  trap "_diag_publish '$diag'" EXIT
+  # install -m: do not inherit the 0600 that mktemp gave the capture file.
+  install -m 0644 "$plain" "$diag/plain.log" 2>/dev/null || true
   echo "$status" >"$diag/plain.status"
   echo "=== Arch smoke test failed with status $status; collecting evidence in $diag"
 
