@@ -78,6 +78,21 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# flutter_secure_storage_linux 1.2.x bundles an old nlohmann json.hpp that
+# declares `operator"" _json` with a space. clang 20+ (Arch Linux) reports that
+# as -Wdeprecated-literal-operator and the runner's -Werror turns it into an
+# error. Keep that one diagnostic a warning, only for this plugin's target and
+# only when the compiler knows the flag; -Werror stays on everywhere else.
+# Remove this block once the plugin resolves to a release with the fixed header.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wno-error=deprecated-literal-operator
+  FOCUS_HAS_WNO_ERROR_DEPRECATED_LITERAL_OPERATOR)
+if(TARGET flutter_secure_storage_linux_plugin
+    AND FOCUS_HAS_WNO_ERROR_DEPRECATED_LITERAL_OPERATOR)
+  target_compile_options(flutter_secure_storage_linux_plugin
+    PRIVATE -Wno-error=deprecated-literal-operator)
+endif()
+
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
 # directory.

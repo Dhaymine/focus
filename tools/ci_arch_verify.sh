@@ -7,9 +7,9 @@
 #   smoke   start the app under a virtual display
 set -euo pipefail
 
-PM=(pacman --noconfirm --needed)
-if pacman --help 2>&1 | grep -q -- '--disable-sandbox'; then PM+=(--disable-sandbox); fi
-"${PM[@]}" -Syu
+# shellcheck source=tools/ci_arch_common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_common.sh"
+arch_prepare_pacman
 
 shopt -s nullglob
 pkgs=(/dist/focus-*-x86_64.pkg.tar.zst)

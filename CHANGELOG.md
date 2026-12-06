@@ -10,5 +10,8 @@ Format based on Keep a Changelog.
 - Project documentation (README, PROJECT_STATUS, DEVELOPMENT_ROADMAP, ARCHITECTURE, CHANGELOG)
 - Bootstrap workflow, .gitignore, analysis options, Android + Windows build workflow
 
+### Fixed
+- Arch Linux CI: initialise the pacman keyring before upgrading; Linux build no longer fails on clang 20+ because of the old `json.hpp` bundled in `flutter_secure_storage_linux` (diagnostic relaxed for that plugin target only, `-Werror` kept elsewhere)
+
 ### Changed
 - Scope reduced to Android and Windows only (iOS removed)

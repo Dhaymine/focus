@@ -9,12 +9,10 @@
 set -euo pipefail
 
 if [[ $EUID -eq 0 ]]; then
-  # pacman 7's download sandbox needs Landlock, which some container runtimes
-  # block. Only pass the flag when this pacman knows it.
-  PM=(pacman --noconfirm --needed)
-  if pacman --help 2>&1 | grep -q -- '--disable-sandbox'; then PM+=(--disable-sandbox); fi
+  # shellcheck source=tools/ci_arch_common.sh
+  source "$(dirname "${BASH_SOURCE[0]}")/ci_arch_common.sh"
+  arch_prepare_pacman
 
-  "${PM[@]}" -Syu
   "${PM[@]}" -S base-devel git clang cmake ninja pkgconf python curl unzip xz which \
     gtk3 glib2 libsecret jsoncpp sqlite gstreamer gst-plugins-base-libs \
     namcap pacman-contrib desktop-file-utils
