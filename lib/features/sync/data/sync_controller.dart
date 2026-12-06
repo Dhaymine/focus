@@ -99,7 +99,7 @@ String _short(Object e) {
 
 /// Optional Supabase synchronization. Everything works offline without it.
 class SyncController extends Notifier<SyncState> {
-  final SecureStore _secure = SecureStore();
+  late SecureStore _secure;
   SupabaseClient? _client;
   StreamSubscription<AuthState>? _authSub;
   Timer? _timer;
@@ -108,6 +108,7 @@ class SyncController extends Notifier<SyncState> {
 
   @override
   SyncState build() {
+    _secure = ref.read(secureStoreProvider);
     final prefs = ref.read(sharedPreferencesProvider);
     _lifecycle = AppLifecycleListener(onResume: _auto);
     ref.onDispose(() {
