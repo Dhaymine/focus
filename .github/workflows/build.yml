@@ -176,8 +176,8 @@ jobs:
           # 124 = still running when the timeout stopped it = it started fine.
           [ "$code" -eq 124 ]
 
-      - name: Package DEB
-        run: tools/package_linux_deb.sh
+      - name: Package Linux DEB
+        run: bash tools/package_linux_deb.sh
 
       - name: Package AppImage
         env:
