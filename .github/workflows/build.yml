@@ -122,6 +122,41 @@ jobs:
           name: focus-windows
           path: build/windows/x64/runner/Release/
 
+  windows-installer:
+    # Builds and verifies Focus-Setup-x64.exe from the Windows build above.
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: focus-windows
+          path: win-release
+
+      - run: python tools/apply_branding.py
+
+      - name: Read the version from pubspec.yaml
+        id: ver
+        shell: pwsh
+        run: |
+          $m = Select-String -Path pubspec.yaml -Pattern '^version:\s*(\d+\.\d+\.\d+)' | Select-Object -First 1
+          "version=$($m.Matches[0].Groups[1].Value)" >> $env:GITHUB_OUTPUT
+
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: ./tools/windows/build_installer.ps1 -SourceDir win-release -Version "${{ steps.ver.outputs.version }}" -OutputDir dist
+
+      - name: Verify install, launch and uninstall
+        shell: pwsh
+        run: ./tools/windows/verify_installer.ps1 -Installer dist/Focus-Setup-x64.exe -SourceDir win-release -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-windows-installer
+          path: dist/Focus-Setup-x64.exe
+
   linux:
     # Built on 22.04 on purpose: the app then runs on every distribution whose
     # glibc is 2.35 or newer (Ubuntu 22.04+, Linux Mint 21+, Debian 12+,

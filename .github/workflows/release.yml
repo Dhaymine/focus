@@ -84,6 +84,39 @@ jobs:
           name: windows-zip
           path: focus-windows.zip
 
+  windows-installer:
+    # Builds Focus-Setup-x64.exe (Inno Setup) from the Windows build above.
+    # Separate job on purpose: it never changes the Windows build, and the ZIP is
+    # still published even if the installer step fails.
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-zip
+          path: win-zip
+
+      - name: Unpack the Flutter Release output
+        shell: pwsh
+        run: Expand-Archive -Path win-zip/focus-windows.zip -DestinationPath win-release
+
+      - run: python tools/apply_branding.py
+
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: ./tools/windows/build_installer.ps1 -SourceDir win-release -Version "${env:GITHUB_REF_NAME}" -OutputDir dist
+
+      - name: Verify install, launch and uninstall
+        shell: pwsh
+        run: ./tools/windows/verify_installer.ps1 -Installer dist/Focus-Setup-x64.exe -SourceDir win-release -Version "${env:GITHUB_REF_NAME}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist/Focus-Setup-x64.exe
+
   linux:
     runs-on: ubuntu-22.04
     steps:
@@ -157,8 +190,8 @@ jobs:
             dist/focus-*-linux-x86_64.tar.gz
 
   publish:
-    needs: [android, windows, linux, arch]
-    # A failing Linux or Arch build must not stop the Android and Windows release.
+    needs: [android, windows, windows-installer, linux, arch]
+    # A failing installer, Linux or Arch build must not stop the Android and Windows release.
     if: ${{ !cancelled() && needs.android.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -172,6 +205,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: windows-zip
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: windows-installer
           path: dist
 
       - uses: actions/download-artifact@v4
@@ -194,6 +233,7 @@ jobs:
           files: |
             dist/FOCUS-*.apk
             dist/focus-windows.zip
+            dist/Focus-Setup-x64.exe
             dist/*.AppImage
             dist/*.zsync
             dist/*.deb
