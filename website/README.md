@@ -31,9 +31,10 @@ Supported asset types:
 | Windows | Setup or installer `.exe`, `.msi`, `.msix`, other `.exe`, and Windows-named `.zip` |
 | Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `.rpm`, and Linux-named `.tar.gz`, `.tgz`, or `.tar.zst` |
 | Android | `.apk` |
+| iOS | `.ipa` (unsigned; install with a sideloading tool) |
 | macOS | `.dmg`, `.pkg`, or macOS-named `.zip` / `.tar.gz` (only shown when an asset exists) |
 
-The site detects Windows, Linux, Android, and macOS. It highlights the visitor's detected platform and makes the main download buttons point directly to the best matching asset. macOS is only shown when an actual macOS asset is published (or the visitor is on macOS). If a release has no asset for a platform, it says so instead of inventing a download link. For each platform, the site selects the newest release that includes compatible assets, and displays all supported installer formats from that release. A new published release appears automatically without a website redeployment. The repository must be public for the browser-side API request to work without authentication.
+The site detects Windows, Linux, Android, iOS/iPadOS, and macOS. It highlights the visitor's detected platform and makes the main download buttons point directly to the best matching asset. macOS is only shown when an actual macOS asset is published (or the visitor is on macOS). If a release has no asset for a platform, it says so instead of inventing a download link. For each platform, the site selects the newest release that includes compatible assets, and displays all supported installer formats from that release. A new published release appears automatically without a website redeployment. The repository must be public for the browser-side API request to work without authentication.
 
 ## Application screenshots
 
@@ -69,3 +70,10 @@ python3 -m http.server 8080
 ```
 
 Open `http://localhost:8080`. Restore `repo: "__REPO__"` before committing so the deployment workflow can insert the repository automatically.
+
+
+## iOS unsigned IPA
+
+The iOS Build (unsigned) workflow creates `focus-unsigned.ipa`. To make it appear in the website download cards, run the workflow from **Actions → iOS Build (unsigned)** and provide the tag of an existing GitHub Release in the `release_tag` input. The workflow builds that tag and attaches the unsigned IPA to that release. The website automatically detects `.ipa` release assets. Users need a compatible sideloading tool, such as [Sideloadly](https://sideloadly.io/), to install the unsigned IPA.
+
+The Android installation note explains the Play Protect setting path. Play Protect should be re-enabled immediately after installing the APK; Google recommends leaving it enabled.

@@ -82,6 +82,7 @@
     const name = String(asset.name || "").toLowerCase();
     if (/\.(zsync|sha256|sig|txt|blockmap|json)$/.test(name)) return null;
     if (name.endsWith(".apk")) return { os: "android", kind: "download.asset.apk", note: "download.asset.apkNote", priority: 1 };
+    if (name.endsWith(".ipa")) return { os: "ios", kind: "download.asset.ipa", note: "download.asset.ipaNote", priority: 1 };
     if (name.endsWith(".dmg")) return { os: "macos", kind: "download.asset.dmg", note: "download.asset.dmgNote", priority: 1 };
     if (name.endsWith(".pkg")) return { os: "macos", kind: "download.asset.pkg", note: "download.asset.pkgNote", priority: 2 };
     if ((name.includes("mac") || name.includes("darwin")) && (name.endsWith(".zip") || name.endsWith(".tar.gz"))) return { os: "macos", kind: "download.asset.maczip", note: "download.asset.maczipNote", priority: 3 };
@@ -103,7 +104,7 @@
     const ua = navigator.userAgent || "";
     const platform = navigator.userAgentData?.platform || navigator.platform || "";
     if (/android/i.test(ua)) return "android";
-    if (/iphone|ipad|ipod/i.test(ua)) return "ios";
+    if (/iphone|ipad|ipod/i.test(ua) || (platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
     if (/windows/i.test(ua) || /win/i.test(platform)) return "windows";
     if (/macintosh|mac os x/i.test(ua) || /mac/i.test(platform)) return "macos";
     if (/linux|x11|cros/i.test(ua) || /linux/i.test(platform)) return "linux";
@@ -114,6 +115,7 @@
     windows: { title: "Windows", detailKey: "download.windowsDetail", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.1 10.6 4v7H3zm9-1.3L21 2.5V11h-9zM3 13h7.6v7L3 18.9zm9 0H21v8.5l-9-1.3z"/></svg>' },
     linux: { title: "Linux", detailKey: "download.linuxDetail", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 15.5c1.1 1 2.4 1.5 4 1.5s2.9-.5 4-1.5M8.5 9.5h.01M15.5 9.5h.01M9 12h6"/></svg>' },
     android: { title: "Android", detailKey: "download.androidDetail", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 1.5 2M17 4l-1.5 2M5 9a7 7 0 0 1 14 0v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM2.5 10v5M21.5 10v5M9 21v-3m6 3v-3M9 10h.01M15 10h.01"/></svg>' },
+    ios: { title: "iOS", detailKey: "download.iosDetail", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.7 12.6c0-2 1.6-3 1.7-3.1a4 4 0 0 0-3.1-1.7c-1.3-.1-2.5.8-3.2.8s-1.7-.8-2.8-.8a4.2 4.2 0 0 0-3.6 2.2c-1.5 2.6-.4 6.4 1 8.5.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7s1.7.7 2.8.7 1.8-1 2.5-2.1a9 9 0 0 0 1.1-2.3 3.8 3.8 0 0 1-1.7-3.6ZM14.6 5.8A3.9 3.9 0 0 0 15.5 3a4 4 0 0 0-2.6 1.3 3.6 3.6 0 0 0-.9 2.7 3.4 3.4 0 0 0 2.6-1.2Z"/></svg>' },
     macos: { title: "macOS", detailKey: "download.macosDetail", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.7 12.6c0-2 1.6-3 1.7-3.1a4 4 0 0 0-3.1-1.7c-1.3-.1-2.5.8-3.2.8s-1.7-.8-2.8-.8a4.2 4.2 0 0 0-3.6 2.2c-1.5 2.6-.4 6.4 1 8.5.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7s1.7.7 2.8.7 1.8-1 2.5-2.1a9 9 0 0 0 1.1-2.3 3.8 3.8 0 0 1-1.7-3.6ZM14.6 5.8A3.9 3.9 0 0 0 15.5 3a4 4 0 0 0-2.6 1.3 3.6 3.6 0 0 0-.9 2.7 3.4 3.4 0 0 0 2.6-1.2Z"/></svg>' }
   };
 
@@ -149,7 +151,7 @@
     if (note) note.textContent = t("release.check");
     const changelog = $("#cl-list");
     if (changelog) changelog.textContent = t("release.notesUnavailable");
-    [$("#hero-dl"), $("#nav-download-dynamic")].forEach(button => {
+    [$("#hero-dl")].forEach(button => {
       if (!button) return;
       button.href = "#download";
       const label = button.querySelector("[data-download-label]");
@@ -169,7 +171,7 @@
 
   function renderDownloads(releases) {
     const currentOS = detectOS();
-    const groups = { windows: [], linux: [], android: [], macos: [] };
+    const groups = { windows: [], linux: [], android: [], ios: [], macos: [] };
     // Select the newest available published asset for each platform, even when a
     // platform build was not attached to the very latest release.
     for (const os of Object.keys(groups)) {
@@ -186,7 +188,7 @@
 
     const grid = $("#dl-grid");
     grid.textContent = "";
-    const order = ["windows", "linux", "android"];
+    const order = ["windows", "linux", "android", "ios"];
     if (groups.macos.length || currentOS === "macos") order.push("macos");
 
     for (const os of order) {
@@ -212,7 +214,9 @@
     }
 
     const best = currentOS && groups[currentOS]?.[0];
-    const primaryButtons = [$("#hero-dl"), $("#nav-download-dynamic")].filter(Boolean);
+    // The hero button is platform-aware; the navigation button remains a fixed
+    // anchor to the complete downloads section.
+    const primaryButtons = [$("#hero-dl")].filter(Boolean);
     if (best) {
       primaryButtons.forEach(button => {
         button.href = best.asset.browser_download_url;
@@ -225,10 +229,10 @@
       primaryButtons.forEach(button => {
         button.href = "#download";
         const label = button.querySelector("[data-download-label]");
-        if (label) label.textContent = t("download.choose");
-        button.setAttribute("aria-label", t("release.open"));
+        if (label) label.textContent = currentOS === "ios" ? t("download.iosPending") : t("download.choose");
+        button.setAttribute("aria-label", currentOS === "ios" ? t("download.iosPending") : t("release.open"));
       });
-      $("#hero-note").textContent = t("hero.note");
+      $("#hero-note").textContent = currentOS === "ios" ? t("download.iosNotPublished") : t("hero.note");
     }
   }
 

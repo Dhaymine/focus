@@ -186,7 +186,7 @@ html[data-theme="light"] .hero-glow-two { background: radial-gradient(ellipse, r
 .release-summary div span { color: var(--muted); font-size: .83rem; }
 .release-live { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; color: var(--muted); font-size: .8rem; white-space: nowrap; }
 .release-live span { width: 6px; height: 6px; }
-.download-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.download-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .download-card { position: relative; display: flex; flex-direction: column; min-height: 270px; padding: 25px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .download-card:hover { transform: translateY(-4px); border-color: rgba(128,92,246,.40); box-shadow: var(--card-shadow); }
 .download-card.is-recommended { border-color: rgba(128,92,246,.62); box-shadow: 0 0 0 1px rgba(128,92,246,.12), var(--card-shadow); }
@@ -220,6 +220,15 @@ html[data-theme="light"] .hero-glow-two { background: radial-gradient(ellipse, r
 pre { overflow-x: auto; margin: 5px 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
 pre code { font: .85rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .muted { color: var(--muted-2) !important; }
+.install-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 24px auto 0; }
+.install-note { min-width: 0; padding: 19px 21px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+.install-note-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.install-note-heading h3 { margin: 0; font: 800 1rem var(--heading); }
+.install-note-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; color: var(--purple); background: var(--grad-soft); font-size: 1rem; font-weight: 800; }
+.install-note p { margin: 8px 0; color: var(--muted); font-size: .88rem; line-height: 1.65; }
+.install-note a { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--purple); font-size: .86rem; font-weight: 750; text-decoration: none; }
+.install-note a:hover { color: var(--blue); }
+.install-note .install-note-warning { color: var(--muted-2); font-size: .8rem; }
 .download-footnote { margin: 22px 0 0; text-align: center; color: var(--muted-2); font-size: .85rem; }
 
 /* Changelog */
@@ -293,7 +302,8 @@ html[dir="rtl"] pre, html[dir="rtl"] pre code { direction: ltr; text-align: left
   .steps-grid { grid-template-columns: repeat(2, 1fr); }
   .privacy-inner { grid-template-columns: 62px minmax(0,1fr); }
   .privacy-inner .text-link { grid-column: 2; }
-  .download-grid { grid-template-columns: repeat(2, 1fr); }
+  .download-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .install-notes { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
   html { scroll-padding-top: 72px; }
