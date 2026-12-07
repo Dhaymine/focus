@@ -1,0 +1,4 @@
+{
+  "_help": "Add your real screenshots to this folder, then list them here. Each item: { \"file\": \"timer.png\", \"title\": \"Pomodoro timer\", \"caption\": \"Short description\", \"platform\": \"desktop\" or \"mobile\" }. While the list is empty the Screenshots section stays hidden.",
+  "screenshots": []
+}

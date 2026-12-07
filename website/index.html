@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus – Pomodoro timer, tasks, countdowns and focus mode</title>
+<meta name="description" content="Focus is a free personal productivity app for Android, Windows and Linux: a customizable Pomodoro timer, tasks, countdowns, statistics, ambient sounds and a focus mode that blocks distractions. Works offline.">
+<meta name="theme-color" content="#121214">
+<meta property="og:title" content="Focus – stay on one thing">
+<meta property="og:description" content="Pomodoro timer, tasks, countdowns, statistics and focus mode for Android, Windows and Linux.">
+<meta property="og:image" content="assets/icon-512.png">
+<link rel="icon" href="assets/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Focus home">
+      <img src="assets/icon-64.png" onerror="this.src='assets/favicon.png'" width="32" height="32" alt="">
+      <span>Focus</span>
+    </a>
+    <nav id="menu" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#screenshots" id="nav-shots" hidden>Screenshots</a>
+      <a href="#download">Download</a>
+      <a href="#how">How it works</a>
+      <a href="#changelog">Changelog</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-end">
+      <button class="icon-btn" id="theme" type="button" aria-label="Switch colour theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <a class="btn btn-sm" href="#download">Download</a>
+      <button class="icon-btn burger" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <p class="pill"><span class="dot"></span><span id="hero-version">Free for Android, Windows and Linux</span></p>
+      <h1>Study, work and finish things without the noise.</h1>
+      <p class="lead">Focus brings a customizable Pomodoro timer, tasks, countdowns and statistics into one app, and a focus mode that shuts distractions out while you work. It runs offline, with no account.</p>
+      <div class="cta">
+        <a class="btn btn-lg" id="hero-dl" href="#download">Download Focus</a>
+        <a class="btn btn-lg btn-ghost" href="#features">See what it does</a>
+      </div>
+      <p class="hero-note" id="hero-note">Checking the latest release…</p>
+    </div>
+
+    <figure class="ring-wrap" aria-label="Animated Focus timer ring">
+      <svg class="ring" viewBox="0 0 320 320" role="img" aria-label="A timer ring counting down">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#3D8BFF"/></linearGradient>
+        </defs>
+        <circle cx="160" cy="160" r="128" fill="none" stroke="var(--line)" stroke-width="14"/>
+        <circle id="ring-arc" cx="160" cy="160" r="128" fill="none" stroke="url(#g)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 160 160)" stroke-dasharray="804" stroke-dashoffset="200"/>
+        <text id="ring-time" x="160" y="168" text-anchor="middle" class="ring-time">25:00</text>
+        <text x="160" y="204" text-anchor="middle" class="ring-label">Study</text>
+      </svg>
+      <figcaption>The default 25-minute study block. Change it to fit how you work.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="platforms" aria-label="Supported platforms">
+  <div class="wrap plat-in">
+    <span>Runs on</span>
+    <b>Windows</b><b>Linux</b><b>Android</b>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <h2>Everything for a focused day, in one app</h2>
+    <p class="sub">Built with Flutter. Each feature below exists in the app today.</p>
+    <div class="grid">
+      <article class="card wide">
+        <h3>Customizable Pomodoro timer</h3>
+        <p>Set your own study and break lengths and cycles. Pick custom sounds, change how the timer looks, run it full screen, or keep a mini window on the desktop. The timer is based on absolute timestamps, so it stays correct after a restart.</p>
+      </article>
+      <article class="card">
+        <h3>Focus mode</h3>
+        <p>Blocks distractions per platform. Android drops network access for the apps you pick, Windows adds firewall rules, and Linux closes programs and blocks websites. Strict mode and math challenges make it harder to quit early.</p>
+      </article>
+      <article class="card">
+        <h3>Tasks</h3>
+        <p>Priorities, subtasks, reminders and time tracking, with filters to find what matters now.</p>
+      </article>
+      <article class="card">
+        <h3>Timetable</h3>
+        <p>Lay out your week in slots with colours and presets.</p>
+      </article>
+      <article class="card">
+        <h3>Countdowns</h3>
+        <p>Keep several countdowns to exams and deadlines. Android has home-screen widgets and Windows has a mini window.</p>
+      </article>
+      <article class="card">
+        <h3>Statistics</h3>
+        <p>Interactive charts of your sessions and progress, so you can see where your time went.</p>
+      </article>
+      <article class="card">
+        <h3>Ambient sounds</h3>
+        <p>Play background audio while you work, next to your timer sounds.</p>
+      </article>
+      <article class="card">
+        <h3>Offline first, sync if you want</h3>
+        <p>Everything works without an account. Optional sync uses your own Supabase project, and you can back up and restore data yourself.</p>
+      </article>
+      <article class="card full">
+        <h3>Your language</h3>
+        <p>English, French, Spanish and Arabic with full right-to-left layout, in dark and light themes.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="screenshots" hidden>
+  <div class="wrap">
+    <h2>Screenshots</h2>
+    <p class="sub">Taken from the real app.</p>
+    <div class="shots" id="shots"></div>
+  </div>
+</section>
+
+<section class="section" id="download">
+  <div class="wrap">
+    <h2>Download Focus</h2>
+    <p class="sub" id="dl-sub">Loading the latest release from GitHub…</p>
+
+    <div class="release-bar" id="release-bar" hidden>
+      <div>
+        <div class="rb-ver" id="rb-ver"></div>
+        <div class="rb-meta" id="rb-meta"></div>
+      </div>
+      <a class="btn btn-ghost btn-sm" id="rb-link" href="#" target="_blank" rel="noopener">Release page</a>
+    </div>
+
+    <div class="dl-grid" id="dl-grid" aria-live="polite">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+
+    <div class="notice" id="dl-error" hidden></div>
+
+    <details class="install">
+      <summary>Install on Linux</summary>
+      <div class="install-body">
+        <p><b>AppImage</b> (any distribution)</p>
+        <pre><code>chmod +x FOCUS-*-x86_64.AppImage
+./FOCUS-*-x86_64.AppImage</code></pre>
+        <p><b>DEB</b> (Ubuntu 22.04+, Linux Mint 21+, Debian 12+)</p>
+        <pre><code>sudo apt install ./focus_*_amd64.deb</code></pre>
+        <p><b>Arch Linux</b> (native package)</p>
+        <pre><code>sudo pacman -U focus-*-x86_64.pkg.tar.zst</code></pre>
+        <p class="muted">Built for x86_64. X11 and Wayland both work. Fedora and other distributions without FUSE 2 may need <code>fuse-libs</code>, or run the AppImage with <code>--appimage-extract-and-run</code>.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section alt" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><h3>Download</h3><p>Pick the file for your system from the latest GitHub release.</p></li>
+      <li><h3>Install</h3><p>Windows: unzip and run the app. Linux: AppImage, DEB or Arch package. Android: install the APK.</p></li>
+      <li><h3>Set your plan</h3><p>Choose your timer lengths, add tasks and countdowns, and pick the apps or sites to block.</p></li>
+      <li><h3>Start a session</h3><p>Run the timer. Focus mode keeps distractions out until the block ends.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="privacy">
+  <div class="wrap narrow">
+    <h2>Private by design</h2>
+    <p>Core features work offline without an account. Focus never inspects or transmits your network traffic. On Android, app blocking uses a local VPN that only drops packets of the apps you select, and nothing is logged or forwarded.</p>
+  </div>
+</section>
+
+<section class="section alt" id="changelog">
+  <div class="wrap narrow">
+    <h2>Changelog</h2>
+    <p class="sub">Release notes pulled live from GitHub Releases.</p>
+    <div id="cl-list" class="cl-list"><div class="skeleton tall"></div></div>
+    <p><a class="link" id="cl-all" href="#" target="_blank" rel="noopener">All releases on GitHub</a></p>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap narrow">
+    <h2>Questions</h2>
+    <details><summary>Is Focus free?</summary><p>Yes. You download it from GitHub Releases and there is no account to create.</p></details>
+    <details><summary>Which systems does it run on?</summary><p>Windows, Linux (x86_64) and Android. Linux packages are built on Ubuntu 22.04, so use that version or newer, or a rolling distribution like Arch.</p></details>
+    <details><summary>Does it need an internet connection?</summary><p>No. All core features work offline. Sync is optional and uses your own Supabase project.</p></details>
+    <details><summary>Why does Windows ask for administrator rights?</summary><p>Focus mode on Windows blocks apps with firewall rules, and changing those rules requires administrator rights. Rules are tagged <code>FOCUS_*</code> and removed when you stop.</p></details>
+    <details><summary>Why does Linux ask for a password when I block websites?</summary><p>Website blocking edits <code>/etc/hosts</code> through polkit (<code>pkexec</code>). Install <code>polkit</code> if the prompt does not appear.</p></details>
+    <details><summary>How do I install the Android APK?</summary><p>Download the APK, open it, and allow installs from your browser or file manager when Android asks. Releases built without a signing key use the debug key.</p></details>
+    <details><summary>How do I update?</summary><p>Download the newer file from the latest release. DEB and Arch packages upgrade in place. The AppImage includes update information for AppImageUpdate. There is no background updater.</p></details>
+    <details><summary>Is my data sent anywhere?</summary><p>Not unless you turn on sync. Focus does not inspect or transmit network traffic.</p></details>
+    <details><summary>Does it work on iOS or macOS?</summary><p>No release is published for them.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-in">
+    <div class="brand"><img src="assets/favicon.png" width="28" height="28" alt=""><span>Focus</span></div>
+    <nav aria-label="Footer">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="#changelog">Changelog</a>
+      <a href="#faq">FAQ</a>
+      <a id="f-repo" href="#" target="_blank" rel="noopener">GitHub</a>
+      <a id="f-issues" href="#" target="_blank" rel="noopener">Report an issue</a>
+    </nav>
+    <p class="muted">Focus is a personal productivity app by Dhaymine. This website is a separate project and is not affiliated with Sideloadly.</p>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
