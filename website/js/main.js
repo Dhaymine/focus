@@ -88,7 +88,9 @@
     if ((name.includes("mac") || name.includes("darwin")) && (name.endsWith(".zip") || name.endsWith(".tar.gz"))) return { os: "macos", kind: "download.asset.maczip", note: "download.asset.maczipNote", priority: 3 };
     if (name.endsWith(".appimage")) return { os: "linux", kind: "download.asset.appimage", note: "download.asset.appimageNote", priority: 1 };
     if (name.endsWith(".deb")) return { os: "linux", kind: "download.asset.deb", note: "download.asset.debNote", priority: 2 };
-    if (name.endsWith(".pkg.tar.zst")) return { os: "linux", kind: "download.asset.arch", note: "download.asset.archNote", priority: 3 };
+    // Arch packages may be published uncompressed or with different tar compressors.
+    // Accept the standard .pkg.tar suffix and common pacman package variants.
+    if (/\.pkg\.tar(?:\.(?:zst|xz|gz|bz2|lz4))?$/.test(name)) return { os: "linux", kind: "download.asset.arch", note: "download.asset.archNote", priority: 3 };
     if (name.endsWith(".rpm")) return { os: "linux", kind: "download.asset.rpm", note: "download.asset.rpmNote", priority: 4 };
     if ((name.includes("linux") || name.includes("appimage")) && (name.endsWith(".tar.gz") || name.endsWith(".tgz") || name.endsWith(".tar.zst"))) return { os: "linux", kind: "download.asset.archive", note: "download.asset.archiveNote", priority: 5 };
     if (name.endsWith(".msi") || name.endsWith(".msix")) return { os: "windows", kind: "download.asset.installer", format: name.split(".").pop().toUpperCase(), note: "download.asset.installerNote", priority: 2 };
@@ -195,7 +197,8 @@
       const info = osInfo[os];
       const items = groups[os];
       const recommended = os === currentOS;
-      const card = create("article", { class: "download-card" + (recommended ? " is-recommended" : "") });
+      const hasMultipleAssets = items.length > 1;
+      const card = create("article", { class: "download-card" + (recommended ? " is-recommended" : "") + (hasMultipleAssets ? " has-multiple-assets" : "") });
       const icon = create("span", { class: "os-icon" });
       icon.innerHTML = info.icon;
       const status = recommended ? t("download.recommended") : t(info.detailKey);
