@@ -1,42 +1,42 @@
 # Focus website
 
-A static, responsive website for Focus. It uses plain HTML, CSS and JavaScript; there is no framework, package manager or build step.
+A static website for Focus, built with plain HTML, CSS and JavaScript. It has no build step or framework dependency.
 
-## What is included
+The layout follows the same broad product-site structure used by Sideloadly: a compact top navigation, a clear product introduction and download action, a feature overview, a short getting-started section, release notes and FAQs. Focus has its own copy, colors, icons and layout. Both dark and light themes are included.
 
-- Focus-inspired dark interface with a fixed desktop sidebar and a responsive mobile drawer.
-- Locally embedded SVG icons for navigation, features and downloads (no icon CDN).
-- Responsive feature cards based on the current app source tree.
-- Automatic platform highlighting for Windows, Linux and Android.
-- Latest release, direct asset downloads and release notes loaded from the public GitHub Releases API.
-- Screenshot gallery prepared but hidden while `assets/screenshots/screenshots.json` contains an empty `screenshots` array.
+## Publish it
 
-## Publish on GitHub Pages
+1. Replace the existing `website/` folder in the Focus repository with this folder.
+2. Keep the existing `.github/workflows/website.yml` workflow. It does not need to be replaced for this redesign.
+3. Push the change to the `main` branch.
+4. GitHub Pages deploys the site using the existing **Deploy website** workflow.
 
-1. Keep the existing `website/` directory in the root of the Focus repository.
-2. In GitHub, open **Settings → Pages → Build and deployment** and select **GitHub Actions** as the source.
-3. Push changes to `main`. The existing `.github/workflows/website.yml` deploys the `website/` folder.
+The workflow replaces `__REPO__` in `config.js` with the current repository name. GitHub Pages should already be configured to use **GitHub Actions** as its source.
 
-The workflow injects the repository name into `config.js` at deployment. Local previews use `fallbackRepo` in `config.js`.
+## Themes
 
-## Downloads
+The theme button in the header switches between dark and light mode. The selected theme is saved in `localStorage` as `focus-theme`. On a first visit, the site follows the visitor's operating-system color preference.
 
-The website reads the latest public release from the GitHub API, but visitors are not sent to the repository or its Releases page. Download buttons point directly to each matching release asset's `browser_download_url`.
+## Downloads and release notes
 
-Recognized assets:
+The browser requests public release metadata from the GitHub Releases API using the repository in `config.js`. The website uses the release asset's direct `browser_download_url` for each download button. It does not send visitors to the repository or the Releases browsing page to download Focus.
 
-| Platform | Asset types |
+Supported asset types:
+
+| Platform | Asset matching |
 |---|---|
-| Windows | `Focus-Setup-x64.exe`, other `.exe`, `.msi`, `.msix`, Windows `.zip` |
-| Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `.rpm`, Linux `.tar.gz` / `.tgz` |
+| Windows | `Focus-Setup-x64.exe`, `.msi`, `.msix`, other `.exe`, and `*windows*.zip` |
+| Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `.rpm`, and `*linux*.tar.gz` |
 | Android | `.apk` |
 
-Checksums, signatures, `.zsync` and text sidecar files are not displayed as application downloads. Only assets actually attached to the latest release are shown.
+The site highlights the visitor's detected platform when possible. If a release has no asset for a platform, it says so instead of inventing a download link. A new published release appears automatically without a website redeployment. The repository must be public for the browser-side API request to work without authentication.
 
-## Add high-resolution screenshots later
+## Add real application screenshots later
 
-1. Put real PNG, JPG or WebP screenshots in `assets/screenshots/`.
-2. Edit `assets/screenshots/screenshots.json` and add entries:
+The Screenshots section is intentionally hidden while the manifest is empty. It does not show generated mockups or placeholder images.
+
+1. Put real application screenshots in `assets/screenshots/`.
+2. Add them to `assets/screenshots/screenshots.json`, for example:
 
 ```json
 {
@@ -44,33 +44,25 @@ Checksums, signatures, `.zsync` and text sidecar files are not displayed as appl
     {
       "file": "dashboard.png",
       "title": "Dashboard",
-      "caption": "Your study day at a glance"
+      "caption": "Your day at a glance"
     },
     {
       "file": "timer.png",
       "title": "Focus timer",
-      "caption": "A session built around your rhythm"
+      "caption": "A study session with a clear break cycle"
     }
   ]
 }
 ```
 
-The gallery and its sidebar link appear automatically when valid image files are listed and load successfully. Until then, no placeholder or low-resolution screenshot is shown.
+The gallery and its navigation links appear automatically when valid entries are listed.
 
-## Preview locally
+## Test locally
 
-From the repository root:
+From the `website/` directory, temporarily set `repo` in `config.js` to `Dhaymine/focus`, then run:
 
 ```bash
-python -m http.server 8080 --directory website
+python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080`. The local configuration reads releases from `Dhaymine/focus`.
-
-## Files
-
-- `index.html` — website content and layout
-- `css/style.css` — visual design and responsive styles
-- `js/main.js` — navigation, release integration and screenshot gallery
-- `config.js` — repository configuration
-- `assets/` — Focus icons and future screenshots
+Open `http://localhost:8080`. Restore `repo: "__REPO__"` before committing so the deployment workflow can insert the repository automatically.

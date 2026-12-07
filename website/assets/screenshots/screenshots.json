@@ -1,4 +1,4 @@
 {
-  "_help": "The screenshot gallery stays hidden while this list is empty. Add your own high-resolution PNG, JPG or WebP screenshots to this folder, then add entries such as { \"file\": \"dashboard.png\", \"title\": \"Dashboard\", \"caption\": \"Your study day at a glance\" }.",
+  "_help": "Add your real screenshots to this folder, then list them here. Each item: { \"file\": \"timer.png\", \"title\": \"Pomodoro timer\", \"caption\": \"Short description\", \"platform\": \"desktop\" or \"mobile\" }. While the list is empty the Screenshots section stays hidden.",
   "screenshots": []
 }

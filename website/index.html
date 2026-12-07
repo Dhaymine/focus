@@ -1,225 +1,280 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111113">
-  <title>Focus — Make room for what matters</title>
-  <meta name="description" content="Focus brings a customizable study timer, Pomodoro sessions, tasks, timetables, countdowns and progress statistics into one calm workspace for Windows, Linux and Android.">
-  <meta property="og:title" content="Focus — Make room for what matters">
-  <meta property="og:description" content="A focused workspace for your study sessions, tasks, deadlines and progress.">
-  <meta property="og:image" content="assets/icon-512.png">
-  <link rel="icon" href="assets/favicon.ico" sizes="48x48">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="apple-touch-icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus — Make time for what matters</title>
+<meta name="description" content="Focus brings a customizable Pomodoro timer, tasks, weekly planning, countdowns and distraction blocking together for Windows, Linux and Android.">
+<meta name="theme-color" content="#101116">
+<meta property="og:title" content="Focus — Make time for what matters">
+<meta property="og:description" content="A calmer way to study, work and get things done. One focused session at a time.">
+<meta property="og:image" content="assets/icon-512.png">
+<link rel="icon" href="assets/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<script>
+  (() => {
+    try {
+      const saved = localStorage.getItem('focus-theme');
+      const preferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = saved || preferred;
+    } catch (_) {
+      document.documentElement.dataset.theme = 'dark';
+    }
+  })();
+</script>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+<a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Reusable, locally rendered Lucide-style icons. No icon CDN is required. -->
-  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></symbol>
-    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M12 9v4l2.7 1.8M9 2h6M12 2v2.5M18.2 6.8l1.3-1.3"/></symbol>
-    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 8.5"/></symbol>
-    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3M8 16.5h3M14 13h2"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11h4v9zM10 20V4h4v16zM16 20v-7h4v7z"/></symbol>
-    <symbol id="i-calendar-clock" viewBox="0 0 24 24"><rect x="3" y="4.5" width="13" height="16" rx="2"/><path d="M7 2.5v4M12 2.5v4M3 9h13M7 13h5"/><circle cx="18" cy="17" r="4"/><path d="M18 15v2l1.4 1"/></symbol>
-    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3.5 13v-1a8.5 8.5 0 0 1 17 0v1M3.5 13v5a2 2 0 0 0 2 2H7v-8H5.5a2 2 0 0 0-2 1zM20.5 13v5a2 2 0 0 1-2 2H17v-8h1.5a2 2 0 0 1 2 1z"/></symbol>
-    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a5 5 0 0 1-.5-10A6.5 6.5 0 0 1 19 10a4.3 4.3 0 0 1-.5 8.5z"/><path d="M12 12v7m-3-3 3 3 3-3"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></symbol>
-    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3C21 7 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01M17 11h.01"/></symbol>
-    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
-    <symbol id="i-zap" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-7z"/></symbol>
-    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol>
-    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
-    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m6 0h4"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2"/><path d="M10 5h4M11 18.5h2"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20M8 7h8M8 10h6"/></symbol>
-    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a5 5 0 0 1 0 6M19 5a10 10 0 0 1 0 14"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 9a7 7 0 0 1 12-2l2 5M4 12l2 5a7 7 0 0 0 12-2"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
-    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
-    <symbol id="i-checks" viewBox="0 0 24 24"><path d="m3 7 2 2 4-4M3 17l2 2 4-4M11 7h10M11 17h10"/></symbol>
-    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 8a15 15 0 0 1 19.5-.8M5 11a10 10 0 0 1 9.5-1.8M8.5 14.5a5 5 0 0 1 4-.8M12 19h.01M3 3l18 18"/></symbol>
-  </svg>
+<header class="site-header" id="top">
+  <div class="container nav-row">
+    <a class="brand" href="#top" aria-label="Focus home">
+      <img src="assets/icon-64.png" onerror="this.src='assets/favicon.png'" width="36" height="36" alt="">
+      <span>focus</span>
+    </a>
 
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
-      <a class="brand" href="#home" aria-label="Focus home">
-        <span class="brand-mark"><img src="assets/icon-64.png" alt=""></span>
-        <span class="brand-name">focus<span class="brand-period">.</span></span>
-      </a>
-      <div class="side-label">Workspace</div>
-      <nav class="side-nav" aria-label="Workspace">
-        <a class="side-link active" href="#home" data-section="home"><svg><use href="#i-home"/></svg><span>Home</span></a>
-        <a class="side-link" href="#focus-timer" data-section="focus-timer"><svg><use href="#i-timer"/></svg><span>Focus Timer</span></a>
-        <a class="side-link" href="#tasks" data-section="tasks"><svg><use href="#i-check-circle"/></svg><span>Tasks</span></a>
-        <a class="side-link" href="#timetable" data-section="timetable"><svg><use href="#i-calendar"/></svg><span>Timetable</span></a>
-        <a class="side-link" href="#deadlines" data-section="deadlines"><svg><use href="#i-calendar-clock"/></svg><span>Deadlines</span></a>
-        <a class="side-link" href="#statistics" data-section="statistics"><svg><use href="#i-chart"/></svg><span>Statistics</span></a>
-      </nav>
-      <div class="side-label side-label-spaced">Discover</div>
-      <nav class="side-nav" aria-label="Discover">
-        <a class="side-link" href="#features" data-section="features"><svg><use href="#i-sparkles"/></svg><span>All Features</span></a>
-        <a class="side-link" id="shots-nav" href="#screenshots" data-section="screenshots" hidden><svg><use href="#i-monitor"/></svg><span>Screenshots</span></a>
-        <a class="side-link" href="#sounds" data-section="sounds"><svg><use href="#i-headphones"/></svg><span>Ambient Sounds</span></a>
-        <a class="side-link" href="#sync" data-section="sync"><svg><use href="#i-cloud"/></svg><span>Sync & Backup</span></a>
-        <a class="side-link" href="#download" data-section="download"><svg><use href="#i-download"/></svg><span>Download</span></a>
-        <a class="side-link" href="#changelog" data-section="changelog"><svg><use href="#i-refresh"/></svg><span>What's New</span></a>
-        <a class="side-link" href="#faq" data-section="faq"><svg><use href="#i-book"/></svg><span>FAQ</span></a>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="sidebar-note"><span class="status-dot"></span><span>Make time for what matters.</span></div>
-        <div class="sidebar-foot"><span>FOCUS</span><span class="version-text" id="side-version">Your study companion</span></div>
-      </div>
-    </aside>
+    <nav class="main-nav" id="menu" aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#changelog">What's new</a>
+      <a href="#faq">FAQ</a>
+      <a href="#screenshots" id="nav-shots" hidden>Screenshots</a>
+    </nav>
 
-    <div class="mobile-backdrop" id="mobile-backdrop"></div>
-    <main class="main-content" id="main">
-      <header class="topbar">
-        <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
-        <div class="topbar-context"><span class="context-kicker">YOUR PERSONAL WORKSPACE</span><span class="context-title">A little more focus. A lot more progress.</span></div>
-        <a class="topbar-download" href="#download"><svg><use href="#i-download"/></svg><span>Get Focus</span></a>
-      </header>
-
-      <div class="page-content">
-        <section class="welcome-banner" id="home">
-          <div class="welcome-copy">
-            <div class="eyebrow"><span class="eyebrow-dot"></span><span id="hero-version">A calmer way to get things done</span></div>
-            <h1>Make room for<br><span>what matters.</span></h1>
-            <p>One thoughtful space for your study sessions, daily tasks, deadlines and progress. Less distraction, more meaningful work.</p>
-            <div class="hero-actions">
-              <a class="primary-button" id="hero-dl" href="#download"><svg><use href="#i-download"/></svg><span>Download Focus</span><svg class="button-arrow"><use href="#i-arrow"/></svg></a>
-              <a class="secondary-button" href="#features">Explore features <svg><use href="#i-arrow"/></svg></a>
-            </div>
-            <div class="hero-footnote" id="hero-note"><span class="tiny-check"><svg><use href="#i-check-circle"/></svg></span>Works offline. Your routine, your pace.</div>
-          </div>
-          <div class="hero-art" aria-hidden="true">
-            <div class="art-glow"></div>
-            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-            <div class="timer-art">
-              <svg class="timer-svg" viewBox="0 0 240 240"><circle class="timer-track" cx="120" cy="120" r="102"/><circle class="timer-progress" cx="120" cy="120" r="102"/></svg>
-              <div class="timer-center"><span class="timer-caption">TIME TO FOCUS</span><strong id="art-time">25:00</strong><span class="timer-state"><i></i> Deep work</span></div>
-            </div>
-            <div class="art-chip chip-top"><span class="chip-icon"><svg><use href="#i-checks"/></svg></span><span><b>One thing at a time</b><small>Stay in your rhythm</small></span></div>
-            <div class="art-chip chip-bottom"><span class="chip-icon chip-icon-blue"><svg><use href="#i-target"/></svg></span><span><b>Progress that adds up</b><small>Every focused minute counts</small></span></div>
-            <div class="art-spark spark-a"></div><div class="art-spark spark-b"></div>
-          </div>
-          <div class="banner-bottom"><span>PLAN WITH INTENTION</span><span class="banner-line"></span><span>FOCUS WITH PURPOSE</span></div>
-        </section>
-
-        <section class="quick-strip" aria-label="Focus at a glance">
-          <div class="quick-item"><span class="quick-icon purple"><svg><use href="#i-timer"/></svg></span><span><b>Focus sessions</b><small>Build a steady rhythm</small></span></div>
-          <div class="quick-item"><span class="quick-icon blue"><svg><use href="#i-check-circle"/></svg></span><span><b>Daily tasks</b><small>Know what comes next</small></span></div>
-          <div class="quick-item"><span class="quick-icon violet"><svg><use href="#i-chart"/></svg></span><span><b>Clear progress</b><small>See how far you've come</small></span></div>
-        </section>
-
-        <section class="content-section" id="features">
-          <div class="section-heading">
-            <div><span class="section-overline">MADE FOR YOUR FLOW</span><h2>Everything in its right place.</h2><p>All the essentials for a more intentional day, brought together in one workspace.</p></div>
-            <span class="section-count">01 <i>/</i> FEATURES</span>
-          </div>
-          <div class="feature-grid">
-            <article class="feature-card feature-card-highlight" id="focus-timer">
-              <div class="feature-top"><span class="feature-icon purple-bg"><svg><use href="#i-timer"/></svg></span><span class="feature-index">01</span></div>
-              <h3>Focus Timer</h3><p>Shape your study sessions with adjustable focus and break lengths, repeating cycles, custom sounds and a timer that keeps its place.</p><span class="feature-tag">POMODORO · CUSTOM ROUTINES</span>
-            </article>
-            <article class="feature-card" id="focus-mode">
-              <div class="feature-top"><span class="feature-icon blue-bg"><svg><use href="#i-shield"/></svg></span><span class="feature-index">02</span></div>
-              <h3>Focus Mode</h3><p>Choose selected apps or websites to block using the controls supported by your platform, with optional strict mode.</p><span class="feature-tag">FEWER DISTRACTIONS</span>
-            </article>
-            <article class="feature-card" id="tasks">
-              <div class="feature-top"><span class="feature-icon violet-bg"><svg><use href="#i-check-circle"/></svg></span><span class="feature-index">03</span></div>
-              <h3>Daily Tasks</h3><p>Break your workload into manageable tasks, organize priorities and subtasks, and keep your next action clear.</p><span class="feature-tag">PLAN · PRIORITIZE · DO</span>
-            </article>
-            <article class="feature-card" id="timetable">
-              <div class="feature-top"><span class="feature-icon blue-bg"><svg><use href="#i-calendar"/></svg></span><span class="feature-index">04</span></div>
-              <h3>Weekly Timetable</h3><p>Map your week into time slots, use color to organize activities and give your routine a clear shape.</p><span class="feature-tag">A PLAN YOU CAN SEE</span>
-            </article>
-            <article class="feature-card" id="deadlines">
-              <div class="feature-top"><span class="feature-icon red-bg"><svg><use href="#i-calendar-clock"/></svg></span><span class="feature-index">05</span></div>
-              <h3>Countdowns & Deadlines</h3><p>Keep exams and important dates in view with multiple countdowns, plus supported home-screen and mini-window views.</p><span class="feature-tag">KEEP THE DATE IN SIGHT</span>
-            </article>
-            <article class="feature-card" id="statistics">
-              <div class="feature-top"><span class="feature-icon green-bg"><svg><use href="#i-chart"/></svg></span><span class="feature-index">06</span></div>
-              <h3>Progress Statistics</h3><p>Review your study time, completed sessions and task progress with clear summaries and interactive charts.</p><span class="feature-tag">NOTICE YOUR PROGRESS</span>
-            </article>
-            <article class="feature-card" id="sounds">
-              <div class="feature-top"><span class="feature-icon amber-bg"><svg><use href="#i-headphones"/></svg></span><span class="feature-index">07</span></div>
-              <h3>Ambient Sounds</h3><p>Add a gentle background sound while you work and choose timer sounds that fit your preferences.</p><span class="feature-tag">MAKE SPACE TO CONCENTRATE</span>
-            </article>
-            <article class="feature-card" id="appearance">
-              <div class="feature-top"><span class="feature-icon pink-bg"><svg><use href="#i-palette"/></svg></span><span class="feature-index">08</span></div>
-              <h3>Your Look & Feel</h3><p>Personalize the timer's appearance and make your focus space feel like your own.</p><span class="feature-tag">A SPACE THAT FEELS RIGHT</span>
-            </article>
-            <article class="feature-card" id="sync">
-              <div class="feature-top"><span class="feature-icon cyan-bg"><svg><use href="#i-cloud"/></svg></span><span class="feature-index">09</span></div>
-              <h3>Offline, Sync & Backup</h3><p>Use core features offline. When you choose, configure optional cloud sync and manage backups of your data.</p><span class="feature-tag">YOUR DATA, YOUR CHOICE</span>
-            </article>
-          </div>
-        </section>
-
-        <section class="rhythm-panel" aria-label="A simple study rhythm">
-          <div class="rhythm-text"><span class="section-overline">SMALL STEPS, REAL MOMENTUM</span><h2>Find your rhythm.<br><span>Protect your attention.</span></h2><p>Start with one session. Take a real break. Come back to the next thing with a little more clarity.</p><a class="text-link" href="#download">Make your next session count <svg><use href="#i-arrow"/></svg></a></div>
-          <div class="rhythm-steps"><div class="rhythm-step"><span class="step-number">01</span><span class="step-symbol"><svg><use href="#i-target"/></svg></span><span><b>Choose one thing</b><small>Give your attention a direction.</small></span></div><div class="rhythm-connector"></div><div class="rhythm-step"><span class="step-number">02</span><span class="step-symbol"><svg><use href="#i-timer"/></svg></span><span><b>Set your session</b><small>Work in a rhythm that suits you.</small></span></div><div class="rhythm-connector"></div><div class="rhythm-step"><span class="step-number">03</span><span class="step-symbol"><svg><use href="#i-check-circle"/></svg></span><span><b>Notice your progress</b><small>Let small wins build over time.</small></span></div></div>
-        </section>
-
-        <!-- The gallery stays hidden until real screenshots are added to its manifest. -->
-        <section class="content-section screenshot-section" id="screenshots" hidden>
-          <div class="section-heading"><div><span class="section-overline">A CLOSER LOOK</span><h2>See Focus in action.</h2><p>Real screens from the Focus app.</p></div><span class="section-count">02 <i>/</i> GALLERY</span></div>
-          <div class="screenshots-grid" id="shots"></div>
-        </section>
-
-        <section class="content-section download-section" id="download">
-          <div class="section-heading download-heading"><div><span class="section-overline">READY WHEN YOU ARE</span><h2>Your next focused day starts here.</h2><p>Choose your platform. The latest available build is fetched automatically.</p></div><span class="section-count">DOWNLOAD <i>/</i> FOCUS</span></div>
-          <div class="release-summary" id="release-summary" hidden><span class="release-pulse"></span><span><b id="release-version">Latest release</b><small id="release-meta">Release information</small></span><span class="release-live">LATEST BUILD</span></div>
-          <div class="download-grid" id="download-grid" aria-live="polite">
-            <article class="download-card"><div class="download-skeleton"></div></article><article class="download-card"><div class="download-skeleton"></div></article><article class="download-card"><div class="download-skeleton"></div></article>
-          </div>
-          <p class="download-status" id="download-status">Checking for the latest version…</p>
-          <div class="platform-footnote"><svg><use href="#i-lock"/></svg><span>Downloads start directly from this page. You don't need to browse GitHub.</span></div>
-        </section>
-
-        <section class="content-section privacy-section" id="privacy">
-          <div class="privacy-icon"><svg><use href="#i-shield"/></svg></div>
-          <div><span class="section-overline">PRIVATE BY DESIGN</span><h2>Your focus is personal.</h2><p>Focus is designed to work offline for its core features. Optional sync is something you choose to configure. App blocking is handled locally by the platform-specific features in the app.</p></div>
-          <div class="privacy-points"><span><svg><use href="#i-check-circle"/></svg>Offline-first essentials</span><span><svg><use href="#i-check-circle"/></svg>Optional sync</span><span><svg><use href="#i-check-circle"/></svg>Local focus controls</span></div>
-        </section>
-
-        <section class="content-section changelog-section" id="changelog">
-          <div class="section-heading"><div><span class="section-overline">EVOLVING WITH YOU</span><h2>What's new in Focus.</h2><p>Release notes appear here automatically when a new version is published.</p></div><span class="section-count">UPDATES</span></div>
-          <div class="changelog-list" id="cl-list"><div class="changelog-empty">Loading release notes…</div></div>
-        </section>
-
-        <section class="content-section faq-section" id="faq">
-          <div class="section-heading"><div><span class="section-overline">GOOD TO KNOW</span><h2>Questions, answered.</h2><p>A few details before you get started.</p></div><span class="section-count">FAQ</span></div>
-          <div class="faq-list">
-            <details><summary>Is Focus free to use?</summary><p>Focus is distributed through its public project releases. Check the latest release for the available builds.</p></details>
-            <details><summary>Which platforms are supported?</summary><p>The current website download options cover Windows, Linux and Android. Only builds attached to the latest release are shown.</p></details>
-            <details><summary>Can I use Focus without an internet connection?</summary><p>Yes. Core features are designed to work offline. Optional cloud synchronization requires configuration.</p></details>
-            <details><summary>How do I install the Android version?</summary><p>Download the APK, open it on your Android device, and follow the installation prompt. Android may ask you to allow installs from the browser or file manager you used.</p></details>
-            <details><summary>How do I install the Windows version?</summary><p>Download the Windows installer when it is available in the latest release, then open it and follow the setup wizard. If only a portable build is published, that option will be labelled accordingly.</p></details>
-            <details><summary>How do updates work?</summary><p>The website checks the project's latest published release each time it loads. Download the newest build to update your installation.</p></details>
-            <details><summary>Does Focus support iOS or macOS?</summary><p>They are not listed as supported downloads on this website. The download area only displays platforms with supported release assets.</p></details>
-          </div>
-        </section>
-
-        <footer class="site-footer">
-          <div class="footer-brand"><span class="brand-mark"><img src="assets/icon-64.png" alt=""></span><span>focus<span class="brand-period">.</span></span></div>
-          <p>Make room for what matters.</p>
-          <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#download">Download</a><a href="#changelog">What's new</a><a href="#faq">FAQ</a></nav>
-          <span class="copyright">© <span id="year"></span> Focus. Built for more intentional days.</span>
-        </footer>
-      </div>
-    </main>
+    <div class="nav-actions">
+      <button class="theme-toggle" id="theme" type="button" aria-label="Switch to light mode" title="Switch theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.3 15.4A8.5 8.5 0 0 1 8.6 3.7 8.7 8.7 0 1 0 20.3 15.4Z"/></svg>
+      </button>
+      <a class="button button-small button-primary nav-download" href="#download">Download <span aria-hidden="true">↗</span></a>
+      <button class="menu-toggle" id="burger" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="menu">
+        <span></span><span></span>
+      </button>
+    </div>
   </div>
+</header>
 
-  <script src="config.js"></script>
-  <script src="js/main.js"></script>
+<main id="main">
+  <section class="hero">
+    <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+    <div class="container hero-content">
+      <a class="release-chip" href="#download"><span class="status-dot"></span><span id="hero-version">A little more focus. A lot more progress.</span><span class="chip-arrow" aria-hidden="true">→</span></a>
+      <div class="hero-logo-wrap" aria-hidden="true">
+        <img src="assets/icon-192.png" width="82" height="82" alt="">
+      </div>
+      <h1>Make time for<br><span>what matters.</span></h1>
+      <p class="hero-copy">A calmer way to study, work and get things done. Bring your timer, tasks, plans and progress together — then give one thing your full attention.</p>
+      <div class="hero-actions">
+        <a class="button button-primary button-large" id="hero-dl" href="#download">Download Focus <span aria-hidden="true">↓</span></a>
+        <a class="button button-secondary button-large" href="#features">Explore features</a>
+      </div>
+      <p class="hero-note" id="hero-note">Free to download · Windows, Linux and Android</p>
+      <div class="platform-list" aria-label="Supported platforms">
+        <span class="platform-label">Available for</span>
+        <span class="platform-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5 10.8 3v8H3zm9.2-1.7L21 1v10h-8.8zM3 13h7.8v8L3 19.5zm9.2 0H21v10l-8.8-1.8z"/></svg>Windows</span>
+        <span class="platform-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4a9.6 9.6 0 1 0 0 19.2 9.6 9.6 0 0 0 0-19.2Zm-1.1 15.2-4.2-4.2 1.5-1.5 2.7 2.7 6-6 1.5 1.5Z"/></svg>Linux</span>
+        <span class="platform-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 2.5 8.8 5A8 8 0 0 1 12 4.3c1.2 0 2.3.3 3.2.7l1.6-2.5.9.5-1.5 2.4a7 7 0 0 1 3.5 5.8H4.3a7 7 0 0 1 3.5-5.8L6.3 3zm.3 7.2a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Zm9 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6ZM4.3 12.2h15.4v6.1a2 2 0 0 1-2 2H6.3a2 2 0 0 1-2-2zm-2.2 0h1.3v5.3H2.1a1.3 1.3 0 0 1-1.3-1.3v-2.7a1.3 1.3 0 0 1 1.3-1.3Zm18.5 0h1.3a1.3 1.3 0 0 1 1.3 1.3v2.7a1.3 1.3 0 0 1-1.3 1.3h-1.3zM8 20.5h2v2H8zm6 0h2v2h-2z"/></svg>Android</span>
+      </div>
+    </div>
+    <div class="hero-bottom-line" aria-hidden="true"></div>
+  </section>
+
+  <section class="intro-strip">
+    <div class="container intro-strip-inner">
+      <span class="strip-mark">✳</span>
+      <p>Less switching. Fewer distractions. <strong>More meaningful progress.</strong></p>
+      <a href="#how">See how Focus works <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="section features-section" id="features">
+    <div class="container">
+      <div class="section-heading">
+        <span class="eyebrow">Made for your momentum</span>
+        <h2>Everything you need to<br><span>find your focus.</span></h2>
+        <p>Simple tools that work together, so you can spend less time organizing and more time doing.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card feature-card-highlight">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M9 2h6M12 2v2M18.2 6.8l1.3-1.3"/></svg></div>
+          <h3>Pomodoro timer</h3>
+          <p>Build a rhythm that works for you. Customize study and break lengths, cycles, sounds and timer appearance.</p>
+          <span class="feature-tag">Make time count</span>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 4.7-3.2 7.7-8 9.5-4.8-1.8-8-4.8-8-9.5V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div>
+          <h3>Focus mode</h3>
+          <p>Block selected apps or distracting websites while you work. Availability and controls vary by platform.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M8 11h8M8 15h5"/><path d="m7.5 11 .8.8 1.4-1.6"/></svg></div>
+          <h3>Daily tasks</h3>
+          <p>Keep priorities, subtasks and reminders in one clear list. Track the time you spend along the way.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M7 2v4M17 2v4M3 9h18M7 13h3M7 17h7"/></svg></div>
+          <h3>Weekly timetable</h3>
+          <p>Shape your week with time slots, colors and presets. See what deserves your attention next.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3.5 2M9 2.5h6M12 2.5V4"/></svg></div>
+          <h3>Countdowns</h3>
+          <p>Keep exams and important dates in sight with multiple countdowns, plus supported widgets and mini windows.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18M5 17V9h3v8zm6 0V4h3v13zm6 0v-5h3v5z"/></svg></div>
+          <h3>Progress statistics</h3>
+          <p>Understand your study habits with charts, completed sessions, streaks and daily progress.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a5 5 0 0 1 0 6M19.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></div>
+          <h3>Sounds & ambience</h3>
+          <p>Choose timer alerts and ambient sounds to create a study atmosphere that feels right.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/><circle cx="12" cy="12" r="8.7"/></svg></div>
+          <h3>Your space, your style</h3>
+          <p>Personalize timer backgrounds and sounds, and choose the look and language that suit you.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5A3.5 3.5 0 0 1 8.5 4H18a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9.5a3.5 3.5 0 0 0 0-7H9"/><path d="m8 2 2 2-2 2M16 16l-2 2 2 2"/></svg></div>
+          <h3>Offline first</h3>
+          <p>Your core tools work without an account or internet connection. Optional sync can be configured separately.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section screenshot-section" id="screenshots" hidden>
+    <div class="container">
+      <div class="section-heading section-heading-left">
+        <span class="eyebrow">A look inside</span>
+        <h2>See Focus <span>in action.</span></h2>
+        <p>Real screens from the app.</p>
+      </div>
+      <div class="screenshot-grid" id="shots"></div>
+    </div>
+  </section>
+
+  <section class="section how-section" id="how">
+    <div class="container">
+      <div class="section-heading">
+        <span class="eyebrow">A fresh start is four steps away</span>
+        <h2>Get set up.<br><span>Get in the zone.</span></h2>
+        <p>No complicated setup. Bring your routine together and start with one focused session.</p>
+      </div>
+      <ol class="steps-grid">
+        <li class="step-card"><span class="step-number">01</span><div class="step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg></div><h3>Download Focus</h3><p>Choose the version for Windows, Linux or Android.</p></li>
+        <li class="step-card"><span class="step-number">02</span><div class="step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 3V2h6v1M8 12l2.5 2.5L16 9"/></svg></div><h3>Install & open</h3><p>Install the app and open your personal focus space.</p></li>
+        <li class="step-card"><span class="step-number">03</span><div class="step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M7 2v6M17 2v6M5 10h14v10H5zM8 14h3M8 17h6"/></svg></div><h3>Plan your day</h3><p>Set your sessions, add tasks and keep important dates close.</p></li>
+        <li class="step-card"><span class="step-number">04</span><div class="step-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 4.7-3.2 7.7-8 9.5-4.8-1.8-8-4.8-8-9.5V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div><h3>Find your focus</h3><p>Start a session and give your attention to what matters.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="privacy-band">
+    <div class="container privacy-inner">
+      <div class="privacy-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg></div>
+      <div><span class="eyebrow">Your work stays yours</span><h2>Focus on your work.<br><span>Not your data.</span></h2><p>Focus is built to work offline. Your information stays on your device unless you choose to configure optional synchronization.</p></div>
+      <a class="text-link" href="#faq">Learn about privacy <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="section download-section" id="download">
+    <div class="container">
+      <div class="section-heading">
+        <span class="eyebrow">Your next focused session starts here</span>
+        <h2>Ready when <span>you are.</span></h2>
+        <p id="dl-sub">Find the right version for your device. Downloads come directly from the latest Focus release.</p>
+      </div>
+
+      <div class="release-summary" id="release-bar" hidden>
+        <span class="release-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg></span>
+        <div><strong id="rb-ver">Latest Focus release</strong><span id="rb-meta">Checking release details…</span></div>
+        <span class="release-live"><span></span> Latest version</span>
+      </div>
+
+      <div class="download-grid" id="dl-grid" aria-live="polite">
+        <div class="download-skeleton"></div><div class="download-skeleton"></div><div class="download-skeleton"></div>
+      </div>
+      <div class="download-error" id="dl-error" hidden></div>
+
+      <details class="linux-help">
+        <summary>Need help installing on Linux?</summary>
+        <div class="linux-help-body">
+          <p><strong>AppImage</strong> — make it executable, then run it:</p>
+          <pre><code>chmod +x FOCUS-*-x86_64.AppImage
+./FOCUS-*-x86_64.AppImage</code></pre>
+          <p><strong>DEB</strong> — install on Ubuntu, Linux Mint or Debian:</p>
+          <pre><code>sudo apt install ./focus_*_amd64.deb</code></pre>
+          <p><strong>Arch Linux</strong> — install with pacman:</p>
+          <pre><code>sudo pacman -U focus-*-x86_64.pkg.tar.zst</code></pre>
+          <p class="muted">Packages are built for x86_64. X11 and Wayland are supported.</p>
+        </div>
+      </details>
+      <p class="download-footnote">Choose your platform above. The download starts directly — no repository browsing required.</p>
+    </div>
+  </section>
+
+  <section class="section changelog-section" id="changelog">
+    <div class="container narrow-container">
+      <div class="section-heading section-heading-left">
+        <span class="eyebrow">Always moving forward</span>
+        <h2>What's <span>new?</span></h2>
+        <p>Recent improvements and updates from the latest releases.</p>
+      </div>
+      <div id="cl-list" class="changelog-list"><div class="download-skeleton changelog-skeleton"></div></div>
+    </div>
+  </section>
+
+  <section class="section faq-section" id="faq">
+    <div class="container narrow-container">
+      <div class="section-heading section-heading-left">
+        <span class="eyebrow">Good to know</span>
+        <h2>Questions, <span>answered.</span></h2>
+      </div>
+      <div class="faq-list">
+        <details><summary>Is Focus free?</summary><p>Yes. Focus is free to download. No account is required for the core features.</p></details>
+        <details><summary>Which platforms are supported?</summary><p>Focus currently provides releases for Windows, Linux (x86_64) and Android. No iOS or macOS release is published at this time.</p></details>
+        <details><summary>Does Focus work offline?</summary><p>Yes. The core timer, tasks, timetable, countdowns and statistics work locally. Optional synchronization is separate and requires configuration.</p></details>
+        <details><summary>How does focus mode block distractions?</summary><p>Blocking methods depend on the platform. Focus uses Android's local VPN-based app blocking, Windows firewall rules, and Linux tools for supported app and website blocking.</p></details>
+        <details><summary>How do I install the Android version?</summary><p>Download the APK directly, open it on your Android device, and approve installation when Android asks for permission.</p></details>
+        <details><summary>Why does Windows show a security warning?</summary><p>The installer is not currently code-signed, so Windows SmartScreen may show a warning. You can review the source and release details before choosing whether to proceed.</p></details>
+        <details><summary>Will my data be uploaded?</summary><p>Not by default. Focus is offline-first. Optional synchronization can be configured separately; local data remains on your device unless you choose to sync it.</p></details>
+        <details><summary>How do I get the latest version?</summary><p>Visit this page and use the download button for your platform. The website checks the latest published release automatically.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final-cta">
+    <div class="container final-cta-inner">
+      <img src="assets/icon-64.png" width="44" height="44" alt="" loading="lazy">
+      <h2>One thing at a time.<br><span>That's how progress happens.</span></h2>
+      <p>Make a little space for what matters today.</p>
+      <a class="button button-primary button-large" href="#download">Get Focus <span aria-hidden="true">↓</span></a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-main">
+    <div class="footer-brand-block">
+      <a class="brand" href="#top"><img src="assets/icon-64.png" width="32" height="32" alt=""><span>focus</span></a>
+      <p>Make time for what matters.</p>
+    </div>
+    <div class="footer-links">
+      <div><strong>Explore</strong><a href="#features">Features</a><a href="#how">How it works</a><a href="#changelog">What's new</a></div>
+      <div><strong>Get Focus</strong><a href="#download">Downloads</a><a href="#faq">FAQ</a><a href="#screenshots" id="footer-shots" hidden>Screenshots</a></div>
+    </div>
+  </div>
+  <div class="container footer-bottom"><span>© <span id="year">2026</span> Focus. Made for better focus.</span><a href="#top">Back to top ↑</a></div>
+</footer>
+
+<script src="config.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>
