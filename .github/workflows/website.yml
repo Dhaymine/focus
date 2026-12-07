@@ -29,14 +29,18 @@ jobs:
       - uses: actions/configure-pages@v5
 
       # Tell the site which repository to read releases from.
-      # Versions, downloads and the changelog are fetched live in the visitor's
-      # browser from the GitHub Releases API, so new releases show up without a redeploy.
       - name: Set repository in config.js
         run: sed -i "s#__REPO__#${GITHUB_REPOSITORY}#" website/config.js
 
-      - uses: actions/upload-pages-artifact@v3
+      # Use a unique artifact name so deploy-pages selects this website build
+      # even if another workflow uploads an artifact named github-pages.
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
         with:
+          name: focus-site-pages
           path: website
 
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: focus-site-pages
