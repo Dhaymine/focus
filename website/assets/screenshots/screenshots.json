@@ -1,4 +1,20 @@
 {
-  "_help": "Add your real screenshots to this folder, then list them here. Each item: { \"file\": \"timer.png\", \"title\": \"Pomodoro timer\", \"caption\": \"Short description\", \"platform\": \"desktop\" or \"mobile\" }. While the list is empty the Screenshots section stays hidden.",
-  "screenshots": []
+  "screenshots": [
+    {
+      "file": "dashboard.webp",
+      "title": "Dashboard",
+      "caption": "Your day at a glance.",
+      "titleKey": "shot.dashboard.title",
+      "captionKey": "shot.dashboard.caption",
+      "platform": "desktop"
+    },
+    {
+      "file": "focus-timer.webp",
+      "title": "Focus timer",
+      "caption": "A focused study session with a clear break cycle.",
+      "titleKey": "shot.timer.title",
+      "captionKey": "shot.timer.caption",
+      "platform": "desktop"
+    }
+  ]
 }

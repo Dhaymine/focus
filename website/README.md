@@ -2,7 +2,7 @@
 
 A static website for Focus, built with plain HTML, CSS and JavaScript. It has no build step or framework dependency.
 
-The layout follows the same broad product-site structure used by Sideloadly: a compact top navigation, a clear product introduction and download action, a feature overview, a short getting-started section, release notes and FAQs. Focus has its own copy, colors, icons and layout. Both dark and light themes are included.
+The layout follows the same broad product-site structure used by Sideloadly: a compact top navigation, a clear product introduction and download action, a feature overview, a short getting-started section, release notes and FAQs. Focus has its own copy, colors, icons and layout. Both dark and light themes are included. The site supports English, Arabic (RTL), Spanish, and French.
 
 ## Publish it
 
@@ -13,7 +13,10 @@ The layout follows the same broad product-site structure used by Sideloadly: a c
 
 The workflow replaces `__REPO__` in `config.js` with the current repository name. GitHub Pages should already be configured to use **GitHub Actions** as its source.
 
-## Themes
+## Languages and themes
+
+The site detects the browser language on the first visit (English, Arabic, Spanish, or French) and remembers the visitor's choice in `localStorage` as `focus-language`. Arabic switches the document to RTL. The language selector remains available in the header.
+
 
 The theme button in the header switches between dark and light mode. The selected theme is saved in `localStorage` as `focus-theme`. On a first visit, the site follows the visitor's operating-system color preference.
 
@@ -25,18 +28,18 @@ Supported asset types:
 
 | Platform | Asset matching |
 |---|---|
-| Windows | `Focus-Setup-x64.exe`, `.msi`, `.msix`, other `.exe`, and `*windows*.zip` |
-| Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `.rpm`, and `*linux*.tar.gz` |
+| Windows | Setup or installer `.exe`, `.msi`, `.msix`, other `.exe`, and Windows-named `.zip` |
+| Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `.rpm`, and Linux-named `.tar.gz`, `.tgz`, or `.tar.zst` |
 | Android | `.apk` |
+| macOS | `.dmg`, `.pkg`, or macOS-named `.zip` / `.tar.gz` (only shown when an asset exists) |
 
-The site highlights the visitor's detected platform when possible. If a release has no asset for a platform, it says so instead of inventing a download link. A new published release appears automatically without a website redeployment. The repository must be public for the browser-side API request to work without authentication.
+The site detects Windows, Linux, Android, and macOS. It highlights the visitor's detected platform and makes the main download buttons point directly to the best matching asset. macOS is only shown when an actual macOS asset is published (or the visitor is on macOS). If a release has no asset for a platform, it says so instead of inventing a download link. For each platform, the site selects the newest release that includes compatible assets, and displays all supported installer formats from that release. A new published release appears automatically without a website redeployment. The repository must be public for the browser-side API request to work without authentication.
 
-## Add real application screenshots later
+## Application screenshots
 
-The Screenshots section is intentionally hidden while the manifest is empty. It does not show generated mockups or placeholder images.
+The website includes two real Focus screenshots in `assets/screenshots/` (`dashboard.webp` and `focus-timer.webp`). They are shown in a responsive gallery and open in an accessible enlarged preview when clicked.
 
-1. Put real application screenshots in `assets/screenshots/`.
-2. Add them to `assets/screenshots/screenshots.json`, for example:
+To add more real screenshots, put the image files in `assets/screenshots/` and list them in `assets/screenshots/screenshots.json`, for example:
 
 ```json
 {
@@ -55,7 +58,7 @@ The Screenshots section is intentionally hidden while the manifest is empty. It 
 }
 ```
 
-The gallery and its navigation links appear automatically when valid entries are listed.
+The gallery and its navigation links appear automatically when valid entries are listed. The `titleKey` and `captionKey` fields can reference translations in `js/i18n.js` so captions change with the selected language.
 
 ## Test locally
 
