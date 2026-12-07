@@ -80,8 +80,9 @@
     if (n.endsWith(".pkg.tar.zst")) return { os: "linux", kind: "Arch package", note: "Arch Linux (pacman -U)" };
     if (n.endsWith(".rpm")) return { os: "linux", kind: "RPM", note: "Fedora, openSUSE" };
     if (n.includes("linux") && (n.endsWith(".tar.gz") || n.endsWith(".tgz"))) return { os: "linux", kind: "Portable tar.gz", note: "Extract and run" };
+    if (n === "focus-setup-x64.exe") return { os: "windows", kind: "Installer", note: "Setup wizard for Windows 10/11 (64-bit)", primary: true };
     if (n.endsWith(".exe") || n.endsWith(".msi") || n.endsWith(".msix")) return { os: "windows", kind: n.split(".").pop().toUpperCase(), note: "Windows installer" };
-    if (n.includes("windows") && n.endsWith(".zip")) return { os: "windows", kind: "Portable ZIP", note: "Unzip and run focus.exe" };
+    if (n.includes("windows") && n.endsWith(".zip")) return { os: "windows", kind: "Portable ZIP", note: "No install: unzip and run focus.exe" };
     return null;
   }
 
@@ -122,6 +123,8 @@
   function renderDownloads(rel) {
     const groups = { windows: [], linux: [], android: [] };
     for (const a of rel.assets) { const c = classify(a); if (c) groups[c.os].push({ a, c }); }
+    // The installer is the main Windows download; the ZIP stays as a secondary option.
+    groups.windows.sort((x, y) => (y.c.primary ? 1 : 0) - (x.c.primary ? 1 : 0));
     const order = [["windows", "Windows"], ["linux", "Linux"], ["android", "Android"]];
     const mine = osGuess();
     const grid = $("#dl-grid");
@@ -137,7 +140,7 @@
         for (const { a, c } of items) {
           ul.append(el("li", {},
             el("span", { class: "nm" }, el("b", { text: c.kind }), el("small", { text: c.note + " · " + fmtSize(a.size) }), el("small", { text: a.name })),
-            el("a", { class: "btn btn-sm", href: a.browser_download_url, rel: "noopener", "aria-label": "Download " + a.name, text: "Download" })));
+            el("a", { class: "btn btn-sm" + (!c.primary && items.some(x => x.c.primary) ? " btn-ghost" : ""), href: a.browser_download_url, rel: "noopener", "aria-label": "Download " + a.name, text: "Download" })));
         }
         card.append(ul);
       }

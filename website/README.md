@@ -18,7 +18,7 @@ without redeploying. The repository must be public for the API to work without a
 
 | Platform | Matched file names |
 |---|---|
-| Windows | `*windows*.zip`, `.exe`, `.msi` |
+| Windows | `Focus-Setup-x64.exe` (primary installer), `*windows*.zip` (portable), other `.exe`, `.msi` |
 | Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `*linux*.tar.gz`, `.rpm` |
 | Android | `.apk` |
 

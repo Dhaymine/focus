@@ -173,7 +173,7 @@
     <h2>How it works</h2>
     <ol class="steps">
       <li><h3>Download</h3><p>Pick the file for your system from the latest GitHub release.</p></li>
-      <li><h3>Install</h3><p>Windows: unzip and run the app. Linux: AppImage, DEB or Arch package. Android: install the APK.</p></li>
+      <li><h3>Install</h3><p>Windows: run Focus-Setup-x64.exe and follow the wizard. Linux: AppImage, DEB or Arch package. Android: install the APK.</p></li>
       <li><h3>Set your plan</h3><p>Choose your timer lengths, add tasks and countdowns, and pick the apps or sites to block.</p></li>
       <li><h3>Start a session</h3><p>Run the timer. Focus mode keeps distractions out until the block ends.</p></li>
     </ol>
@@ -202,6 +202,8 @@
     <details><summary>Is Focus free?</summary><p>Yes. You download it from GitHub Releases and there is no account to create.</p></details>
     <details><summary>Which systems does it run on?</summary><p>Windows, Linux (x86_64) and Android. Linux packages are built on Ubuntu 22.04, so use that version or newer, or a rolling distribution like Arch.</p></details>
     <details><summary>Does it need an internet connection?</summary><p>No. All core features work offline. Sync is optional and uses your own Supabase project.</p></details>
+    <details><summary>Windows says "Windows protected your PC". Is that normal?</summary><p>The installer is not code-signed, so SmartScreen shows this for new downloads. Choose <b>More info</b>, then <b>Run anyway</b>. You can uninstall at any time from Settings → Apps.</p></details>
+    <details><summary>Where does the Windows installer put Focus?</summary><p>In Program Files by default; you can pick another folder in the wizard. It adds a Start Menu shortcut, an optional desktop shortcut and an entry in Settings → Apps. Your data stays in your user profile when you uninstall.</p></details>
     <details><summary>Why does Windows ask for administrator rights?</summary><p>Focus mode on Windows blocks apps with firewall rules, and changing those rules requires administrator rights. Rules are tagged <code>FOCUS_*</code> and removed when you stop.</p></details>
     <details><summary>Why does Linux ask for a password when I block websites?</summary><p>Website blocking edits <code>/etc/hosts</code> through polkit (<code>pkexec</code>). Install <code>polkit</code> if the prompt does not appear.</p></details>
     <details><summary>How do I install the Android APK?</summary><p>Download the APK, open it, and allow installs from your browser or file manager when Android asks. Releases built without a signing key use the debug key.</p></details>
