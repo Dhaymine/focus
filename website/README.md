@@ -1,51 +1,76 @@
 # Focus website
 
-Static site (plain HTML, CSS and JavaScript, no build step) for the Focus app.
-It is separate from the app: nothing here touches the Flutter project.
+A static, responsive website for Focus. It uses plain HTML, CSS and JavaScript; there is no framework, package manager or build step.
 
-## Publish it
+## What is included
 
-1. Copy the `website/` folder and `.github/workflows/website.yml` into the root of your Focus repository.
-2. On GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Push to `main`. The **Deploy website** workflow publishes the site at `https://<owner>.github.io/<repo>/`.
+- Focus-inspired dark interface with a fixed desktop sidebar and a responsive mobile drawer.
+- Locally embedded SVG icons for navigation, features and downloads (no icon CDN).
+- Responsive feature cards based on the current app source tree.
+- Automatic platform highlighting for Windows, Linux and Android.
+- Latest release, direct asset downloads and release notes loaded from the public GitHub Releases API.
+- Screenshot gallery prepared but hidden while `assets/screenshots/screenshots.json` contains an empty `screenshots` array.
 
-The workflow writes your repository name into `website/config.js` during deployment.
-Versions, download buttons and the changelog are read live from the GitHub Releases API
-(`/repos/<owner>/<repo>/releases`) in the visitor's browser, so a new release appears
-without redeploying. The repository must be public for the API to work without a token.
+## Publish on GitHub Pages
 
-## Which release files show up
+1. Keep the existing `website/` directory in the root of the Focus repository.
+2. In GitHub, open **Settings → Pages → Build and deployment** and select **GitHub Actions** as the source.
+3. Push changes to `main`. The existing `.github/workflows/website.yml` deploys the `website/` folder.
 
-| Platform | Matched file names |
+The workflow injects the repository name into `config.js` at deployment. Local previews use `fallbackRepo` in `config.js`.
+
+## Downloads
+
+The website reads the latest public release from the GitHub API, but visitors are not sent to the repository or its Releases page. Download buttons point directly to each matching release asset's `browser_download_url`.
+
+Recognized assets:
+
+| Platform | Asset types |
 |---|---|
-| Windows | `Focus-Setup-x64.exe` (primary installer), `*windows*.zip` (portable), other `.exe`, `.msi` |
-| Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `*linux*.tar.gz`, `.rpm` |
+| Windows | `Focus-Setup-x64.exe`, other `.exe`, `.msi`, `.msix`, Windows `.zip` |
+| Linux | `.AppImage`, `.deb`, `.pkg.tar.zst`, `.rpm`, Linux `.tar.gz` / `.tgz` |
 | Android | `.apk` |
 
-`.zsync` files are hidden. If a release has no file for a platform, the card says so.
+Checksums, signatures, `.zsync` and text sidecar files are not displayed as application downloads. Only assets actually attached to the latest release are shown.
 
-## Add screenshots
+## Add high-resolution screenshots later
 
-The repository contains no screenshots, so the Screenshots section is hidden.
-Add PNG/JPG/WebP files to `assets/screenshots/` and list them in `assets/screenshots/screenshots.json`:
+1. Put real PNG, JPG or WebP screenshots in `assets/screenshots/`.
+2. Edit `assets/screenshots/screenshots.json` and add entries:
 
 ```json
-{ "screenshots": [
-  { "file": "timer.png", "title": "Pomodoro timer", "caption": "Study and break cycles" }
-] }
+{
+  "screenshots": [
+    {
+      "file": "dashboard.png",
+      "title": "Dashboard",
+      "caption": "Your study day at a glance"
+    },
+    {
+      "file": "timer.png",
+      "title": "Focus timer",
+      "caption": "A session built around your rhythm"
+    }
+  ]
+}
 ```
 
-The section and its menu link appear automatically.
+The gallery and its sidebar link appear automatically when valid image files are listed and load successfully. Until then, no placeholder or low-resolution screenshot is shown.
 
-## Try it locally
+## Preview locally
+
+From the repository root:
 
 ```bash
-cd website
-sed 's#__REPO__#owner/repo#' config.js > /tmp/c && cp /tmp/c config.js   # only for local tests
-python3 -m http.server 8080
+python -m http.server 8080 --directory website
 ```
+
+Then open `http://localhost:8080`. The local configuration reads releases from `Dhaymine/focus`.
 
 ## Files
 
-- `index.html`, `css/style.css`, `js/main.js`, `config.js`
-- `assets/` icons copied from `linux/packaging/icons/`
+- `index.html` — website content and layout
+- `css/style.css` — visual design and responsive styles
+- `js/main.js` — navigation, release integration and screenshot gallery
+- `config.js` — repository configuration
+- `assets/` — Focus icons and future screenshots

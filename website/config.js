@@ -1,10 +1,9 @@
 /*
- * Site configuration.
- * repo: "owner/name" of the GitHub repository that publishes the Focus releases.
- * The deployment workflow replaces __REPO__ automatically with the repository it runs in.
- * If you open the site locally (or this placeholder is left untouched), the site
- * tries to work the repo out from the github.io address, e.g. alice.github.io/focus.
+ * Focus website configuration.
+ * The deployment workflow can replace __REPO__ with the repository that runs it.
+ * fallbackRepo keeps local previews connected to the public Focus releases.
  */
 window.FOCUS_CONFIG = {
-  repo: "__REPO__"
+  repo: "__REPO__",
+  fallbackRepo: "Dhaymine/focus"
 };
