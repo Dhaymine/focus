@@ -143,7 +143,7 @@
           <p data-i18n="feature.custom.copy">Personalize timer backgrounds and sounds, and choose the look and language that suit you.</p>
         </article>
         <article class="feature-card">
-          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5A3.5 3.5 0 0 1 8.5 4H18a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9.5a3.5 3.5 0 0 0 0-7H9"/><path d="m8 2 2 2-2 2M16 16l-2 2 2 2"/></svg></div>
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5a2.12 2.12 0 1 0-3-3L13 8 4.8 6.2a1 1 0 0 0-1.1.5L3 8l7 4-4 4-2-.5L2 17l4 2 2 4 1.5-1.5-.5-2 4-4 4 7 1.3-.7a1 1 0 0 0 .5-1.1Z"/></svg></div>
           <h3 data-i18n="feature.offline.title">Offline first</h3>
           <p data-i18n="feature.offline.copy">Your core tools work without an account or internet connection. Optional sync can be configured separately.</p>
         </article>
@@ -197,7 +197,7 @@
       <div class="release-summary" id="release-bar" hidden>
         <span class="release-summary-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg></span>
         <div><strong id="rb-ver">Latest Focus release</strong><span id="rb-meta">Checking release details…</span></div>
-        <span class="release-live"><span></span> <span data-i18n="download.latest">Latest version</span></span>
+        <span class="release-live"><span class="status-dot" aria-hidden="true"></span><span data-i18n="download.latest">Latest version</span></span>
       </div>
 
       <div class="download-grid" id="dl-grid" aria-live="polite">
@@ -205,19 +205,21 @@
       </div>
       <div class="download-error" id="dl-error" hidden></div>
 
-      <div class="install-notes" aria-label="Installation notes">
-        <section class="install-note install-note-ios">
-          <div class="install-note-heading"><span class="install-note-icon" aria-hidden="true">i</span><h3 data-i18n="install.ios.title">Install on iOS</h3></div>
+      <details class="linux-help install-help install-help-ios">
+        <summary data-i18n="install.ios.title">Install on iOS</summary>
+        <div class="linux-help-body">
           <p data-i18n="install.ios.copy">The iOS IPA is unsigned. You can install it with a sideloading tool such as Sideloadly or another compatible tool.</p>
-          <a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer"><span data-i18n="install.ios.link">Sideloadly official website</span> <span aria-hidden="true">↗</span></a>
-        </section>
-        <section class="install-note install-note-android">
-          <div class="install-note-heading"><span class="install-note-icon" aria-hidden="true">✓</span><h3 data-i18n="install.android.title">Android installation</h3></div>
+          <p><a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer"><span data-i18n="install.ios.link">Sideloadly official website</span> <span aria-hidden="true">↗</span></a></p>
+        </div>
+      </details>
+      <details class="linux-help install-help install-help-android">
+        <summary data-i18n="install.android.title">Android installation</summary>
+        <div class="linux-help-body">
           <p data-i18n="install.android.copy">If Play Protect blocks the APK: Play Store → profile picture → Play Protect → Settings → temporarily turn off “Scan apps with Play Protect”. Install Focus, then turn Play Protect back on.</p>
-          <p class="install-note-warning" data-i18n="install.android.warning">Only do this for an APK you trust. Google recommends keeping Play Protect enabled.</p>
-          <a href="https://support.google.com/android/answer/2812853" target="_blank" rel="noopener noreferrer"><span data-i18n="install.android.link">Google Play Protect help</span> <span aria-hidden="true">↗</span></a>
-        </section>
-      </div>
+          <p class="muted" data-i18n="install.android.warning">Only do this for an APK you trust. Google recommends keeping Play Protect enabled.</p>
+          <p><a href="https://support.google.com/android/answer/2812853" target="_blank" rel="noopener noreferrer"><span data-i18n="install.android.link">Google Play Protect help</span> <span aria-hidden="true">↗</span></a></p>
+        </div>
+      </details>
 
       <details class="linux-help">
         <summary data-i18n="download.linuxHelp">Need help installing on Linux?</summary>
