@@ -227,8 +227,18 @@
       <details class="linux-help install-help install-help-ios" id="install-ios">
         <summary data-i18n="install.ios.title">Install on iOS</summary>
         <div class="linux-help-body">
-          <p data-i18n="install.ios.copy">The iOS IPA is unsigned. You can install it with a sideloading tool such as Sideloadly or another compatible tool.</p>
-          <p><a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer"><span data-i18n="install.ios.link">Sideloadly official website</span> <span aria-hidden="true">↗</span></a></p>
+          <p data-i18n="install.ios.copy">The iOS version is an unsigned IPA file. To install it, you need a Windows PC or Mac and a USB cable.</p>
+          <ol class="install-steps">
+            <li data-i18n="install.ios.step1">On your computer, open this website and download the unsigned Focus IPA from the iOS downloads section.</li>
+            <li data-i18n="install.ios.step2">Download and install Sideloadly from its official website.</li>
+            <li data-i18n="install.ios.step3">Connect your iPhone or iPad to the computer with a USB cable. Unlock your device and tap Trust if asked.</li>
+            <li data-i18n="install.ios.step4">Open Sideloadly, select your device, drag the Focus IPA into the IPA box, enter your Apple ID when asked, then click Start.</li>
+            <li data-i18n="install.ios.step5">If you use iOS 16 or later and are asked to enable Developer Mode, go to Settings, Privacy &amp; Security, Developer Mode. Turn it on, restart your device, and confirm.</li>
+          </ol>
+          <p><a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer"><span data-i18n="install.ios.link">Download Sideloadly from its official website</span> <span aria-hidden="true">↗</span></a></p>
+          <p class="muted" data-i18n="install.ios.windowsNote">On Windows, Sideloadly may also need the desktop versions of iTunes and iCloud. Use the downloads linked from the official Sideloadly website, not the Microsoft Store versions.</p>
+          <p class="muted" data-i18n="install.ios.freeNote">With a free Apple ID, the app's signing usually expires after 7 days. Install it again with Sideloadly, or use Sideloadly's automatic refresh option.</p>
+          <p class="muted" data-i18n="install.ios.untrusted">If iPhone shows an Untrusted Developer message, go to Settings, General, VPN &amp; Device Management, then trust the profile for your Apple ID.</p>
         </div>
       </details>
       <details class="linux-help install-help install-help-android" id="install-android">
