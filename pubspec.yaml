@@ -31,6 +31,10 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   # Linux: ask the Secret Service whether a keyring exists before using the plugin.
   dbus: ^0.7.15
+  # Excel (.xlsx) timetable: a zip of XML parts, written and read in pure Dart
+  # so it works the same on every platform.
+  archive: ^3.6.1
+  xml: ^6.5.0
 
 dev_dependencies:
   flutter_test:
