@@ -7,6 +7,17 @@ DateTime weekStartOf(DateTime d, int startWeekday) {
   return DateTime(d.year, d.month, d.day - diff);
 }
 
+/// First day of the week for an app language, as DateTime.weekday: Arabic
+/// starts on Saturday (6), every other language on Monday (1). The timetable
+/// screen and the Excel template both use this one rule.
+int weekStartWeekdayFor(String languageCode) =>
+    languageCode == 'ar' ? DateTime.saturday : DateTime.monday;
+
+/// The seven weekdays (DateTime.weekday values) in display order for a week
+/// that starts on [startWeekday]; Saturday gives 6, 7, 1, 2, 3, 4, 5.
+List<int> weekdayOrder(int startWeekday) =>
+    [for (var i = 0; i < 7; i++) (startWeekday - 1 + i) % 7 + 1];
+
 /// "09:05"; 1440 is shown as "24:00" (used for the hour labels only).
 String fmtMin(int m) =>
     '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';

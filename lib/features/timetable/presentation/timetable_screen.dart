@@ -12,6 +12,8 @@ import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/duration_field.dart';
 import '../../tasks/data/task_providers.dart';
 import '../../tasks/presentation/task_style.dart';
+import '../data/excel_template_builder.dart';
+import '../data/excel_timetable_files.dart';
 import '../data/slot_presets.dart';
 import '../domain/timetable_models.dart';
 
@@ -111,6 +113,37 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     );
   }
 
+  /// Generates the empty Excel timetable in the app language and lets the
+  /// user save it. Nothing in the timetable data is read or changed.
+  Future<void> _downloadTemplate() async {
+    final ui = UiStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    try {
+      final bytes = buildTimetableTemplate(
+        languageCode: language,
+        texts: ExcelTemplateTexts(
+          sheetName: ui.t('xlSheet'),
+          title: ui.t('xlTitle'),
+          hint: ui.t('xlHint'),
+          timeHeader: ui.t('xlTimeHeader'),
+          notes: [for (var i = 1; i <= 5; i++) ui.t('xlNote$i')],
+        ),
+      );
+      final path = await ExcelTimetableFiles.save(
+        fileName: 'focus-timetable-template.xlsx',
+        bytes: bytes,
+      );
+      if (path == null) return; // the user cancelled the save dialog
+      messenger.showSnackBar(
+        SnackBar(content: Text(ui.t('xlSaved', {'path': path}))),
+      );
+    } catch (e, st) {
+      debugPrint('Excel template: $e\n$st');
+      messenger.showSnackBar(SnackBar(content: Text(ui.t('xlSaveFailed'))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -127,7 +160,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         ref.watch(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
     final catById = {for (final c in cats) c.id: c};
 
-    final startWd = locale.languageCode == 'ar' ? 6 : 1;
+    final startWd = weekStartWeekdayFor(locale.languageCode);
     final now = DateTime.now();
     final base = weekStartOf(now, startWd);
     final weekStart = DateTime(base.year, base.month, base.day + 7 * _week);
@@ -169,9 +202,14 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'copy') _copyWeek(weekStart);
+              if (v == 'xlTemplate') _downloadTemplate();
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'copy', child: Text(ui.t('ttCopyWeek'))),
+              PopupMenuItem(
+                value: 'xlTemplate',
+                child: Text(ui.t('xlMenuTemplate')),
+              ),
             ],
           ),
         ],
