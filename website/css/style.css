@@ -562,3 +562,14 @@ html.has-scroll-reveal .download-card.scroll-reveal.is-visible:hover {
     will-change: auto;
   }
 }
+
+/* Mobile scroll-reveal optimization: shorter motion, no stagger, less compositing. */
+@media (max-width: 700px) {
+  html.has-scroll-reveal .scroll-reveal {
+    transform: translateY(10px);
+    transition: opacity .24s ease-out, transform .24s ease-out;
+    transition-delay: 0ms !important;
+    will-change: auto;
+  }
+  html.has-scroll-reveal .scroll-reveal.is-visible { transform: none; }
+}

@@ -69,7 +69,7 @@
       const parent = element.parentElement;
       const siblings = parent ? Array.from(parent.children).filter(node => node.matches(revealSelector)) : [];
       const index = Math.max(0, siblings.indexOf(element));
-      element.style.setProperty("--reveal-delay", Math.min(index * 30, 90) + "ms");
+      element.style.setProperty("--reveal-delay", (window.matchMedia?.("(max-width: 700px)").matches ? 0 : Math.min(index * 24, 72)) + "ms");
       element.classList.add("scroll-reveal");
       scrollRevealObserver.observe(element);
     });
@@ -83,7 +83,7 @@
         entry.target.classList.add("is-visible");
         scrollRevealObserver.unobserve(entry.target);
       });
-    }, { threshold: 0.02, rootMargin: "0px 0px 100px 0px" });
+    }, { threshold: 0.01, rootMargin: "0px 0px 180px 0px" });
 
     root.classList.add("has-scroll-reveal");
     observeScrollReveal(document);
@@ -404,7 +404,6 @@
     }
     releases.slice(0, 8).forEach((release, index) => {
       const details = create("details", { class: "cl-item" });
-      if (index === 0) details.open = true;
       const summary = create("summary", {},
         create("span", { class: "version", text: release.name || release.tag_name }),
         create("span", { class: "release-date", text: formatDate(release.published_at || release.created_at) })
@@ -421,7 +420,7 @@
 
   function renderReleaseState(releases, latest) {
     const heroVersion = $("#hero-version");
-    if (heroVersion) heroVersion.textContent = t("release.version", { tag: latest.tag_name });
+    if (heroVersion) heroVersion.textContent = t("hero.whatsNew", { tag: latest.tag_name });
     const subtitle = $("#dl-sub");
     if (subtitle) subtitle.textContent = t("release.subtitle");
     const releaseBar = $("#release-bar");
@@ -448,7 +447,7 @@
       if (!latest) {
         showDownloadError(t("release.none"));
         const heroVersion = $("#hero-version");
-        if (heroVersion) heroVersion.textContent = t("release.none");
+        if (heroVersion) heroVersion.textContent = t("hero.whatsNewFallback");
         return;
       }
 
