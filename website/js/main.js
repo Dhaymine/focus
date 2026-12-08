@@ -69,7 +69,7 @@
       const parent = element.parentElement;
       const siblings = parent ? Array.from(parent.children).filter(node => node.matches(revealSelector)) : [];
       const index = Math.max(0, siblings.indexOf(element));
-      element.style.setProperty("--reveal-delay", Math.min(index * 75, 300) + "ms");
+      element.style.setProperty("--reveal-delay", Math.min(index * 30, 90) + "ms");
       element.classList.add("scroll-reveal");
       scrollRevealObserver.observe(element);
     });
@@ -83,7 +83,7 @@
         entry.target.classList.add("is-visible");
         scrollRevealObserver.unobserve(entry.target);
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -7% 0px" });
+    }, { threshold: 0.02, rootMargin: "0px 0px 100px 0px" });
 
     root.classList.add("has-scroll-reveal");
     observeScrollReveal(document);
