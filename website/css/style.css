@@ -505,3 +505,36 @@ html[dir="rtl"] pre, html[dir="rtl"] pre code { direction: ltr; text-align: left
 .feature-toggle-chevron { display: inline-block; font-size: 1.15rem; line-height: 1; transition: transform .2s ease; }
 .feature-toggle[aria-expanded="true"] .feature-toggle-chevron { transform: rotate(180deg); }
 .feature-card[hidden] { display: none !important; }
+
+
+/* Sideloadly-inspired scroll reveal: soft fade-up with a restrained stagger. */
+html.has-scroll-reveal .scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0);
+  filter: blur(2px);
+  transition:
+    opacity .72s cubic-bezier(.2, .7, .2, 1),
+    transform .72s cubic-bezier(.2, .7, .2, 1),
+    filter .72s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+html.has-scroll-reveal .scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0);
+}
+html.has-scroll-reveal .feature-card.scroll-reveal.is-visible:hover,
+html.has-scroll-reveal .download-card.scroll-reveal.is-visible:hover {
+  transform: translate3d(0, -4px, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.has-scroll-reveal .scroll-reveal,
+  html.has-scroll-reveal .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+    will-change: auto;
+  }
+}

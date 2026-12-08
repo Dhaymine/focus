@@ -40,6 +40,65 @@
   }
   themeButton?.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
 
+  /* Scroll reveals: headings and content rise gently into view, with a light stagger. */
+  let scrollRevealObserver = null;
+  const revealSelector = [
+    ".section-heading .eyebrow",
+    ".section-heading h2",
+    ".section-heading > p",
+    ".feature-card:not([hidden])",
+    ".screenshot-item",
+    ".step-card",
+    ".privacy-inner > *",
+    ".release-summary",
+    ".download-card",
+    "#install-help-guides > details",
+    ".changelog-list > *",
+    ".faq-list > details",
+    ".final-cta-inner > *",
+    ".footer-main > *"
+  ].join(",");
+
+  function observeScrollReveal(scope = document) {
+    if (!scrollRevealObserver) return;
+    const candidates = [];
+    if (scope instanceof Element && scope.matches(revealSelector)) candidates.push(scope);
+    if (scope.querySelectorAll) candidates.push(...scope.querySelectorAll(revealSelector));
+    candidates.forEach(element => {
+      if (element.classList.contains("scroll-reveal") || element.hidden || element.closest("[hidden]")) return;
+      const parent = element.parentElement;
+      const siblings = parent ? Array.from(parent.children).filter(node => node.matches(revealSelector)) : [];
+      const index = Math.max(0, siblings.indexOf(element));
+      element.style.setProperty("--reveal-delay", Math.min(index * 75, 300) + "ms");
+      element.classList.add("scroll-reveal");
+      scrollRevealObserver.observe(element);
+    });
+  }
+
+  function initScrollReveals() {
+    if (!("IntersectionObserver" in window)) return;
+    scrollRevealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        scrollRevealObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -7% 0px" });
+
+    root.classList.add("has-scroll-reveal");
+    observeScrollReveal(document);
+
+    /* Also reveal content rendered later, such as release assets and screenshots. */
+    const revealMutationObserver = new MutationObserver(records => {
+      records.forEach(record => record.addedNodes.forEach(node => {
+        if (node.nodeType === Node.ELEMENT_NODE) observeScrollReveal(node);
+      }));
+    });
+    revealMutationObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  initScrollReveals();
+
   /* Mobile navigation */
   const menu = $("#menu");
   const burger = $("#burger");
@@ -63,6 +122,7 @@
     const label = featuresToggle.querySelector("[data-i18n]");
     const setFeaturesExpanded = expanded => {
       extraFeatureCards.forEach(card => { card.hidden = !expanded; });
+      if (expanded) observeScrollReveal($("#feature-grid"));
       featuresToggle.setAttribute("aria-expanded", String(expanded));
       const key = expanded ? "features.showLess" : "features.showMore";
       if (label) {
@@ -366,6 +426,7 @@
     if (subtitle) subtitle.textContent = t("release.subtitle");
     const releaseBar = $("#release-bar");
     releaseBar.hidden = false;
+    observeScrollReveal(releaseBar);
     $("#rb-ver").textContent = "Focus " + latest.tag_name;
     const downloads = (latest.assets || []).reduce((sum, asset) => sum + (asset.download_count || 0), 0);
     const locale = ({ en: "en-US", ar: "ar", es: "es-ES", fr: "fr-FR" })[currentLanguage()];
@@ -438,6 +499,7 @@
       }
       if (gallery.children.length) {
         $("#screenshots").hidden = false;
+        observeScrollReveal($("#screenshots"));
         $("#nav-shots").hidden = false;
         $("#footer-shots").hidden = false;
       }
