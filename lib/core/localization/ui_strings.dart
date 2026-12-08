@@ -56,6 +56,24 @@ class UiStrings {
       'ttCopied': '{n} activities copied',
       'ttNote':
           'An activity in the timetable is a normal task: it also appears in your task list, and changing its deadline or estimated time there moves it here. The timetable is not synced to the cloud.',
+      'xlMenuTemplate': 'Download Excel Template',
+      'xlSheet': 'Timetable',
+      'xlTitle': 'Weekly timetable',
+      'xlHint':
+          'Fill in your activities, save the file, then import it into FOCUS.',
+      'xlTimeHeader': 'Time',
+      'xlNote1':
+          'Type an activity name in a day column. For a longer activity, merge the cells it covers and give them a background color.',
+      'xlNote2':
+          'For an exact time, write the range in the cell: Activity 08:00–10:20 (08:00-10:20 and 08:00 to 10:20 also work). A written time range always overrides the cell position.',
+      'xlNote3':
+          'Two activities in the same half hour: put each one in its own free cell of that day, with its own time range and color.',
+      'xlNote4':
+          'A cell has only one background color, so never put activities of different colors in the same cell.',
+      'xlNote5':
+          'Do not change the time column, and do not insert or delete rows or columns.',
+      'xlSaved': 'Template saved: {path}',
+      'xlSaveFailed': 'The Excel template could not be saved.',
       'ttPickColor': 'Pick a color',
       'ttHue': 'Hue',
       'ttSat': 'Saturation',
@@ -104,6 +122,24 @@ class UiStrings {
       'ttCopied': '{n} activités copiées',
       'ttNote':
           "Une activité de l'emploi du temps est une tâche normale : elle apparaît aussi dans votre liste de tâches, et modifier sa date limite ou sa durée estimée là-bas la déplace ici. L'emploi du temps n'est pas synchronisé dans le cloud.",
+      'xlMenuTemplate': 'Télécharger le modèle Excel',
+      'xlSheet': 'Emploi du temps',
+      'xlTitle': 'Emploi du temps hebdomadaire',
+      'xlHint':
+          'Remplissez vos activités, enregistrez le fichier, puis importez-le dans FOCUS.',
+      'xlTimeHeader': 'Heure',
+      'xlNote1':
+          "Saisissez le nom d'une activité dans une colonne de jour. Pour une activité plus longue, fusionnez les cellules concernées et donnez-leur une couleur de fond.",
+      'xlNote2':
+          "Pour une heure précise, écrivez la plage dans la cellule : Activité 08:00–10:20 (08:00-10:20 et 08:00 to 10:20 fonctionnent aussi). Une plage horaire écrite l'emporte toujours sur la position de la cellule.",
+      'xlNote3':
+          'Deux activités dans la même demi-heure : placez chacune dans sa propre cellule libre de ce jour, avec sa plage horaire et sa couleur.',
+      'xlNote4':
+          "Une cellule n'a qu'une seule couleur de fond : ne placez jamais dans la même cellule des activités de couleurs différentes.",
+      'xlNote5':
+          "Ne modifiez pas la colonne des heures et n'insérez ni ne supprimez de lignes ou de colonnes.",
+      'xlSaved': 'Modèle enregistré : {path}',
+      'xlSaveFailed': "Le modèle Excel n'a pas pu être enregistré.",
       'ttPickColor': 'Choisir une couleur',
       'ttHue': 'Teinte',
       'ttSat': 'Saturation',
@@ -151,6 +187,22 @@ class UiStrings {
       'ttCopied': 'نُسخ {n} نشاطاً',
       'ttNote':
           'النشاط في الجدول مهمة عادية: تظهر أيضاً في قائمة المهام، وتغيير موعدها النهائي أو مدتها المقدّرة هناك ينقلها هنا. الجدول لا يتزامن مع السحابة.',
+      'xlMenuTemplate': 'تنزيل قالب Excel',
+      'xlSheet': 'الجدول',
+      'xlTitle': 'الجدول الأسبوعي',
+      'xlHint': 'املأ أنشطتك، ثم احفظ الملف واستورده في FOCUS.',
+      'xlTimeHeader': 'الوقت',
+      'xlNote1':
+          'اكتب اسم النشاط في عمود اليوم. للنشاط الأطول، ادمج الخلايا التي يشغلها وحدّد لها لون خلفية.',
+      'xlNote2':
+          'لتحديد وقت دقيق، اكتب المدى داخل الخلية: نشاط \u200E08:00\u2013\u200E10:20 (وتصح أيضاً الصيغتان \u200E08:00-10:20 و\u200E08:00 to 10:20). المدى المكتوب يتغلّب دائماً على موضع الخلية.',
+      'xlNote3':
+          'نشاطان في نصف الساعة نفسه: ضع كل نشاط في خلية فارغة خاصة به في ذلك اليوم، مع مداه الزمني ولونه.',
+      'xlNote4':
+          'للخلية لون خلفية واحد فقط، لذا لا تضع أنشطة بألوان مختلفة في الخلية نفسها.',
+      'xlNote5': 'لا تغيّر عمود الوقت، ولا تُدرج صفوفاً أو أعمدة ولا تحذفها.',
+      'xlSaved': 'تم حفظ القالب: {path}',
+      'xlSaveFailed': 'تعذّر حفظ قالب Excel.',
       'ttPickColor': 'اختر لوناً',
       'ttHue': 'درجة اللون',
       'ttSat': 'التشبع',
@@ -199,6 +251,24 @@ class UiStrings {
       'ttCopied': '{n} actividades copiadas',
       'ttNote':
           'Una actividad del horario es una tarea normal: también aparece en tu lista de tareas, y cambiar allí su fecha límite o su duración estimada la mueve aquí. El horario no se sincroniza con la nube.',
+      'xlMenuTemplate': 'Descargar plantilla de Excel',
+      'xlSheet': 'Horario',
+      'xlTitle': 'Horario semanal',
+      'xlHint':
+          'Rellena tus actividades, guarda el archivo y luego impórtalo en FOCUS.',
+      'xlTimeHeader': 'Hora',
+      'xlNote1':
+          'Escribe el nombre de una actividad en la columna de un día. Para una actividad más larga, combina las celdas que ocupa y dales un color de fondo.',
+      'xlNote2':
+          'Para una hora exacta, escribe el rango en la celda: Actividad 08:00–10:20 (también valen 08:00-10:20 y 08:00 to 10:20). Un rango escrito siempre prevalece sobre la posición de la celda.',
+      'xlNote3':
+          'Dos actividades en la misma media hora: pon cada una en su propia celda libre de ese día, con su rango horario y su color.',
+      'xlNote4':
+          'Una celda solo tiene un color de fondo, así que nunca pongas actividades de colores distintos en la misma celda.',
+      'xlNote5':
+          'No cambies la columna de horas ni insertes o elimines filas o columnas.',
+      'xlSaved': 'Plantilla guardada: {path}',
+      'xlSaveFailed': 'No se pudo guardar la plantilla de Excel.',
       'ttPickColor': 'Elegir un color',
       'ttHue': 'Tono',
       'ttSat': 'Saturación',
