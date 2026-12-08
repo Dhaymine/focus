@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Focus — Make time for what matters</title>
+<title>Focus: Make time for what matters</title>
 <meta name="description" content="Focus brings a customizable Pomodoro timer, tasks, weekly planning, countdowns and distraction blocking together for Windows, Linux, Android and iOS.">
 <meta name="theme-color" content="#101116">
-<meta property="og:title" content="Focus — Make time for what matters">
+<meta property="og:title" content="Focus: Make time for what matters">
 <meta property="og:description" content="A calmer way to study, work and get things done. One focused session at a time.">
 <meta property="og:image" content="assets/icon-512.png">
 <link rel="icon" href="assets/favicon.ico" sizes="48x48">
@@ -67,11 +67,15 @@
         <img src="assets/icon-192.png" width="82" height="82" alt="">
       </div>
       <h1 data-i18n-html="hero.title">Make time for<br><span>what matters.</span></h1>
-      <p class="hero-copy" data-i18n="hero.copy">A calmer way to study, work and get things done. Bring your timer, tasks, plans and progress together — then give one thing your full attention.</p>
+      <p class="hero-copy" data-i18n="hero.copy">A calmer way to study, work and get things done. Bring your timer, tasks, plans and progress together, then give one thing your full attention.</p>
       <div class="hero-actions">
         <a class="button button-primary button-large button-purple" id="hero-dl" href="#download"><span data-download-label data-i18n="hero.download">Download Focus</span> <span aria-hidden="true">↓</span></a>
         <a class="button button-secondary button-large" href="#features" data-i18n="hero.explore">Explore features</a>
       </div>
+      <button class="install-guide-trigger" id="hero-install-help" type="button" aria-controls="install-help-guides" data-install-os="unknown">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/></svg>
+        <span id="install-help-label" data-i18n="install.button.unknown">How do I install Focus?</span>
+      </button>
       <p class="hero-note" id="hero-note" data-i18n="hero.note">Free to download · Windows, Linux and Android</p>
       <div class="platform-list" aria-label="Supported platforms" data-i18n-aria="platform.available">
         <span class="platform-label" data-i18n="platform.available">Available for</span>
@@ -204,14 +208,30 @@
       </div>
       <div class="download-error" id="dl-error" hidden></div>
 
-      <details class="linux-help install-help install-help-ios">
+      <div id="install-help-guides">
+      <details class="linux-help install-help install-help-windows" id="install-windows">
+        <summary data-i18n="install.windows.title">Install on Windows</summary>
+        <div class="linux-help-body">
+          <p data-i18n="install.windows.copy">Download the Windows installer (.exe), open it, and follow the setup wizard. When installation finishes, launch Focus from the Start menu or desktop shortcut.</p>
+          <p data-i18n="install.windows.portable">For the portable ZIP, extract the archive to a folder and run Focus.exe.</p>
+          <p class="muted" data-i18n="install.windows.warning">Windows may show a SmartScreen warning because the installer is not currently code-signed. Continue only if you downloaded it from the official Focus release and trust the file.</p>
+        </div>
+      </details>
+      <details class="linux-help install-help install-help-macos" id="install-macos">
+        <summary data-i18n="install.macos.title">Install on macOS</summary>
+        <div class="linux-help-body">
+          <p data-i18n="install.macos.copy">Only continue if a macOS package is listed in the downloads section. Download the DMG or PKG file, open it, and follow the installation instructions for that package.</p>
+          <p class="muted" data-i18n="install.macos.warning">A macOS download is shown only when a compatible build is available.</p>
+        </div>
+      </details>
+      <details class="linux-help install-help install-help-ios" id="install-ios">
         <summary data-i18n="install.ios.title">Install on iOS</summary>
         <div class="linux-help-body">
           <p data-i18n="install.ios.copy">The iOS IPA is unsigned. You can install it with a sideloading tool such as Sideloadly or another compatible tool.</p>
           <p><a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer"><span data-i18n="install.ios.link">Sideloadly official website</span> <span aria-hidden="true">↗</span></a></p>
         </div>
       </details>
-      <details class="linux-help install-help install-help-android">
+      <details class="linux-help install-help install-help-android" id="install-android">
         <summary data-i18n="install.android.title">Android installation</summary>
         <div class="linux-help-body">
           <p data-i18n="install.android.copy">If Play Protect blocks the APK: Play Store → profile picture → Play Protect → Settings → temporarily turn off “Scan apps with Play Protect”. Install Focus, then turn Play Protect back on.</p>
@@ -220,20 +240,21 @@
         </div>
       </details>
 
-      <details class="linux-help">
+      <details class="linux-help install-help install-help-linux" id="install-linux">
         <summary data-i18n="download.linuxHelp">Need help installing on Linux?</summary>
         <div class="linux-help-body">
-          <p><strong>AppImage</strong> — <span data-i18n="download.appimage">make it executable, then run it:</span></p>
+          <p><strong>AppImage</strong>: <span data-i18n="download.appimage">make it executable, then run it:</span></p>
           <pre><code>chmod +x FOCUS-*-x86_64.AppImage
 ./FOCUS-*-x86_64.AppImage</code></pre>
-          <p><strong>DEB</strong> — <span data-i18n="download.deb">install on Ubuntu, Linux Mint or Debian:</span></p>
+          <p><strong>DEB</strong>: <span data-i18n="download.deb">install on Ubuntu, Linux Mint or Debian:</span></p>
           <pre><code>sudo apt install ./focus_*_amd64.deb</code></pre>
-          <p><strong>Arch Linux</strong> — <span data-i18n="download.arch">install with pacman:</span></p>
+          <p><strong>Arch Linux</strong>: <span data-i18n="download.arch">install with pacman:</span></p>
           <pre><code>sudo pacman -U focus-*-x86_64.pkg.tar.zst</code></pre>
           <p class="muted" data-i18n="download.linuxNote">Packages are built for x86_64. X11 and Wayland are supported.</p>
         </div>
       </details>
-      <p class="download-footnote" data-i18n="download.foot">Choose your platform above. The download starts directly — no repository browsing required.</p>
+      </div>
+      <p class="download-footnote" data-i18n="download.foot">Choose your platform above. The download starts directly, without repository browsing.</p>
     </div>
   </section>
 
@@ -299,7 +320,7 @@
 </footer>
 
 <script src="config.js"></script>
-<script src="js/i18n.js?v=20261207-2"></script>
+<script src="js/i18n.js?v=20261208-install-guide"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

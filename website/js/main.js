@@ -121,6 +121,30 @@
     macos: { title: "macOS", detailKey: "download.macosDetail", icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.7 12.6c0-2 1.6-3 1.7-3.1a4 4 0 0 0-3.1-1.7c-1.3-.1-2.5.8-3.2.8s-1.7-.8-2.8-.8a4.2 4.2 0 0 0-3.6 2.2c-1.5 2.6-.4 6.4 1 8.5.7 1 1.5 2.1 2.6 2.1 1 0 1.4-.7 2.7-.7s1.7.7 2.8.7 1.8-1 2.5-2.1a9 9 0 0 0 1.1-2.3 3.8 3.8 0 0 1-1.7-3.6ZM14.6 5.8A3.9 3.9 0 0 0 15.5 3a4 4 0 0 0-2.6 1.3 3.6 3.6 0 0 0-.9 2.7 3.4 3.4 0 0 0 2.6-1.2Z"/></svg>' }
   };
 
+  function updateInstallGuideButton() {
+    const button = $("#hero-install-help");
+    const label = $("#install-help-label");
+    if (!button || !label) return;
+    const os = detectOS();
+    const key = os && osInfo[os] ? "install.button." + os : "install.button.unknown";
+    label.textContent = t(key);
+    button.dataset.installOs = os || "unknown";
+    button.setAttribute("aria-label", t(key));
+  }
+
+  $("#hero-install-help")?.addEventListener("click", () => {
+    const os = detectOS();
+    const guide = os ? document.getElementById("install-" + os) : null;
+    if (guide) {
+      guide.open = true;
+      guide.scrollIntoView({ behavior: "smooth", block: "center" });
+      guide.querySelector("summary")?.focus({ preventScroll: true });
+    } else {
+      $("#download")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+  updateInstallGuideButton();
+
   async function fetchReleases() {
     const cacheKey = "focus-release-assets:" + repo;
     try {
@@ -165,7 +189,7 @@
     const { asset, kind } = item;
     const label = kind.format ? t(kind.kind, { format: kind.format }) : t(kind.kind);
     const note = t(kind.note) + " · " + formatSize(asset.size);
-    const link = create("a", { class: "download-asset", href: asset.browser_download_url, rel: "noopener", download: asset.name, "aria-label": label + " — " + asset.name });
+    const link = create("a", { class: "download-asset", href: asset.browser_download_url, rel: "noopener", download: asset.name, "aria-label": label + ": " + asset.name });
     const info = create("span", { class: "asset-info" }, create("strong", { text: label }), create("small", { text: note }), create("small", { class: "asset-filename", text: asset.name }));
     link.append(info, create("span", { class: "asset-arrow", text: "↓", "aria-hidden": "true" }));
     return link;
@@ -381,12 +405,12 @@
           modalImage.src = image.src;
           modalImage.alt = activeTitle;
           modal.dataset.shotIndex = String(screenshots.indexOf(screenshot));
-          modalCaption.textContent = [activeTitle, activeCaption].filter(Boolean).join(" — ");
+          modalCaption.textContent = [activeTitle, activeCaption].filter(Boolean).join(": ");
           if (typeof modal.showModal === "function") modal.showModal();
           else modal.setAttribute("open", "");
         });
         figure.append(button);
-        if (title || caption) figure.append(create("figcaption", { text: [title, caption].filter(Boolean).join(" — ") }));
+        if (title || caption) figure.append(create("figcaption", { text: [title, caption].filter(Boolean).join(": ") }));
         gallery.append(figure);
       }
       if (gallery.children.length) {
@@ -407,14 +431,14 @@
           figure.querySelector("img").alt = title;
           figure.querySelector("button").setAttribute("aria-label", title);
           const figcaption = figure.querySelector("figcaption");
-          if (figcaption) figcaption.textContent = [title, caption].filter(Boolean).join(" — ");
+          if (figcaption) figcaption.textContent = [title, caption].filter(Boolean).join(": ");
         });
         if (modal.open && modal.dataset.shotIndex !== undefined) {
           const activeShot = screenshots[Number(modal.dataset.shotIndex)];
           if (activeShot) {
             const title = activeShot.titleKey ? t(activeShot.titleKey) : (activeShot.title || "Focus application screenshot");
             const caption = activeShot.captionKey ? t(activeShot.captionKey) : (activeShot.caption || "");
-            modalCaption.textContent = [title, caption].filter(Boolean).join(" — ");
+            modalCaption.textContent = [title, caption].filter(Boolean).join(": ");
           }
         }
       });
@@ -425,6 +449,7 @@
 
   document.addEventListener("focus-language-change", () => {
     setTheme(root.dataset.theme, false);
+    updateInstallGuideButton();
     if (pageLatestRelease) renderReleaseState(pageReleases, pageLatestRelease);
   });
 
