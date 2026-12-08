@@ -407,33 +407,44 @@ html[dir="rtl"] pre, html[dir="rtl"] pre code { direction: ltr; text-align: left
   flex: 1 0 100%;
 }
 
-/* Purple is reserved for the three key calls to action and the app-icon backdrop. */
-.button-purple {
+/* The three primary download CTAs keep their purple-blue fill without colored side seams. */
+.button.button-purple {
   color: #fff !important;
-  background: linear-gradient(110deg, #805cf6 0%, #438cf6 100%) !important;
-  border-color: transparent !important;
-  box-shadow: 0 10px 28px rgba(103,94,244,.25);
+  background-color: transparent !important;
+  background-image: linear-gradient(110deg, #805cf6 0%, #438cf6 100%) !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
+  border: 0 !important;
+  border-image: none !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
   font-weight: 800;
-}
-.button-purple:hover {
-  box-shadow: 0 14px 34px rgba(103,94,244,.35);
-  filter: saturate(1.08);
-}
-/* Avoid colored focus/tap outlines around the three gradient download CTAs. */
-.button-purple {
+  -webkit-appearance: none;
+  appearance: none;
   -webkit-tap-highlight-color: transparent;
-  outline: none;
 }
-.button-purple:focus,
-.button-purple:focus-visible,
-.button-purple:active {
-  outline: none !important;
-  outline-offset: 0 !important;
-  border-color: transparent !important;
+.button.button-purple::before,
+.button.button-purple::after {
+  content: none !important;
+  display: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
-.button-purple:focus-visible {
-  /* Keep a quiet focus cue without the blue/purple double edge. */
-  box-shadow: 0 0 0 2px var(--surface), 0 10px 28px rgba(103,94,244,.25);
+.button.button-purple:hover,
+.button.button-purple:active,
+.button.button-purple:focus {
+  background-image: linear-gradient(110deg, #805cf6 0%, #438cf6 100%) !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+/* Retain a single neutral keyboard-focus cue; pointer taps do not draw an outline. */
+.button.button-purple:focus-visible {
+  outline: 2px solid var(--text) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
 }
 .nav-download,
 .hero-actions .button,
