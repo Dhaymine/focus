@@ -114,13 +114,6 @@ html[data-theme="light"] .hero-glow-two { background: radial-gradient(ellipse, r
 .hero-bottom-line { position: absolute; bottom: 0; left: 50%; width: min(930px, 80%); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--line-strong), transparent); }
 
 /* Intro strip */
-.intro-strip { border-bottom: 1px solid var(--line); background: var(--surface); }
-.intro-strip-inner { min-height: 75px; display: flex; align-items: center; justify-content: center; gap: 14px; }
-.strip-mark { color: var(--accent); font-size: 1.45rem; }
-.intro-strip p { margin: 0; color: var(--muted); }
-.intro-strip strong { color: var(--text); font-weight: 700; }
-.intro-strip a { margin-left: auto; color: var(--accent); font-size: .9rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.intro-strip a:hover { color: var(--blue); }
 
 /* Sections */
 .section { padding: 102px 0; }
@@ -323,9 +316,6 @@ html[dir="rtl"] pre, html[dir="rtl"] pre code { direction: ltr; text-align: left
   .platform-list { margin-top: 30px; gap: 8px; }
   .platform-label { width: 100%; margin: 0 0 2px; }
   .platform-pill { padding: 7px 10px; font-size: .79rem; }
-  .intro-strip-inner { min-height: 78px; justify-content: flex-start; gap: 10px; }
-  .intro-strip p { font-size: .86rem; line-height: 1.45; }
-  .intro-strip a { display: none; }
   .section { padding: 76px 0; }
   .section-heading { margin-bottom: 32px; }
   .section-heading h2 { font-size: clamp(2.05rem, 10vw, 2.8rem); }
@@ -507,3 +497,11 @@ html[dir="rtl"] pre, html[dir="rtl"] pre code { direction: ltr; text-align: left
 .install-steps { margin: 10px 0 12px; padding-inline-start: 1.35rem; color: var(--muted); font-size: .9rem; }
 .install-steps li { padding-inline-start: 4px; margin: 8px 0; line-height: 1.65; }
 .install-steps li::marker { color: var(--accent); font-weight: 800; }
+
+
+/* Expandable feature overview */
+.feature-toggle-wrap { display: flex; justify-content: center; margin-top: 28px; }
+.feature-toggle { min-width: 205px; gap: 12px; }
+.feature-toggle-chevron { display: inline-block; font-size: 1.15rem; line-height: 1; transition: transform .2s ease; }
+.feature-toggle[aria-expanded="true"] .feature-toggle-chevron { transform: rotate(180deg); }
+.feature-card[hidden] { display: none !important; }

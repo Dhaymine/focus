@@ -23,7 +23,7 @@
     }
   })();
 </script>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261208-features-expand">
 </head>
 <body>
 <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
@@ -88,15 +88,7 @@
     <div class="hero-bottom-line" aria-hidden="true"></div>
   </section>
 
-  <section class="intro-strip">
-    <div class="container intro-strip-inner">
-      <span class="strip-mark">✳</span>
-      <p data-i18n-html="intro.text">Less switching. Fewer distractions. <strong>More meaningful progress.</strong></p>
-      <a href="#how"><span data-i18n="intro.link">See how Focus works</span> <span aria-hidden="true">→</span></a>
-    </div>
-  </section>
-
-  <section class="section features-section" id="features">
+<section class="section features-section" id="features">
     <div class="container">
       <div class="section-heading">
         <span class="eyebrow" data-i18n="features.eyebrow">Made for your momentum</span>
@@ -104,7 +96,7 @@
         <p data-i18n="features.copy">Simple tools that work together, so you can spend less time organizing and more time doing.</p>
       </div>
 
-      <div class="feature-grid">
+      <div class="feature-grid" id="feature-grid">
         <article class="feature-card feature-card-highlight">
           <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M9 2h6M12 2v2M18.2 6.8l1.3-1.3"/></svg></div>
           <h3 data-i18n="feature.pomodoro.title">Pomodoro timer</h3>
@@ -131,26 +123,53 @@
           <h3 data-i18n="feature.countdowns.title">Countdowns</h3>
           <p data-i18n="feature.countdowns.copy">Keep exams and important dates in sight with multiple countdowns, plus supported widgets and mini windows.</p>
         </article>
-        <article class="feature-card">
+        <article class="feature-card feature-card-extra" hidden>
           <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18M5 17V9h3v8zm6 0V4h3v13zm6 0v-5h3v5z"/></svg></div>
           <h3 data-i18n="feature.stats.title">Progress statistics</h3>
           <p data-i18n="feature.stats.copy">Understand your study habits with charts, completed sessions, streaks and daily progress.</p>
         </article>
-        <article class="feature-card">
+        <article class="feature-card feature-card-extra" hidden>
           <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4zM17 9a5 5 0 0 1 0 6M19.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></div>
           <h3 data-i18n="feature.sounds.title">Sounds &amp; ambience</h3>
           <p data-i18n="feature.sounds.copy">Choose timer alerts and ambient sounds to create a study atmosphere that feels right.</p>
         </article>
-        <article class="feature-card">
+        <article class="feature-card feature-card-extra" hidden>
           <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/><circle cx="12" cy="12" r="8.7"/></svg></div>
           <h3 data-i18n="feature.custom.title">Your space, your style</h3>
           <p data-i18n="feature.custom.copy">Personalize timer backgrounds and sounds, and choose the look and language that suit you.</p>
         </article>
-        <article class="feature-card">
+        <article class="feature-card feature-card-extra" hidden>
           <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5a2.12 2.12 0 1 0-3-3L13 8 4.8 6.2a1 1 0 0 0-1.1.5L3 8l7 4-4 4-2-.5L2 17l4 2 2 4 1.5-1.5-.5-2 4-4 4 7 1.3-.7a1 1 0 0 0 .5-1.1Z"/></svg></div>
           <h3 data-i18n="feature.offline.title">Offline first</h3>
           <p data-i18n="feature.offline.copy">Your core tools work without an account or internet connection. Optional sync can be configured separately.</p>
         </article>
+
+        <article class="feature-card feature-card-extra" hidden>
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5.5c0 4.7-3.2 7.7-8 9.5-4.8-1.8-8-4.8-8-9.5V6z"/><path d="M12 7.5v5M12 16h.01"/></svg></div>
+          <h3 data-i18n="feature.strict.title">Strict mode</h3>
+          <p data-i18n="feature.strict.copy">Lock key timer controls during focus sessions and use a challenge to exit.</p>
+        </article>
+        <article class="feature-card feature-card-extra" hidden>
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4M7 8h10M7 12h6"/></svg></div>
+          <h3 data-i18n="feature.mini.title">Desktop mini window</h3>
+          <p data-i18n="feature.mini.copy">Keep an always-on-top timer and your next upcoming event visible while you work.</p>
+        </article>
+        <article class="feature-card feature-card-extra" hidden>
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></div>
+          <h3 data-i18n="feature.widgets.title">Android home screen widgets</h3>
+          <p data-i18n="feature.widgets.copy">Open your Pomodoro timer, countdowns, and tasks directly from your Android home screen.</p>
+        </article>
+        <article class="feature-card feature-card-extra" hidden>
+          <div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg></div>
+          <h3 data-i18n="feature.backup.title">Cloud sync and data backup</h3>
+          <p data-i18n="feature.backup.copy">Enable optional cloud sync and export or restore your data with JSON backup files.</p>
+        </article>
+      </div>
+      <div class="feature-toggle-wrap">
+        <button class="button button-secondary feature-toggle" id="features-toggle" type="button" aria-expanded="false" aria-controls="feature-grid">
+          <span data-i18n="features.showMore">Show more features</span>
+          <span class="feature-toggle-chevron" aria-hidden="true">⌄</span>
+        </button>
       </div>
     </div>
   </section>
@@ -330,7 +349,7 @@
 </footer>
 
 <script src="config.js"></script>
-<script src="js/i18n.js?v=20261208-install-guide"></script>
-<script src="js/main.js"></script>
+<script src="js/i18n.js?v=20261208-features-expand"></script>
+<script src="js/main.js?v=20261208-features-expand"></script>
 </body>
 </html>

@@ -56,6 +56,29 @@
     }
   });
 
+  /* Expand/collapse the full feature list while keeping the key features visible by default. */
+  const featuresToggle = $("#features-toggle");
+  const extraFeatureCards = Array.from(document.querySelectorAll(".feature-card-extra"));
+  if (featuresToggle && extraFeatureCards.length) {
+    const label = featuresToggle.querySelector("[data-i18n]");
+    const setFeaturesExpanded = expanded => {
+      extraFeatureCards.forEach(card => { card.hidden = !expanded; });
+      featuresToggle.setAttribute("aria-expanded", String(expanded));
+      const key = expanded ? "features.showLess" : "features.showMore";
+      if (label) {
+        label.dataset.i18n = key;
+        label.textContent = t(key);
+      }
+    };
+    setFeaturesExpanded(false);
+    featuresToggle.addEventListener("click", () => {
+      setFeaturesExpanded(featuresToggle.getAttribute("aria-expanded") !== "true");
+    });
+    document.addEventListener("focus-language-change", () => {
+      if (label) label.textContent = t(label.dataset.i18n || "features.showMore");
+    });
+  }
+
   const year = $("#year");
   if (year) year.textContent = String(new Date().getFullYear());
 
