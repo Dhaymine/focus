@@ -1,0 +1,20 @@
+{
+ "description": "text sitting in a cell covered by a merge is reported, not dropped",
+ "activities": [
+  {
+   "title": "Anchor",
+   "weekday": 1,
+   "start": 480,
+   "end": 570,
+   "color": 4291223732,
+   "explicit": false,
+   "cell": "B20:B22"
+  }
+ ],
+ "issues": [
+  {
+   "code": "hiddenTextInMerge",
+   "cell": "B21"
+  }
+ ]
+}

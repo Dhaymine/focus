@@ -1,0 +1,132 @@
+{
+ "description": "basic_en after a LibreOffice re-save: same activities and colors",
+ "activities": [
+  {
+   "title": "Mathematics",
+   "weekday": 1,
+   "start": 480,
+   "end": 600,
+   "color": 4294950912,
+   "explicit": false,
+   "cell": "B20:B23"
+  },
+  {
+   "title": "Physics",
+   "weekday": 1,
+   "start": 600,
+   "end": 690,
+   "color": 4289319054,
+   "explicit": false,
+   "cell": "B24:B26"
+  },
+  {
+   "title": "Programming",
+   "weekday": 1,
+   "start": 840,
+   "end": 900,
+   "color": 4288529382,
+   "explicit": false,
+   "cell": "B32:B33"
+  },
+  {
+   "title": "Mathematics",
+   "weekday": 2,
+   "start": 480,
+   "end": 620,
+   "color": 4294950912,
+   "explicit": true,
+   "cell": "C20:C24"
+  },
+  {
+   "title": "Physics",
+   "weekday": 2,
+   "start": 625,
+   "end": 690,
+   "color": 4294226307,
+   "explicit": true,
+   "cell": "C26"
+  },
+  {
+   "title": "Chemistry",
+   "weekday": 2,
+   "start": 780,
+   "end": 855,
+   "color": 4291414473,
+   "explicit": true,
+   "cell": "C28"
+  },
+  {
+   "title": "Maths",
+   "weekday": 3,
+   "start": 480,
+   "end": 500,
+   "color": 4294901760,
+   "explicit": true,
+   "cell": "D20"
+  },
+  {
+   "title": "Reading",
+   "weekday": 3,
+   "start": 500,
+   "end": 510,
+   "color": 4278190335,
+   "explicit": true,
+   "cell": "D19"
+  },
+  {
+   "title": "Yoga",
+   "weekday": 3,
+   "start": 1080,
+   "end": 1170,
+   "color": 4293062618,
+   "explicit": true,
+   "cell": "D40:D43"
+  },
+  {
+   "title": "Reading",
+   "weekday": 3,
+   "start": 1200,
+   "end": 1220,
+   "color": 4294960793,
+   "explicit": true,
+   "cell": "D44"
+  },
+  {
+   "title": "Writing",
+   "weekday": 3,
+   "start": 1220,
+   "end": 1230,
+   "color": 4294960793,
+   "explicit": true,
+   "cell": "D44"
+  },
+  {
+   "title": "Night shift",
+   "weekday": 4,
+   "start": 0,
+   "end": 60,
+   "color": null,
+   "explicit": false,
+   "cell": "E4:E5"
+  },
+  {
+   "title": "Late study",
+   "weekday": 4,
+   "start": 1380,
+   "end": 1440,
+   "color": 4292465385,
+   "explicit": false,
+   "cell": "E50:E51"
+  },
+  {
+   "title": "Whitebox",
+   "weekday": 4,
+   "start": 180,
+   "end": 210,
+   "color": null,
+   "explicit": false,
+   "cell": "E10"
+  }
+ ],
+ "issues": []
+}

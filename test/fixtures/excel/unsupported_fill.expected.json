@@ -1,0 +1,42 @@
+{
+ "description": "pattern and gradient fills: imported without color, reported",
+ "activities": [
+  {
+   "title": "Pattern",
+   "weekday": 1,
+   "start": 0,
+   "end": 30,
+   "color": null,
+   "explicit": false,
+   "cell": "B4"
+  },
+  {
+   "title": "Gradient",
+   "weekday": 1,
+   "start": 30,
+   "end": 60,
+   "color": null,
+   "explicit": false,
+   "cell": "B5"
+  },
+  {
+   "title": "Plain",
+   "weekday": 1,
+   "start": 60,
+   "end": 90,
+   "color": 4287811664,
+   "explicit": false,
+   "cell": "B6"
+  }
+ ],
+ "issues": [
+  {
+   "code": "unsupportedFill",
+   "cell": "B4"
+  },
+  {
+   "code": "unsupportedFill",
+   "cell": "B5"
+  }
+ ]
+}

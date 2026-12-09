@@ -1,0 +1,33 @@
+{
+ "description": "Arabic template: Saturday first, direction marks around times",
+ "activities": [
+  {
+   "title": "رياضيات",
+   "weekday": 6,
+   "start": 480,
+   "end": 600,
+   "color": 4294950912,
+   "explicit": false,
+   "cell": "B20:B23"
+  },
+  {
+   "title": "Friday",
+   "weekday": 5,
+   "start": 570,
+   "end": 600,
+   "color": 4289319054,
+   "explicit": true,
+   "cell": "H23"
+  },
+  {
+   "title": "نشاط",
+   "weekday": 1,
+   "start": 660,
+   "end": 705,
+   "color": 4288529382,
+   "explicit": true,
+   "cell": "D26"
+  }
+ ],
+ "issues": []
+}

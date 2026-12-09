@@ -1,0 +1,9 @@
+{
+ "description": "an untouched template has no activities",
+ "activities": [],
+ "issues": [
+  {
+   "code": "noActivities"
+  }
+ ]
+}

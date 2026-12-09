@@ -1,0 +1,70 @@
+{
+ "description": "bad clock values, reversed/zero/midnight-crossing ranges, lone time",
+ "activities": [
+  {
+   "title": "Gym at 18:00",
+   "weekday": 1,
+   "start": 240,
+   "end": 270,
+   "color": 4287811664,
+   "explicit": false,
+   "cell": "B12"
+  },
+  {
+   "title": "Valid",
+   "weekday": 1,
+   "start": 540,
+   "end": 585,
+   "color": null,
+   "explicit": true,
+   "cell": "B22"
+  },
+  {
+   "title": "Misplaced",
+   "weekday": 1,
+   "start": 1200,
+   "end": 1260,
+   "color": null,
+   "explicit": true,
+   "cell": "B16"
+  }
+ ],
+ "issues": [
+  {
+   "code": "invalidTime",
+   "cell": "B4"
+  },
+  {
+   "code": "invalidTime",
+   "cell": "B5"
+  },
+  {
+   "code": "invalidTime",
+   "cell": "B6"
+  },
+  {
+   "code": "invalidTime",
+   "cell": "B7"
+  },
+  {
+   "code": "invalidTime",
+   "cell": "B8"
+  },
+  {
+   "code": "invalidTime",
+   "cell": "B9"
+  },
+  {
+   "code": "invalidTime",
+   "cell": "B10"
+  },
+  {
+   "code": "timeWithoutRange",
+   "cell": "B12"
+  },
+  {
+   "code": "timeOutsideCell",
+   "cell": "B16"
+  }
+ ]
+}

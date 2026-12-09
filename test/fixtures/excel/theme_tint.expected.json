@@ -1,0 +1,546 @@
+{
+ "description": "theme colors with tints; expected RGB = LibreOffice's own resolution",
+ "activities": [
+  {
+   "title": "t0_0",
+   "weekday": 1,
+   "start": 0,
+   "end": 30,
+   "color": null,
+   "explicit": false,
+   "cell": "B4"
+  },
+  {
+   "title": "t0_1",
+   "weekday": 2,
+   "start": 0,
+   "end": 30,
+   "color": 4290756543,
+   "explicit": false,
+   "cell": "C4"
+  },
+  {
+   "title": "t0_2",
+   "weekday": 3,
+   "start": 0,
+   "end": 30,
+   "color": 4286611584,
+   "explicit": false,
+   "cell": "D4"
+  },
+  {
+   "title": "t0_3",
+   "weekday": 4,
+   "start": 0,
+   "end": 30,
+   "color": null,
+   "explicit": false,
+   "cell": "E4"
+  },
+  {
+   "title": "t0_4",
+   "weekday": 5,
+   "start": 0,
+   "end": 30,
+   "color": null,
+   "explicit": false,
+   "cell": "F4"
+  },
+  {
+   "title": "t0_5",
+   "weekday": 6,
+   "start": 0,
+   "end": 30,
+   "color": null,
+   "explicit": false,
+   "cell": "G4"
+  },
+  {
+   "title": "t1_0",
+   "weekday": 7,
+   "start": 0,
+   "end": 30,
+   "color": 4278190080,
+   "explicit": false,
+   "cell": "H4"
+  },
+  {
+   "title": "t1_1",
+   "weekday": 1,
+   "start": 30,
+   "end": 60,
+   "color": 4278190080,
+   "explicit": false,
+   "cell": "B5"
+  },
+  {
+   "title": "t1_2",
+   "weekday": 2,
+   "start": 30,
+   "end": 60,
+   "color": 4278190080,
+   "explicit": false,
+   "cell": "C5"
+  },
+  {
+   "title": "t1_3",
+   "weekday": 3,
+   "start": 30,
+   "end": 60,
+   "color": 4284900966,
+   "explicit": false,
+   "cell": "D5"
+  },
+  {
+   "title": "t1_4",
+   "weekday": 4,
+   "start": 30,
+   "end": 60,
+   "color": 4288256409,
+   "explicit": false,
+   "cell": "E5"
+  },
+  {
+   "title": "t1_5",
+   "weekday": 5,
+   "start": 30,
+   "end": 60,
+   "color": 4291611852,
+   "explicit": false,
+   "cell": "F5"
+  },
+  {
+   "title": "t2_0",
+   "weekday": 6,
+   "start": 30,
+   "end": 60,
+   "color": 4293848289,
+   "explicit": false,
+   "cell": "G5"
+  },
+  {
+   "title": "t2_1",
+   "weekday": 7,
+   "start": 30,
+   "end": 60,
+   "color": 4291083671,
+   "explicit": false,
+   "cell": "H5"
+  },
+  {
+   "title": "t2_2",
+   "weekday": 1,
+   "start": 60,
+   "end": 90,
+   "color": 4287924820,
+   "explicit": false,
+   "cell": "B6"
+  },
+  {
+   "title": "t2_3",
+   "weekday": 2,
+   "start": 60,
+   "end": 90,
+   "color": 4294309101,
+   "explicit": false,
+   "cell": "C6"
+  },
+  {
+   "title": "t2_4",
+   "weekday": 3,
+   "start": 60,
+   "end": 90,
+   "color": 4294506483,
+   "explicit": false,
+   "cell": "D6"
+  },
+  {
+   "title": "t2_5",
+   "weekday": 4,
+   "start": 60,
+   "end": 90,
+   "color": 4294769657,
+   "explicit": false,
+   "cell": "E6"
+  },
+  {
+   "title": "t3_0",
+   "weekday": 5,
+   "start": 60,
+   "end": 90,
+   "color": 4280240509,
+   "explicit": false,
+   "cell": "F6"
+  },
+  {
+   "title": "t3_1",
+   "weekday": 6,
+   "start": 60,
+   "end": 90,
+   "color": 4279711582,
+   "explicit": false,
+   "cell": "G6"
+  },
+  {
+   "title": "t3_2",
+   "weekday": 7,
+   "start": 60,
+   "end": 90,
+   "color": 4279247934,
+   "explicit": false,
+   "cell": "H6"
+  },
+  {
+   "title": "t3_3",
+   "weekday": 1,
+   "start": 90,
+   "end": 120,
+   "color": 4283797205,
+   "explicit": false,
+   "cell": "B7"
+  },
+  {
+   "title": "t3_4",
+   "weekday": 2,
+   "start": 90,
+   "end": 120,
+   "color": 4287542499,
+   "explicit": false,
+   "cell": "C7"
+  },
+  {
+   "title": "t3_5",
+   "weekday": 3,
+   "start": 90,
+   "end": 120,
+   "color": 4291222001,
+   "explicit": false,
+   "cell": "D7"
+  },
+  {
+   "title": "t4_0",
+   "weekday": 4,
+   "start": 90,
+   "end": 120,
+   "color": 4283400637,
+   "explicit": false,
+   "cell": "E7"
+  },
+  {
+   "title": "t4_1",
+   "weekday": 5,
+   "start": 90,
+   "end": 120,
+   "color": 4281819282,
+   "explicit": false,
+   "cell": "F7"
+  },
+  {
+   "title": "t4_2",
+   "weekday": 6,
+   "start": 90,
+   "end": 120,
+   "color": 4280631393,
+   "explicit": false,
+   "cell": "G7"
+  },
+  {
+   "title": "t4_3",
+   "weekday": 7,
+   "start": 90,
+   "end": 120,
+   "color": 4288000983,
+   "explicit": false,
+   "cell": "H7"
+  },
+  {
+   "title": "t4_4",
+   "weekday": 1,
+   "start": 120,
+   "end": 150,
+   "color": 4290366949,
+   "explicit": false,
+   "cell": "B8"
+  },
+  {
+   "title": "t4_5",
+   "weekday": 2,
+   "start": 120,
+   "end": 150,
+   "color": 4292667122,
+   "explicit": false,
+   "cell": "C8"
+  },
+  {
+   "title": "t5_0",
+   "weekday": 3,
+   "start": 120,
+   "end": 150,
+   "color": 4290793549,
+   "explicit": false,
+   "cell": "D8"
+  },
+  {
+   "title": "t5_1",
+   "weekday": 4,
+   "start": 120,
+   "end": 150,
+   "color": 4287969077,
+   "explicit": false,
+   "cell": "E8"
+  },
+  {
+   "title": "t5_2",
+   "weekday": 5,
+   "start": 120,
+   "end": 150,
+   "color": 4284687651,
+   "explicit": false,
+   "cell": "F8"
+  },
+  {
+   "title": "t5_3",
+   "weekday": 6,
+   "start": 120,
+   "end": 150,
+   "color": 4292449940,
+   "explicit": false,
+   "cell": "G8"
+  },
+  {
+   "title": "t5_4",
+   "weekday": 7,
+   "start": 120,
+   "end": 150,
+   "color": 4293310904,
+   "explicit": false,
+   "cell": "H8"
+  },
+  {
+   "title": "t5_5",
+   "weekday": 1,
+   "start": 150,
+   "end": 180,
+   "color": 4294106331,
+   "explicit": false,
+   "cell": "B9"
+  },
+  {
+   "title": "t6_0",
+   "weekday": 2,
+   "start": 150,
+   "end": 180,
+   "color": 4288396121,
+   "explicit": false,
+   "cell": "C9"
+  },
+  {
+   "title": "t6_1",
+   "weekday": 3,
+   "start": 150,
+   "end": 180,
+   "color": 4286026556,
+   "explicit": false,
+   "cell": "D9"
+  },
+  {
+   "title": "t6_2",
+   "weekday": 4,
+   "start": 150,
+   "end": 180,
+   "color": 4283392552,
+   "explicit": false,
+   "cell": "E9"
+  },
+  {
+   "title": "t6_3",
+   "weekday": 5,
+   "start": 150,
+   "end": 180,
+   "color": 4291024539,
+   "explicit": false,
+   "cell": "F9"
+  },
+  {
+   "title": "t6_4",
+   "weekday": 6,
+   "start": 150,
+   "end": 180,
+   "color": 4292338877,
+   "explicit": false,
+   "cell": "G9"
+  },
+  {
+   "title": "t6_5",
+   "weekday": 7,
+   "start": 150,
+   "end": 180,
+   "color": 4293652958,
+   "explicit": false,
+   "cell": "H9"
+  },
+  {
+   "title": "t7_0",
+   "weekday": 1,
+   "start": 180,
+   "end": 210,
+   "color": 4286604450,
+   "explicit": false,
+   "cell": "B10"
+  },
+  {
+   "title": "t7_1",
+   "weekday": 2,
+   "start": 180,
+   "end": 210,
+   "color": 4284500603,
+   "explicit": false,
+   "cell": "C10"
+  },
+  {
+   "title": "t7_2",
+   "weekday": 3,
+   "start": 180,
+   "end": 210,
+   "color": 4282397010,
+   "explicit": false,
+   "cell": "D10"
+  },
+  {
+   "title": "t7_3",
+   "weekday": 4,
+   "start": 180,
+   "end": 210,
+   "color": 4289962695,
+   "explicit": false,
+   "cell": "E10"
+  },
+  {
+   "title": "t7_4",
+   "weekday": 5,
+   "start": 180,
+   "end": 210,
+   "color": 4291609050,
+   "explicit": false,
+   "cell": "F10"
+  },
+  {
+   "title": "t7_5",
+   "weekday": 6,
+   "start": 180,
+   "end": 210,
+   "color": 4293320940,
+   "explicit": false,
+   "cell": "G10"
+  },
+  {
+   "title": "t8_0",
+   "weekday": 7,
+   "start": 180,
+   "end": 210,
+   "color": 4283149510,
+   "explicit": false,
+   "cell": "H10"
+  },
+  {
+   "title": "t8_1",
+   "weekday": 1,
+   "start": 210,
+   "end": 240,
+   "color": 4281435548,
+   "explicit": false,
+   "cell": "B11"
+  },
+  {
+   "title": "t8_2",
+   "weekday": 2,
+   "start": 210,
+   "end": 240,
+   "color": 4280375656,
+   "explicit": false,
+   "cell": "C11"
+  },
+  {
+   "title": "t8_3",
+   "weekday": 3,
+   "start": 210,
+   "end": 240,
+   "color": 4287876573,
+   "explicit": false,
+   "cell": "D11"
+  },
+  {
+   "title": "t8_4",
+   "weekday": 4,
+   "start": 210,
+   "end": 240,
+   "color": 4290240232,
+   "explicit": false,
+   "cell": "E11"
+  },
+  {
+   "title": "t8_5",
+   "weekday": 5,
+   "start": 210,
+   "end": 240,
+   "color": 4292603636,
+   "explicit": false,
+   "cell": "F11"
+  },
+  {
+   "title": "t9_0",
+   "weekday": 6,
+   "start": 210,
+   "end": 240,
+   "color": 4294415942,
+   "explicit": false,
+   "cell": "G11"
+  },
+  {
+   "title": "t9_1",
+   "weekday": 7,
+   "start": 210,
+   "end": 240,
+   "color": 4293159946,
+   "explicit": false,
+   "cell": "H11"
+  },
+  {
+   "title": "t9_2",
+   "weekday": 1,
+   "start": 240,
+   "end": 270,
+   "color": 4288169991,
+   "explicit": false,
+   "cell": "B12"
+  },
+  {
+   "title": "t9_3",
+   "weekday": 2,
+   "start": 240,
+   "end": 270,
+   "color": 4294623376,
+   "explicit": false,
+   "cell": "C12"
+  },
+  {
+   "title": "t9_4",
+   "weekday": 3,
+   "start": 240,
+   "end": 270,
+   "color": 4294759861,
+   "explicit": false,
+   "cell": "D12"
+  },
+  {
+   "title": "t9_5",
+   "weekday": 4,
+   "start": 240,
+   "end": 270,
+   "color": 4294830810,
+   "explicit": false,
+   "cell": "E12"
+  }
+ ],
+ "issues": []
+}

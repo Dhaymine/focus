@@ -1,0 +1,82 @@
+{
+ "description": "inline strings, rich text, phonetic runs, escapes, cell without r=, odd cell types",
+ "activities": [
+  {
+   "title": "Inline task",
+   "weekday": 1,
+   "start": 0,
+   "end": 30,
+   "color": 4291223732,
+   "explicit": false,
+   "cell": "B4"
+  },
+  {
+   "title": "Rich text",
+   "weekday": 1,
+   "start": 30,
+   "end": 60,
+   "color": 4291223732,
+   "explicit": false,
+   "cell": "B5"
+  },
+  {
+   "title": "Line one Line two",
+   "weekday": 1,
+   "start": 60,
+   "end": 90,
+   "color": null,
+   "explicit": false,
+   "cell": "B6"
+  },
+  {
+   "title": "42",
+   "weekday": 1,
+   "start": 90,
+   "end": 120,
+   "color": null,
+   "explicit": false,
+   "cell": "B7"
+  },
+  {
+   "title": "No ref attribute",
+   "weekday": 1,
+   "start": 210,
+   "end": 240,
+   "color": null,
+   "explicit": false,
+   "cell": "B11"
+  },
+  {
+   "title": "Under_score",
+   "weekday": 1,
+   "start": 240,
+   "end": 270,
+   "color": null,
+   "explicit": false,
+   "cell": "B12"
+  },
+  {
+   "title": "Formula result",
+   "weekday": 1,
+   "start": 270,
+   "end": 300,
+   "color": null,
+   "explicit": false,
+   "cell": "B13"
+  }
+ ],
+ "issues": [
+  {
+   "code": "unreadableCell",
+   "cell": "B8"
+  },
+  {
+   "code": "unreadableCell",
+   "cell": "B9"
+  },
+  {
+   "code": "dateOrTimeCell",
+   "cell": "B10"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "description": "weekday headers unreadable: column order recovered from the file marker",
+ "activities": [
+  {
+   "title": "First column",
+   "weekday": 6,
+   "start": 480,
+   "end": 510,
+   "color": 4294950912,
+   "explicit": false,
+   "cell": "B20"
+  },
+  {
+   "title": "Last column",
+   "weekday": 5,
+   "start": 480,
+   "end": 510,
+   "color": 4285574471,
+   "explicit": false,
+   "cell": "H20"
+  }
+ ],
+ "issues": [
+  {
+   "code": "headersFromMarker"
+  }
+ ]
+}

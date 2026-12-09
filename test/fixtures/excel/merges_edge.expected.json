@@ -1,0 +1,54 @@
+{
+ "description": "merge across days / past the grid / into the time column; nameless cells",
+ "activities": [
+  {
+   "title": "Team meeting",
+   "weekday": 1,
+   "start": 480,
+   "end": 540,
+   "color": 4294495149,
+   "explicit": false,
+   "cell": "B20:C21"
+  },
+  {
+   "title": "Team meeting",
+   "weekday": 2,
+   "start": 480,
+   "end": 540,
+   "color": 4294495149,
+   "explicit": false,
+   "cell": "B20:C21"
+  },
+  {
+   "title": "Overnight",
+   "weekday": 6,
+   "start": 1380,
+   "end": 1440,
+   "color": 4290029526,
+   "explicit": false,
+   "cell": "G50:G52"
+  }
+ ],
+ "issues": [
+  {
+   "code": "mergeAcrossDays",
+   "cell": "B20:C21"
+  },
+  {
+   "code": "mergeExtendsOutsideGrid",
+   "cell": "G50:G52"
+  },
+  {
+   "code": "mergeIncludesTimeColumn",
+   "cell": "A30:B30"
+  },
+  {
+   "code": "missingName",
+   "cell": "D40"
+  },
+  {
+   "code": "missingName",
+   "cell": "E40"
+  }
+ ]
+}

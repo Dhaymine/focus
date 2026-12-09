@@ -1,0 +1,7 @@
+{
+ "truncated.xlsx": "corruptFile",
+ "legacy.xls": "unsupportedFormat",
+ "notes.csv": "notAnXlsx",
+ "sheet.ods": "unsupportedFormat",
+ "plain_zip.xlsx": "notAnXlsx"
+}

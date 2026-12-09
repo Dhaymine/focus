@@ -1,0 +1,23 @@
+{
+ "description": "a repeated and a missing time label are reported",
+ "activities": [
+  {
+   "title": "Only once",
+   "weekday": 1,
+   "start": 480,
+   "end": 510,
+   "color": null,
+   "explicit": false,
+   "cell": "B20"
+  }
+ ],
+ "issues": [
+  {
+   "code": "duplicateTimeRows",
+   "cell": "A21"
+  },
+  {
+   "code": "missingTimeRows"
+  }
+ ]
+}
