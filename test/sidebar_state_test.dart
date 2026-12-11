@@ -44,6 +44,21 @@ void main() {
     });
   });
 
+  group('SidebarState.modeForRaw', () {
+    test('expanded with labels, then icons only, then hidden', () {
+      expect(SidebarState.modeForRaw(300), SidebarMode.expanded);
+      expect(SidebarState.modeForRaw(SidebarState.minWidth),
+          SidebarMode.expanded);
+      expect(SidebarState.modeForRaw(SidebarState.minWidth - 1),
+          SidebarMode.compact);
+      expect(SidebarState.modeForRaw(SidebarState.hideThreshold),
+          SidebarMode.compact);
+      expect(SidebarState.modeForRaw(SidebarState.hideThreshold - 1),
+          SidebarMode.hidden);
+      expect(SidebarState.modeForRaw(0), SidebarMode.hidden);
+    });
+  });
+
   group('SidebarController', () {
     test('defaults to expanded for existing users without a saved value',
         () async {
@@ -53,7 +68,8 @@ void main() {
       expect(s.width, SidebarState.defaultWidth);
     });
 
-    test('restores the saved mode and width', () async {
+    test('restores the saved mode and width (keys from the first version)',
+        () async {
       final c = await _container(
           {'sidebar_mode': 'compact', 'sidebar_width': 300.0});
       final s = c.read(sidebarProvider);
@@ -61,22 +77,37 @@ void main() {
       expect(s.width, 300);
     });
 
-    test('persists mode and width, and clamps the width', () async {
+    test('commit persists the mode and clamps the expanded width', () async {
       final c = await _container({});
-      await c.read(sidebarProvider.notifier).setMode(SidebarMode.hidden);
-      await c.read(sidebarProvider.notifier).setWidth(999);
+      await c
+          .read(sidebarProvider.notifier)
+          .commit(SidebarMode.expanded, width: 999);
       final prefs = c.read(sharedPreferencesProvider);
-      expect(prefs.getString('sidebar_mode'), 'hidden');
+      expect(prefs.getString('sidebar_mode'), 'expanded');
       expect(prefs.getDouble('sidebar_width'), SidebarState.maxWidth);
     });
 
-    test('show() returns to the mode used before hiding', () async {
+    test('compact and hidden keep the last expanded width', () async {
       final c = await _container({});
       final n = c.read(sidebarProvider.notifier);
-      await n.setMode(SidebarMode.compact);
-      await n.setMode(SidebarMode.hidden);
+      await n.commit(SidebarMode.expanded, width: 300);
+      await n.commit(SidebarMode.compact, width: 100);
+      expect(c.read(sidebarProvider).width, 300);
+      await n.hide();
+      expect(c.read(sidebarProvider).mode, SidebarMode.hidden);
+      expect(c.read(sidebarProvider).width, 300);
+    });
+
+    test('show() restores the sidebar expanded at its last width', () async {
+      final c = await _container({});
+      final n = c.read(sidebarProvider.notifier);
+      await n.commit(SidebarMode.expanded, width: 290);
+      await n.hide();
       await n.show();
-      expect(c.read(sidebarProvider).mode, SidebarMode.compact);
+      final s = c.read(sidebarProvider);
+      expect(s.mode, SidebarMode.expanded);
+      expect(s.width, 290);
+      expect(c.read(sharedPreferencesProvider).getDouble('sidebar_width'), 290);
     });
   });
 }

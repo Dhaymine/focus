@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focus/core/database/app_database.dart';
+import 'package:focus/core/services/app_settings.dart';
 import 'package:focus/core/services/preferences_provider.dart';
+import 'package:focus/core/theme/app_colors.dart';
 import 'package:focus/core/services/secure_store.dart';
 import 'package:focus/features/countdown/data/countdown_providers.dart';
 import 'package:focus/features/pomodoro/data/history_repository.dart';
@@ -92,41 +94,133 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('compact mode shows icons only; mode is saved', (tester) async {
-    final prefs = await _pump(tester,
+  double handleX(WidgetTester tester) =>
+      tester.getCenter(find.byTooltip('Resize sidebar')).dx;
+
+  testWidgets('expanded sidebar shows labels and a Hide button',
+      (tester) async {
+    await _pump(tester, size: const Size(1200, 900));
+    expect(find.text('Statistics'), findsWidgets);
+    expect(find.text('Hide'), findsOneWidget);
+    // The lightning-bolt logo and the mode menu are gone.
+    expect(find.byIcon(Icons.bolt_rounded), findsNothing);
+    expect(find.byIcon(Icons.view_sidebar_outlined), findsNothing);
+    expect(find.byType(PopupMenuButton<SidebarMode>), findsNothing);
+  });
+
+  testWidgets('Timetable uses the calendar icon', (tester) async {
+    await _pump(tester, size: const Size(1200, 900));
+    expect(find.byIcon(Icons.calendar_month_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_view_week_outlined), findsNothing);
+    expect(find.byIcon(Icons.calendar_view_week_rounded), findsNothing);
+  });
+
+  testWidgets('saved compact mode shows icons only with an icon Hide button',
+      (tester) async {
+    await _pump(tester,
         size: const Size(1200, 900), prefsValues: {'sidebar_mode': 'compact'});
     expect(find.text('Statistics'), findsNothing);
     expect(find.byTooltip('Statistics'), findsOneWidget);
-    expect(prefs.getString('sidebar_mode'), 'compact');
+    expect(find.text('Hide'), findsNothing);
+    expect(find.byTooltip('Hide'), findsOneWidget);
+    expect(handleX(tester), closeTo(SidebarState.compactWidth, 1));
   });
 
-  testWidgets('hidden sidebar gives the content the full width and can be '
-      'shown again', (tester) async {
-    final prefs = await _pump(tester,
-        size: const Size(1200, 900), prefsValues: {'sidebar_mode': 'hidden'});
-    expect(find.text('Statistics'), findsNothing);
-    final show = find.byTooltip('Show sidebar');
-    expect(show, findsOneWidget);
-
-    await tester.tap(show);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Statistics'), findsWidgets);
-    expect(prefs.getString('sidebar_mode'), 'expanded');
-  });
-
-  testWidgets('dragging the sidebar edge resizes it and saves the width',
+  testWidgets('dragging inward switches to icons only, then hides',
       (tester) async {
     final prefs = await _pump(tester, size: const Size(1200, 900));
-    final handle = find.byTooltip('Resize sidebar');
-    expect(handle, findsOneWidget);
-    await tester.drag(handle, const Offset(60, 0));
+    expect(find.text('Statistics'), findsWidgets);
+
+    // Below the label threshold: labels go, icons stay.
+    await tester.drag(find.byTooltip('Resize sidebar'), const Offset(-110, 0));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(prefs.getDouble('sidebar_width'), closeTo(300, 1));
+    expect(find.text('Statistics'), findsNothing);
+    expect(find.byTooltip('Statistics'), findsOneWidget);
+    expect(handleX(tester), closeTo(SidebarState.compactWidth, 1));
+    expect(prefs.getString('sidebar_mode'), 'compact');
+
+    // Further inward: the whole sidebar hides.
+    await tester.drag(find.byTooltip('Resize sidebar'), const Offset(-200, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byTooltip('Statistics'), findsNothing);
+    expect(find.byTooltip('Resize sidebar'), findsNothing);
+    expect(find.byTooltip('Show sidebar'), findsOneWidget);
+    expect(prefs.getString('sidebar_mode'), 'hidden');
+  });
+
+  testWidgets('dragging outward grows the sidebar and saves the width',
+      (tester) async {
+    final prefs = await _pump(tester, size: const Size(1200, 900));
+    final before = handleX(tester);
+    await tester.drag(find.byTooltip('Resize sidebar'), const Offset(60, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(handleX(tester), greaterThan(before));
+    expect(prefs.getDouble('sidebar_width'), greaterThan(SidebarState.defaultWidth));
 
     // Never beyond the maximum.
     await tester.drag(find.byTooltip('Resize sidebar'), const Offset(500, 0));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(prefs.getDouble('sidebar_width'), 360);
+    expect(prefs.getDouble('sidebar_width'), SidebarState.maxWidth);
+  });
+
+  testWidgets('Hide and Show restore the last expanded width', (tester) async {
+    final prefs = await _pump(tester,
+        size: const Size(1200, 900), prefsValues: {'sidebar_width': 300.0});
+    expect(handleX(tester), closeTo(300, 1));
+
+    await tester.tap(find.text('Hide'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Statistics'), findsNothing);
+    expect(find.byTooltip('Resize sidebar'), findsNothing);
+    expect(prefs.getString('sidebar_mode'), 'hidden');
+    expect(prefs.getDouble('sidebar_width'), 300);
+
+    await tester.tap(find.byTooltip('Show sidebar'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Statistics'), findsWidgets);
+    expect(handleX(tester), closeTo(300, 1));
+    expect(prefs.getString('sidebar_mode'), 'expanded');
+  });
+
+  testWidgets('width is kept when hidden by dragging and shown again',
+      (tester) async {
+    final prefs = await _pump(tester, size: const Size(1200, 900));
+    await tester.drag(find.byTooltip('Resize sidebar'), const Offset(-400, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(prefs.getString('sidebar_mode'), 'hidden');
+    expect(prefs.getDouble('sidebar_width'), SidebarState.defaultWidth);
+
+    await tester.tap(find.byTooltip('Show sidebar'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(handleX(tester), closeTo(SidebarState.defaultWidth, 1));
+  });
+
+  testWidgets('selected item uses the same blue as the mobile bar (dark/light)',
+      (tester) async {
+    for (final mode in ['dark', 'light']) {
+      await _pump(tester,
+          size: const Size(1200, 900), prefsValues: {'app_theme_mode': mode});
+      final scheme = Theme.of(tester.element(find.text('Home').first)).colorScheme;
+      final material = tester.widget<Material>(find
+          .ancestor(of: find.text('Home').first, matching: find.byType(Material))
+          .first);
+      // The role the Material 3 NavigationBar indicator uses.
+      expect(material.color, scheme.secondaryContainer, reason: mode);
+      expect(material.color, AppColors.blue, reason: mode);
+      expect(material.color, isNot(AppColors.purple), reason: mode);
+    }
+  });
+
+  testWidgets('RTL: sidebar sits at the end and drag direction is mirrored',
+      (tester) async {
+    await _pump(tester, size: const Size(1200, 900), locale: 'ar');
+    final before = handleX(tester);
+    expect(before, closeTo(1200 - SidebarState.defaultWidth, 1));
+
+    // Dragging toward the content (left in RTL) widens the sidebar.
+    await tester.drag(find.byTooltip('Resize sidebar'), const Offset(-80, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(handleX(tester), lessThan(before));
   });
 
   testWidgets('mobile layout: six destinations in the bottom bar, no sidebar',
@@ -137,6 +231,7 @@ void main() {
     expect(find.descendant(of: bar, matching: find.byType(NavigationDestination)),
         findsNWidgets(6));
     expect(find.byTooltip('Resize sidebar'), findsNothing);
+    expect(find.text('Hide'), findsNothing);
 
     await tester.tap(find.byTooltip('Timetable'));
     await tester.pump(const Duration(milliseconds: 600));
