@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/theme/app_colors.dart';
 
 Color priorityColor(int priority) => switch (priority) {
-      2 => const Color(0xFFEF4444),
-      0 => const Color(0xFF3D8BFF),
-      _ => const Color(0xFFF59E0B),
+      2 => AppColors.danger,
+      0 => AppColors.blue,
+      _ => AppColors.warning,
     };
 
 String priorityText(AppLocalizations l10n, int priority) => switch (priority) {
