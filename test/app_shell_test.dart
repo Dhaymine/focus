@@ -94,8 +94,9 @@ void main() {
         findsOneWidget);
   });
 
-  double handleX(WidgetTester tester) =>
-      tester.getCenter(find.byTooltip('Resize sidebar')).dx;
+  // Found by key, not by tooltip: the tooltip text is localized.
+  final handleFinder = find.byKey(const ValueKey('sidebar-resize-handle'));
+  double handleX(WidgetTester tester) => tester.getCenter(handleFinder).dx;
 
   testWidgets('expanded sidebar shows labels and a Hide button',
       (tester) async {
@@ -218,7 +219,7 @@ void main() {
     expect(before, closeTo(1200 - SidebarState.defaultWidth, 1));
 
     // Dragging toward the content (left in RTL) widens the sidebar.
-    await tester.drag(find.byTooltip('Resize sidebar'), const Offset(-80, 0));
+    await tester.drag(handleFinder, const Offset(-80, 0));
     await tester.pump(const Duration(milliseconds: 300));
     expect(handleX(tester), lessThan(before));
   });
@@ -230,7 +231,7 @@ void main() {
     expect(bar, findsOneWidget);
     expect(find.descendant(of: bar, matching: find.byType(NavigationDestination)),
         findsNWidgets(6));
-    expect(find.byTooltip('Resize sidebar'), findsNothing);
+    expect(handleFinder, findsNothing);
     expect(find.text('Hide'), findsNothing);
 
     await tester.tap(find.byTooltip('Timetable'));
