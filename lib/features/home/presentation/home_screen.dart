@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/progress_ring.dart';
@@ -50,23 +49,19 @@ class HomeScreen extends ConsumerWidget {
     return PageBody(
       children: [
         AppCard(
-          gradient: AppColors.accentGradient,
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 l10n.welcome,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: theme.textTheme.headlineSmall
+                    ?.copyWith(fontSize: 26, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
               Text(
                 today,
-                style: const TextStyle(color: Colors.white70, fontSize: 15),
+                style: theme.textTheme.bodyLarge?.copyWith(color: muted),
               ),
             ],
           ),
