@@ -1,5 +1,8 @@
+import 'dart:io' show File;
 import 'dart:math' as math;
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -14,8 +17,12 @@ import '../../tasks/data/task_providers.dart';
 import '../../tasks/presentation/task_style.dart';
 import '../data/excel_template_builder.dart';
 import '../data/excel_timetable_files.dart';
+import '../data/excel_timetable_parser.dart';
 import '../data/slot_presets.dart';
 import '../domain/timetable_models.dart';
+import 'excel_import_preview_screen.dart';
+import 'import_messages.dart';
+import 'slot_style.dart';
 
 const double _hourH = 60;
 const double _gutterW = 46;
@@ -144,6 +151,66 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     }
   }
 
+  /// Reads an Excel timetable and shows what it holds. Nothing is written
+  /// until the user confirms in the preview.
+  Future<void> _importExcel() async {
+    final ui = UiStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        dialogTitle: ui.t('xlMenuImport'),
+        type: FileType.custom,
+        allowedExtensions: const ['xlsx'],
+      );
+      final path = (picked == null || picked.files.isEmpty)
+          ? null
+          : picked.files.first.path;
+      if (path == null) return; // the user cancelled the dialog
+
+      final bytes = await File(path).readAsBytes();
+      // Off the UI thread: a large file must not freeze the screen.
+      final result = await compute(parseExcelTimetable, bytes);
+      if (!mounted) return;
+
+      final failure = result.failure;
+      if (failure != null) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(ui.t('xlCantReadTitle')),
+            content: Text(failureMessage(ui, failure)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(ui.t('xlOk')),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      final outcome = await navigator.push<ImportOutcome>(
+        MaterialPageRoute<ImportOutcome>(
+          builder: (_) => ExcelImportPreviewScreen(
+            fileName: path.split(RegExp(r'[\\/]')).last,
+            result: result,
+            initialWeek: _week,
+          ),
+        ),
+      );
+      if (outcome == null || !mounted) return;
+      setState(() => _week = outcome.week); // show what was just imported
+      messenger.showSnackBar(
+        SnackBar(content: Text(ui.t('xlImported', {'n': '${outcome.count}'}))),
+      );
+    } catch (e, st) {
+      debugPrint('Excel import: $e\n$st');
+      messenger.showSnackBar(SnackBar(content: Text(ui.t('xlImportFailed'))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -203,12 +270,17 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
             onSelected: (v) {
               if (v == 'copy') _copyWeek(weekStart);
               if (v == 'xlTemplate') _downloadTemplate();
+              if (v == 'xlImport') _importExcel();
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'copy', child: Text(ui.t('ttCopyWeek'))),
               PopupMenuItem(
                 value: 'xlTemplate',
                 child: Text(ui.t('xlMenuTemplate')),
+              ),
+              PopupMenuItem(
+                value: 'xlImport',
+                child: Text(ui.t('xlMenuImport')),
               ),
             ],
           ),
@@ -505,13 +577,18 @@ class _DayColumn extends StatelessWidget {
   final void Function(int hour) onTapHour;
   final void Function(TaskRow task) onTapTask;
 
-  Widget _block(Placed p) {
+  Widget _block(Placed p, Color surface) {
     final t = tasks[p.box.id]!;
     final done = t.isCompleted;
     final h = math.max(
         18.0, (p.box.endMin - p.box.startMin) * _hourH / 60 - 2);
     final laneW = (width - 2) / p.lanes;
     final c = colorOf(t);
+    // The text color follows what is actually seen: the slot color as drawn
+    // (translucent) over the screen background. Light colors, such as the
+    // pastels picked in Excel, get dark text; dark ones keep white.
+    final fg = onSlotColor(
+        Color.alphaBlend(c.withValues(alpha: done ? 0.45 : 0.92), surface));
     return Positioned(
       left: 1 + p.lane * laneW,
       top: p.box.startMin * _hourH / 60 + 1,
@@ -535,7 +612,7 @@ class _DayColumn extends StatelessWidget {
                 maxLines: h >= 60 ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: fg,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   decoration: done ? TextDecoration.lineThrough : null,
@@ -548,7 +625,7 @@ class _DayColumn extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.92),
+                    color: fg.withValues(alpha: 0.92),
                     fontSize: 10.5,
                   ),
                 ),
@@ -580,7 +657,7 @@ class _DayColumn extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              for (final p in placed) _block(p),
+              for (final p in placed) _block(p, scheme.surface),
               if (nowMin != null)
                 Positioned(
                   top: nowMin! * _hourH / 60 - 1,
