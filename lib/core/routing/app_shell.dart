@@ -454,10 +454,11 @@ class _ResizeHandle extends StatefulWidget {
   State<_ResizeHandle> createState() => _ResizeHandleState();
 }
 
+
 class _ResizeHandleState extends State<_ResizeHandle> {
   bool _active = false;
 
-  /// Previous global pointer position, used to calculate the real movement.
+  double? _pointerDownX;
   double? _lastGlobalX;
 
   @override
@@ -471,48 +472,66 @@ class _ResizeHandleState extends State<_ResizeHandle> {
         cursor: SystemMouseCursors.resizeColumn,
         onEnter: (_) => setState(() => _active = true),
         onExit: (_) => setState(() => _active = false),
-        child: GestureDetector(
+        child: Listener(
           behavior: HitTestBehavior.translucent,
-
-          onHorizontalDragStart: (details) {
-            _lastGlobalX = details.globalPosition.dx;
-            setState(() => _active = true);
+          onPointerDown: (event) {
+            _pointerDownX = event.position.dx;
           },
-
-          onHorizontalDragUpdate: (details) {
-            final currentX = details.globalPosition.dx;
-            final previousX = _lastGlobalX;
-
-            if (previousX != null) {
-              final delta = currentX - previousX;
-              widget.onDrag(widget.rtl ? -delta : delta);
-            }
-
-            _lastGlobalX = currentX;
+          onPointerUp: (_) {
+            _pointerDownX = null;
           },
-
-          onHorizontalDragEnd: (_) {
-            _lastGlobalX = null;
-            setState(() => _active = false);
-            widget.onDragEnd();
+          onPointerCancel: (_) {
+            _pointerDownX = null;
           },
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
 
-          onHorizontalDragCancel: () {
-            _lastGlobalX = null;
-            setState(() => _active = false);
-            widget.onDragEnd();
-          },
+            onHorizontalDragStart: (details) {
+              // Start from the original pointer-down position,
+              // so Flutter's gesture slop is included.
+              _lastGlobalX =
+                  _pointerDownX ?? details.globalPosition.dx;
 
-          onDoubleTap: widget.onReset,
+              setState(() => _active = true);
+            },
 
-          child: SizedBox(
-            width: 10,
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
-                width: _active ? 3 : 0,
-                color: primary.withValues(alpha: 0.6),
+            onHorizontalDragUpdate: (details) {
+              final currentX = details.globalPosition.dx;
+              final previousX = _lastGlobalX;
+
+              if (previousX != null) {
+                final delta = currentX - previousX;
+                widget.onDrag(widget.rtl ? -delta : delta);
+              }
+
+              _lastGlobalX = currentX;
+            },
+
+            onHorizontalDragEnd: (_) {
+              _pointerDownX = null;
+              _lastGlobalX = null;
+              setState(() => _active = false);
+              widget.onDragEnd();
+            },
+
+            onHorizontalDragCancel: () {
+              _pointerDownX = null;
+              _lastGlobalX = null;
+              setState(() => _active = false);
+              widget.onDragEnd();
+            },
+
+            onDoubleTap: widget.onReset,
+
+            child: SizedBox(
+              width: 10,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  width: _active ? 3 : 0,
+                  color: primary.withValues(alpha: 0.6),
+                ),
               ),
             ),
           ),
