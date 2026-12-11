@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart';
 
 /// Texts for the timetable and the strict-mode toggle (en, fr, ar, es).
@@ -10,6 +11,10 @@ class UiStrings {
     final lang = Localizations.localeOf(context).languageCode;
     return UiStrings._(_all[lang] ?? _all['en']!);
   }
+
+  /// Every language's texts, for tests that check the translations are complete.
+  @visibleForTesting
+  static Map<String, Map<String, String>> get debugAll => _all;
 
   String t(String key, [Map<String, String> args = const {}]) {
     var s = _m[key] ?? _all['en']![key] ?? key;
@@ -74,6 +79,95 @@ class UiStrings {
           'Do not change the time column, and do not insert or delete rows or columns.',
       'xlSaved': 'Template saved: {path}',
       'xlSaveFailed': 'The Excel template could not be saved.',
+      'xlMenuImport': 'Import Excel Timetable',
+      'xlImporting': 'Importing…',
+      'xlImported': '{n} activities imported',
+      'xlImportFailed':
+          'The activities could not be imported. Nothing was changed.',
+      'xlCantReadTitle': 'This file cannot be imported',
+      'xlOk': 'OK',
+      'xlCancel': 'Cancel',
+      'xlFail_notAnXlsx': 'This is not an Excel (.xlsx) file.',
+      'xlFail_unsupportedFormat':
+          'This spreadsheet format is not supported. Save it as an Excel Workbook (.xlsx), without a password.',
+      'xlFail_corruptFile':
+          'The file is damaged or incomplete and cannot be read.',
+      'xlFail_tooLarge': 'The file is too large to import.',
+      'xlFail_notATimetable':
+          'This is not a timetable made from the FOCUS template: the time column (00:00–00:30 …) was not found.',
+      'xlFail_weekdayColumns':
+          'The weekday columns could not be identified. Use the template from "Download Excel Template" and keep its day names in row 3.',
+      'xlPreviewTitle': 'Import preview',
+      'xlFile': 'File: {name}',
+      'xlSummary': 'Activities to import: {n}',
+      'xlNoActivities': 'No activity was found in this file.',
+      'xlWeekLabel': 'Import into the week of',
+      'xlWeekPrev': 'Previous week',
+      'xlWeekNext': 'Next week',
+      'xlExistingInWeek': 'This week already has {n} activities.',
+      'xlModeAdd': 'Add to them',
+      'xlModeAddHint': 'The activities already there stay.',
+      'xlModeReplace': 'Replace them',
+      'xlModeReplaceHint':
+          'They are taken out of the timetable. Their tasks stay in your task list.',
+      'xlReplaceConfirmTitle': 'Replace this week?',
+      'xlReplaceConfirmBody':
+          "{removed} activities will be taken out of this week's timetable (their tasks stay in your task list) and {added} will be imported.",
+      'xlReplaceConfirmButton': 'Replace and import',
+      'xlConfirm': 'Import {n} activities',
+      'xlOverlapsTitle': 'Overlapping activities',
+      'xlOverlapsSummary':
+          '{n} pairs of imported activities overlap in time. They are imported as they are and shown side by side.',
+      'xlOverlapItem': '{day}: {a} ({ta}) overlaps {b} ({tb})',
+      'xlOverlapsMore': 'and {n} more',
+      'xlConflictExisting':
+          '{n} imported activities overlap activities already in this week.',
+      'xlConflictIdentical':
+          '{n} imported activities are identical to ones already in this week (importing the same file twice?). Choose "Replace them" to avoid duplicates.',
+      'xlIssuesTitle': 'Things to check ({n})',
+      'xlSevError': 'Skipped',
+      'xlSevWarning': 'Warning',
+      'xlSevInfo': 'Note',
+      'xlActivitiesTitle': 'Activities',
+      'xlTimeWritten': 'time written in the file',
+      'xlTimeFromCell': 'time from the cell position',
+      'xlColorAuto': 'automatic color',
+      'xlIssue_missingTimeRows':
+          '{count} time rows are missing from the sheet. Cells in those rows cannot be placed.',
+      'xlIssue_duplicateTimeRows':
+          'The time label in {cell} repeats an earlier one and is ignored.',
+      'xlIssue_unmappedRow':
+          '{cell} is in a row without a time label and was skipped.',
+      'xlIssue_headersFromMarker':
+          'The weekday names could not be read; the column order saved in the file was used.',
+      'xlIssue_mergeAcrossDays':
+          '{cell} spans several days: it is imported once for each day.',
+      'xlIssue_mergeExtendsOutsideGrid':
+          '{cell} reaches outside the timetable: only the part inside is used.',
+      'xlIssue_mergeIncludesTimeColumn':
+          '{cell} includes the time column and was skipped.',
+      'xlIssue_hiddenTextInMerge':
+          '{cell} holds text hidden under a merged cell. It was not imported.',
+      'xlIssue_unreadableCell':
+          '{cell} contains an error or a yes/no value and was skipped.',
+      'xlIssue_dateOrTimeCell':
+          '{cell} contains a date or time value instead of text and was skipped. Type the activity name as text.',
+      'xlIssue_missingName':
+          '{cell} has a color or a time but no activity name, so it was skipped.',
+      'xlIssue_invalidTime':
+          '{cell}: "{text}" is not a valid time range ({reason}). The activity was skipped.',
+      'xlIssue_timeWithoutRange':
+          '{cell}: "{text}" has a time without an end time. Write a range like 18:00–19:00 to set the time; the cell position was used.',
+      'xlIssue_timeOutsideCell':
+          '{cell}: the written time {text} is far from the cell it is in. The written time was used.',
+      'xlIssue_unsupportedFill':
+          '{cell} has a pattern or gradient fill: the activity was imported without a color.',
+      'xlIssue_noActivities':
+          'No activities were found. Write activity names in the day columns of the template.',
+      'xlReason_invalidClock': 'not a real clock time',
+      'xlReason_outOfDay': 'outside 00:00–24:00',
+      'xlReason_notIncreasing':
+          'the end must be later than the start; an activity cannot cross midnight',
       'ttPickColor': 'Pick a color',
       'ttHue': 'Hue',
       'ttSat': 'Saturation',
@@ -140,6 +234,94 @@ class UiStrings {
           "Ne modifiez pas la colonne des heures et n'insérez ni ne supprimez de lignes ou de colonnes.",
       'xlSaved': 'Modèle enregistré : {path}',
       'xlSaveFailed': "Le modèle Excel n'a pas pu être enregistré.",
+      'xlMenuImport': 'Importer un emploi du temps Excel',
+      'xlImporting': 'Importation…',
+      'xlImported': '{n} activités importées',
+      'xlImportFailed': "L'importation a échoué. Rien n'a été modifié.",
+      'xlCantReadTitle': 'Ce fichier ne peut pas être importé',
+      'xlOk': 'OK',
+      'xlCancel': 'Annuler',
+      'xlFail_notAnXlsx': "Ce n'est pas un fichier Excel (.xlsx).",
+      'xlFail_unsupportedFormat':
+          "Ce format de tableur n'est pas pris en charge. Enregistrez-le en classeur Excel (.xlsx), sans mot de passe.",
+      'xlFail_corruptFile':
+          'Le fichier est endommagé ou incomplet et ne peut pas être lu.',
+      'xlFail_tooLarge': 'Le fichier est trop volumineux pour être importé.',
+      'xlFail_notATimetable':
+          "Ce n'est pas un emploi du temps créé avec le modèle FOCUS : la colonne des heures (00:00–00:30 …) est introuvable.",
+      'xlFail_weekdayColumns':
+          "Les colonnes des jours n'ont pas pu être identifiées. Utilisez le modèle de « Télécharger le modèle Excel » et gardez les noms des jours à la ligne 3.",
+      'xlPreviewTitle': "Aperçu de l'importation",
+      'xlFile': 'Fichier : {name}',
+      'xlSummary': 'Activités à importer : {n}',
+      'xlNoActivities': "Aucune activité n'a été trouvée dans ce fichier.",
+      'xlWeekLabel': 'Importer dans la semaine du',
+      'xlWeekPrev': 'Semaine précédente',
+      'xlWeekNext': 'Semaine suivante',
+      'xlExistingInWeek': 'Cette semaine contient déjà {n} activités.',
+      'xlModeAdd': 'Ajouter aux existantes',
+      'xlModeAddHint': 'Les activités déjà présentes restent.',
+      'xlModeReplace': 'Les remplacer',
+      'xlModeReplaceHint':
+          "Elles sont retirées de l'emploi du temps. Leurs tâches restent dans votre liste de tâches.",
+      'xlReplaceConfirmTitle': 'Remplacer cette semaine ?',
+      'xlReplaceConfirmBody':
+          "{removed} activités seront retirées de l'emploi du temps de cette semaine (leurs tâches restent dans votre liste) et {added} seront importées.",
+      'xlReplaceConfirmButton': 'Remplacer et importer',
+      'xlConfirm': 'Importer {n} activités',
+      'xlOverlapsTitle': 'Activités qui se chevauchent',
+      'xlOverlapsSummary':
+          "{n} paires d'activités importées se chevauchent. Elles sont importées telles quelles et affichées côte à côte.",
+      'xlOverlapItem': '{day} : {a} ({ta}) chevauche {b} ({tb})',
+      'xlOverlapsMore': 'et {n} de plus',
+      'xlConflictExisting':
+          '{n} activités importées chevauchent des activités déjà présentes cette semaine.',
+      'xlConflictIdentical':
+          '{n} activités importées sont identiques à des activités déjà présentes cette semaine (fichier importé deux fois ?). Choisissez « Les remplacer » pour éviter les doublons.',
+      'xlIssuesTitle': 'À vérifier ({n})',
+      'xlSevError': 'Ignoré',
+      'xlSevWarning': 'Attention',
+      'xlSevInfo': 'Note',
+      'xlActivitiesTitle': 'Activités',
+      'xlTimeWritten': 'heure écrite dans le fichier',
+      'xlTimeFromCell': "heure d'après la position de la cellule",
+      'xlColorAuto': 'couleur automatique',
+      'xlIssue_missingTimeRows':
+          "{count} lignes d'heures sont absentes de la feuille. Les cellules qui s'y trouvent ne peuvent pas être placées.",
+      'xlIssue_duplicateTimeRows':
+          "L'heure en {cell} répète une heure précédente et est ignorée.",
+      'xlIssue_unmappedRow':
+          '{cell} se trouve sur une ligne sans heure : ignorée.',
+      'xlIssue_headersFromMarker':
+          "Les noms des jours n'ont pas pu être lus ; l'ordre des colonnes enregistré dans le fichier a été utilisé.",
+      'xlIssue_mergeAcrossDays':
+          '{cell} couvre plusieurs jours : importée une fois pour chaque jour.',
+      'xlIssue_mergeExtendsOutsideGrid':
+          "{cell} dépasse de l'emploi du temps : seule la partie à l'intérieur est utilisée.",
+      'xlIssue_mergeIncludesTimeColumn':
+          '{cell} inclut la colonne des heures : ignorée.',
+      'xlIssue_hiddenTextInMerge':
+          "{cell} contient du texte caché sous une cellule fusionnée. Il n'a pas été importé.",
+      'xlIssue_unreadableCell':
+          '{cell} contient une erreur ou une valeur oui/non : ignorée.',
+      'xlIssue_dateOrTimeCell':
+          "{cell} contient une date ou une heure au lieu de texte : ignorée. Saisissez le nom de l'activité comme texte.",
+      'xlIssue_missingName':
+          "{cell} a une couleur ou une heure mais pas de nom d'activité : ignorée.",
+      'xlIssue_invalidTime':
+          "{cell} : « {text} » n'est pas une plage horaire valide ({reason}). L'activité a été ignorée.",
+      'xlIssue_timeWithoutRange':
+          "{cell} : « {text} » contient une heure sans heure de fin. Écrivez une plage comme 18:00–19:00 pour fixer l'heure ; la position de la cellule a été utilisée.",
+      'xlIssue_timeOutsideCell':
+          "{cell} : l'heure écrite {text} est très éloignée de la cellule. L'heure écrite a été utilisée.",
+      'xlIssue_unsupportedFill':
+          "{cell} a un remplissage à motif ou dégradé : l'activité est importée sans couleur.",
+      'xlIssue_noActivities':
+          'Aucune activité trouvée. Écrivez les noms des activités dans les colonnes des jours du modèle.',
+      'xlReason_invalidClock': 'heure inexistante',
+      'xlReason_outOfDay': 'hors de 00:00–24:00',
+      'xlReason_notIncreasing':
+          'la fin doit être après le début ; une activité ne peut pas passer minuit',
       'ttPickColor': 'Choisir une couleur',
       'ttHue': 'Teinte',
       'ttSat': 'Saturation',
@@ -203,6 +385,86 @@ class UiStrings {
       'xlNote5': 'لا تغيّر عمود الوقت، ولا تُدرج صفوفاً أو أعمدة ولا تحذفها.',
       'xlSaved': 'تم حفظ القالب: {path}',
       'xlSaveFailed': 'تعذّر حفظ قالب Excel.',
+      'xlMenuImport': 'استيراد جدول Excel',
+      'xlImporting': 'جارٍ الاستيراد…',
+      'xlImported': 'تم استيراد {n} نشاطاً',
+      'xlImportFailed': 'تعذّر الاستيراد. لم يتغيّر شيء.',
+      'xlCantReadTitle': 'لا يمكن استيراد هذا الملف',
+      'xlOk': 'حسناً',
+      'xlCancel': 'إلغاء',
+      'xlFail_notAnXlsx': 'هذا ليس ملف Excel بصيغة xlsx.',
+      'xlFail_unsupportedFormat':
+          'صيغة جدول البيانات هذه غير مدعومة. احفظه كمصنف Excel بصيغة xlsx وبدون كلمة مرور.',
+      'xlFail_corruptFile': 'الملف تالف أو غير مكتمل ولا يمكن قراءته.',
+      'xlFail_tooLarge': 'الملف كبير جداً للاستيراد.',
+      'xlFail_notATimetable':
+          'هذا ليس جدولاً أُنشئ من قالب FOCUS: لم يُعثر على عمود الأوقات.',
+      'xlFail_weekdayColumns':
+          'تعذّر تحديد أعمدة الأيام. استخدم القالب من «تنزيل قالب Excel» وأبقِ أسماء الأيام في الصف 3.',
+      'xlPreviewTitle': 'معاينة الاستيراد',
+      'xlFile': 'الملف: {name}',
+      'xlSummary': 'الأنشطة التي ستُستورد: {n}',
+      'xlNoActivities': 'لم يُعثر على أي نشاط في هذا الملف.',
+      'xlWeekLabel': 'الاستيراد إلى أسبوع',
+      'xlWeekPrev': 'الأسبوع السابق',
+      'xlWeekNext': 'الأسبوع التالي',
+      'xlExistingInWeek': 'يحتوي هذا الأسبوع بالفعل على {n} نشاطاً.',
+      'xlModeAdd': 'الإضافة إليها',
+      'xlModeAddHint': 'تبقى الأنشطة الموجودة.',
+      'xlModeReplace': 'استبدالها',
+      'xlModeReplaceHint': 'تُزال من الجدول وتبقى مهامها في قائمة المهام.',
+      'xlReplaceConfirmTitle': 'استبدال هذا الأسبوع؟',
+      'xlReplaceConfirmBody':
+          'الأنشطة التي ستُزال من جدول هذا الأسبوع: {removed} (وتبقى مهامها في قائمتك). الأنشطة التي ستُستورد: {added}.',
+      'xlReplaceConfirmButton': 'استبدال واستيراد',
+      'xlConfirm': 'استيراد {n} نشاطاً',
+      'xlOverlapsTitle': 'أنشطة متداخلة',
+      'xlOverlapsSummary':
+          'عدد أزواج الأنشطة المستوردة المتداخلة في الوقت: {n}. ستُستورد كما هي وتُعرض جنباً إلى جنب.',
+      'xlOverlapItem': '{day}: {a} ({ta}) يتداخل مع {b} ({tb})',
+      'xlOverlapsMore': 'و{n} أخرى',
+      'xlConflictExisting':
+          'عدد الأنشطة المستوردة التي تتداخل مع أنشطة موجودة في هذا الأسبوع: {n}.',
+      'xlConflictIdentical':
+          'عدد الأنشطة المستوردة المطابقة لأنشطة موجودة في هذا الأسبوع: {n} (هل استوردت الملف نفسه مرتين؟). اختر «استبدالها» لتجنب التكرار.',
+      'xlIssuesTitle': 'للمراجعة ({n})',
+      'xlSevError': 'متجاهَل',
+      'xlSevWarning': 'تنبيه',
+      'xlSevInfo': 'ملاحظة',
+      'xlActivitiesTitle': 'الأنشطة',
+      'xlTimeWritten': 'الوقت مكتوب في الملف',
+      'xlTimeFromCell': 'الوقت من موضع الخلية',
+      'xlColorAuto': 'لون تلقائي',
+      'xlIssue_missingTimeRows':
+          'ينقص الورقة {count} من صفوف الأوقات، ولا يمكن وضع الخلايا الموجودة فيها.',
+      'xlIssue_duplicateTimeRows': 'الوقت في {cell} يكرر وقتاً سابقاً وتم تجاهله.',
+      'xlIssue_unmappedRow': '{cell} في صف بلا وقت وتم تجاهلها.',
+      'xlIssue_headersFromMarker':
+          'تعذّرت قراءة أسماء الأيام، فاستُخدم ترتيب الأعمدة المحفوظ في الملف.',
+      'xlIssue_mergeAcrossDays': '{cell} تمتد على عدة أيام: تُستورد مرة لكل يوم.',
+      'xlIssue_mergeExtendsOutsideGrid':
+          '{cell} تمتد خارج الجدول: يُستخدم الجزء الداخلي فقط.',
+      'xlIssue_mergeIncludesTimeColumn': '{cell} تشمل عمود الأوقات وتم تجاهلها.',
+      'xlIssue_hiddenTextInMerge':
+          '{cell} فيها نص مخفي تحت خلية مدمجة ولم يُستورد.',
+      'xlIssue_unreadableCell': '{cell} تحتوي خطأً أو قيمة نعم/لا وتم تجاهلها.',
+      'xlIssue_dateOrTimeCell':
+          '{cell} تحتوي تاريخاً أو وقتاً بدل نص وتم تجاهلها. اكتب اسم النشاط كنص.',
+      'xlIssue_missingName': '{cell} لها لون أو وقت لكن بلا اسم نشاط وتم تجاهلها.',
+      'xlIssue_invalidTime':
+          '{cell}: «{text}» ليس مدى زمنياً صحيحاً ({reason}). تم تجاهل النشاط.',
+      'xlIssue_timeWithoutRange':
+          '{cell}: «{text}» يحتوي وقتاً بلا وقت نهاية. اكتب مدى مثل \u200E18:00-19:00 لتحديد الوقت؛ واستُخدم موضع الخلية.',
+      'xlIssue_timeOutsideCell':
+          '{cell}: الوقت المكتوب {text} بعيد عن موضع الخلية. استُخدم الوقت المكتوب.',
+      'xlIssue_unsupportedFill':
+          '{cell} فيها تعبئة بنقش أو تدرّج: استُوردت بلا لون.',
+      'xlIssue_noActivities':
+          'لم يُعثر على أي نشاط. اكتب أسماء الأنشطة في أعمدة الأيام في القالب.',
+      'xlReason_invalidClock': 'ليس وقتاً حقيقياً',
+      'xlReason_outOfDay': 'خارج اليوم',
+      'xlReason_notIncreasing':
+          'يجب أن تكون النهاية بعد البداية، ولا يمكن لنشاط أن يتجاوز منتصف الليل',
       'ttPickColor': 'اختر لوناً',
       'ttHue': 'درجة اللون',
       'ttSat': 'التشبع',
@@ -269,6 +531,93 @@ class UiStrings {
           'No cambies la columna de horas ni insertes o elimines filas o columnas.',
       'xlSaved': 'Plantilla guardada: {path}',
       'xlSaveFailed': 'No se pudo guardar la plantilla de Excel.',
+      'xlMenuImport': 'Importar horario de Excel',
+      'xlImporting': 'Importando…',
+      'xlImported': '{n} actividades importadas',
+      'xlImportFailed': 'No se pudo importar. No se cambió nada.',
+      'xlCantReadTitle': 'Este archivo no se puede importar',
+      'xlOk': 'Aceptar',
+      'xlCancel': 'Cancelar',
+      'xlFail_notAnXlsx': 'No es un archivo de Excel (.xlsx).',
+      'xlFail_unsupportedFormat':
+          'Este formato de hoja de cálculo no es compatible. Guárdalo como libro de Excel (.xlsx), sin contraseña.',
+      'xlFail_corruptFile':
+          'El archivo está dañado o incompleto y no se puede leer.',
+      'xlFail_tooLarge': 'El archivo es demasiado grande para importarlo.',
+      'xlFail_notATimetable':
+          'No es un horario creado con la plantilla de FOCUS: no se encontró la columna de horas (00:00–00:30 …).',
+      'xlFail_weekdayColumns':
+          'No se pudieron identificar las columnas de los días. Usa la plantilla de «Descargar plantilla de Excel» y conserva los nombres de los días en la fila 3.',
+      'xlPreviewTitle': 'Vista previa de la importación',
+      'xlFile': 'Archivo: {name}',
+      'xlSummary': 'Actividades a importar: {n}',
+      'xlNoActivities': 'No se encontró ninguna actividad en este archivo.',
+      'xlWeekLabel': 'Importar en la semana del',
+      'xlWeekPrev': 'Semana anterior',
+      'xlWeekNext': 'Semana siguiente',
+      'xlExistingInWeek': 'Esta semana ya tiene {n} actividades.',
+      'xlModeAdd': 'Añadir a ellas',
+      'xlModeAddHint': 'Las actividades que ya están se conservan.',
+      'xlModeReplace': 'Reemplazarlas',
+      'xlModeReplaceHint':
+          'Se quitan del horario. Sus tareas siguen en tu lista de tareas.',
+      'xlReplaceConfirmTitle': '¿Reemplazar esta semana?',
+      'xlReplaceConfirmBody':
+          'Se quitarán {removed} actividades del horario de esta semana (sus tareas siguen en tu lista) y se importarán {added}.',
+      'xlReplaceConfirmButton': 'Reemplazar e importar',
+      'xlConfirm': 'Importar {n} actividades',
+      'xlOverlapsTitle': 'Actividades que se solapan',
+      'xlOverlapsSummary':
+          '{n} pares de actividades importadas se solapan en el tiempo. Se importan tal cual y se muestran una al lado de otra.',
+      'xlOverlapItem': '{day}: {a} ({ta}) se solapa con {b} ({tb})',
+      'xlOverlapsMore': 'y {n} más',
+      'xlConflictExisting':
+          '{n} actividades importadas se solapan con actividades que ya hay esta semana.',
+      'xlConflictIdentical':
+          '{n} actividades importadas son idénticas a otras que ya hay esta semana (¿importaste el mismo archivo dos veces?). Elige «Reemplazarlas» para evitar duplicados.',
+      'xlIssuesTitle': 'Para revisar ({n})',
+      'xlSevError': 'Omitida',
+      'xlSevWarning': 'Aviso',
+      'xlSevInfo': 'Nota',
+      'xlActivitiesTitle': 'Actividades',
+      'xlTimeWritten': 'hora escrita en el archivo',
+      'xlTimeFromCell': 'hora según la posición de la celda',
+      'xlColorAuto': 'color automático',
+      'xlIssue_missingTimeRows':
+          'Faltan {count} filas de horas en la hoja. Las celdas en ellas no se pueden colocar.',
+      'xlIssue_duplicateTimeRows':
+          'La hora de {cell} repite una anterior y se ignora.',
+      'xlIssue_unmappedRow': '{cell} está en una fila sin hora: se omitió.',
+      'xlIssue_headersFromMarker':
+          'No se pudieron leer los nombres de los días; se usó el orden de columnas guardado en el archivo.',
+      'xlIssue_mergeAcrossDays':
+          '{cell} abarca varios días: se importa una vez por cada día.',
+      'xlIssue_mergeExtendsOutsideGrid':
+          '{cell} se sale del horario: solo se usa la parte de dentro.',
+      'xlIssue_mergeIncludesTimeColumn':
+          '{cell} incluye la columna de horas: se omitió.',
+      'xlIssue_hiddenTextInMerge':
+          '{cell} tiene texto oculto bajo una celda combinada. No se importó.',
+      'xlIssue_unreadableCell':
+          '{cell} contiene un error o un valor sí/no: se omitió.',
+      'xlIssue_dateOrTimeCell':
+          '{cell} contiene una fecha u hora en lugar de texto: se omitió. Escribe el nombre de la actividad como texto.',
+      'xlIssue_missingName':
+          '{cell} tiene color u hora pero no nombre de actividad: se omitió.',
+      'xlIssue_invalidTime':
+          '{cell}: «{text}» no es un intervalo horario válido ({reason}). Se omitió la actividad.',
+      'xlIssue_timeWithoutRange':
+          '{cell}: «{text}» tiene una hora sin hora de fin. Escribe un intervalo como 18:00–19:00 para fijar la hora; se usó la posición de la celda.',
+      'xlIssue_timeOutsideCell':
+          '{cell}: la hora escrita {text} está muy lejos de su celda. Se usó la hora escrita.',
+      'xlIssue_unsupportedFill':
+          '{cell} tiene un relleno de trama o degradado: la actividad se importó sin color.',
+      'xlIssue_noActivities':
+          'No se encontró ninguna actividad. Escribe los nombres de las actividades en las columnas de los días de la plantilla.',
+      'xlReason_invalidClock': 'no es una hora real',
+      'xlReason_outOfDay': 'fuera de 00:00–24:00',
+      'xlReason_notIncreasing':
+          'el final debe ser posterior al inicio; una actividad no puede pasar de medianoche',
       'ttPickColor': 'Elegir un color',
       'ttHue': 'Tono',
       'ttSat': 'Saturación',
