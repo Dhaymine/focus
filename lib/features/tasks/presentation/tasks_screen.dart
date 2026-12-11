@@ -4,8 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
-import '../../../core/localization/ui_strings.dart';
-import '../../timetable/presentation/timetable_screen.dart';
 import '../data/task_providers.dart';
 import '../domain/task_filters.dart';
 import 'task_card.dart';
@@ -24,7 +22,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final ui = UiStrings.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
 
@@ -59,18 +56,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
             children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => const TimetableScreen()),
-                  ),
-                  icon: const Icon(Icons.calendar_view_week_rounded),
-                  label: Text(ui.t('ttBtn')),
-                ),
-              ),
-              const SizedBox(height: 12),
               SegmentedButton<TaskView>(
                 segments: [
                   ButtonSegment(

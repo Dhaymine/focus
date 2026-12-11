@@ -5,11 +5,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/ui_strings.dart';
+import '../../../core/routing/shell_scope.dart';
 import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/duration_field.dart';
@@ -352,6 +354,14 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
             icon: const Icon(Icons.today_rounded),
             onPressed: () => setState(() => _week = 0),
           ),
+          // On the mobile layout the shell has no app bar of its own here, so
+          // Settings stays reachable from this one.
+          if (ShellScope.usesBottomNavOf(context))
+            IconButton(
+              tooltip: AppLocalizations.of(context).settings,
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.push('/settings'),
+            ),
           PopupMenuButton<String>(
             onSelected: (v) {
               if (v == 'copy') _copyWeek(weekStart);
