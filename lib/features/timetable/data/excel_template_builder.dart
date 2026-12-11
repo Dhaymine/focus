@@ -1,5 +1,7 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../domain/excel_export_plan.dart';
 import '../domain/excel_layout.dart';
 import '../domain/timetable_models.dart';
 import '../domain/weekday_names.dart';
@@ -48,6 +50,74 @@ const XlsxEdge _hourEdge = XlsxEdge('thin', 0xFF595959);
 Uint8List buildTimetableTemplate({
   required String languageCode,
   required ExcelTemplateTexts texts,
+  DateTime? now,
+}) =>
+    _buildWorkbook(
+      languageCode: languageCode,
+      texts: texts,
+      plan: const ExportPlan([], [], 0),
+      now: now,
+    );
+
+/// The result of exporting a week.
+class TimetableExport {
+  const TimetableExport(this.bytes, this.plan);
+
+  final Uint8List bytes;
+
+  /// Where each activity went; [ExportPlan.skipped] lists any that could not
+  /// be written (it is empty in practice).
+  final ExportPlan plan;
+
+  int get exportedCount => plan.placed.length;
+}
+
+/// The same workbook as the template (same layout, header colors and notes)
+/// with the given [activities] written into it, so the file can be edited in
+/// a spreadsheet program and imported again.
+///
+/// Each activity becomes one block in its weekday column: merged over the
+/// rows it covers and filled with its own color. The time column keeps its
+/// own colors and is never touched. Activities that are not on a 30-minute
+/// boundary, or that share a half hour with another, carry their exact time
+/// range in the cell, which the importer treats as authoritative.
+TimetableExport buildTimetableExport({
+  required String languageCode,
+  required ExcelTemplateTexts texts,
+  required List<ExportActivity> activities,
+  DateTime? now,
+}) {
+  final order = weekdayOrder(weekStartWeekdayFor(languageCode));
+  final plan = planExport(activities, order);
+  return TimetableExport(
+    _buildWorkbook(
+      languageCode: languageCode,
+      texts: texts,
+      plan: plan,
+      now: now,
+    ),
+    plan,
+  );
+}
+
+/// Black or white text, whichever reads better on [fillArgb] (same threshold
+/// as the app's own `onSlotColor`).
+int _textOn(int fillArgb) {
+  double lin(int c) {
+    final v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  final l = 0.2126 * lin((fillArgb >> 16) & 0xFF) +
+      0.7152 * lin((fillArgb >> 8) & 0xFF) +
+      0.0722 * lin(fillArgb & 0xFF);
+  return l > 0.30 ? 0xFF1B1B1F : 0xFFFFFFFF;
+}
+
+Uint8List _buildWorkbook({
+  required String languageCode,
+  required ExcelTemplateTexts texts,
+  required ExportPlan plan,
   DateTime? now,
 }) {
   final order = weekdayOrder(weekStartWeekdayFor(languageCode));
@@ -148,6 +218,46 @@ Uint8List buildTimetableTemplate({
     );
     for (var d = 0; d < ExcelLayout.dayCount; d++) {
       sheet.put(row, ExcelLayout.firstDayCol + d, XlsxCell(style: dayStyle));
+    }
+  }
+
+  // Activities: one block per placement, over the empty day cells above.
+  for (final p in plan.placed) {
+    final a = p.activity;
+    final col = ExcelLayout.firstDayCol + p.dayIndex;
+    final fill = a.colorArgb | 0xFF000000;
+    for (var i = p.firstRow; i <= p.lastRow; i++) {
+      final first = i == p.firstRow;
+      final last = i == p.lastRow;
+      // Keep the grid lines: the block's outer edges are the grid edges,
+      // the inner ones are hidden by the merge.
+      final style = XlsxStyle(
+        fontSize: 10,
+        fontArgb: _textOn(fill),
+        fillArgb: fill,
+        wrap: true,
+        textFormat: true,
+        rtl: rtl,
+        vertical: p.rowCount > 1 ? 'top' : 'center',
+        left: _gridEdge,
+        right: _gridEdge,
+        top: first
+            ? (ExcelLayout.isFullHour(i) ? _hourEdge : _gridEdge)
+            : null,
+        bottom: last
+            ? (ExcelLayout.isFullHour(i) ? _gridEdge : _hourEdge)
+            : null,
+      );
+      sheet.put(
+        ExcelLayout.excelRowOfIndex(i),
+        col,
+        XlsxCell(text: first ? exportCellText(p) : null, style: style),
+      );
+    }
+    if (p.rowCount > 1) {
+      sheet.merges.add(
+          '${ExcelLayout.cellRef(ExcelLayout.excelRowOfIndex(p.firstRow), col)}:'
+          '${ExcelLayout.cellRef(ExcelLayout.excelRowOfIndex(p.lastRow), col)}');
     }
   }
 

@@ -19,6 +19,7 @@ import '../data/excel_template_builder.dart';
 import '../data/excel_timetable_files.dart';
 import '../data/excel_timetable_parser.dart';
 import '../data/slot_presets.dart';
+import '../domain/excel_export_plan.dart';
 import '../domain/timetable_models.dart';
 import 'excel_import_preview_screen.dart';
 import 'import_messages.dart';
@@ -151,6 +152,91 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     }
   }
 
+  /// Exports the week on screen to an Excel file that the importer reads back.
+  /// Only reads timetable data; nothing is changed.
+  Future<void> _exportExcel() async {
+    final ui = UiStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final language = Localizations.localeOf(context).languageCode;
+    final locale = Localizations.localeOf(context).toString();
+    try {
+      final base = weekStartOf(DateTime.now(), weekStartWeekdayFor(language));
+      final weekStart = DateTime(base.year, base.month, base.day + 7 * _week);
+      final weekEnd =
+          DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+
+      final tasks = ref.read(tasksProvider).valueOrNull ?? const <TaskRow>[];
+      final cats =
+          ref.read(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
+      final catById = {for (final c in cats) c.id: c};
+
+      // The color written is the one the timetable shows for the activity.
+      final activities = <ExportActivity>[];
+      for (final t in tasks) {
+        final s = t.startAt;
+        final e = t.endAt;
+        if (s == null || e == null) continue;
+        if (s.isBefore(weekStart) || !s.isBefore(weekEnd)) continue;
+        final m = slotMinutes(s, e);
+        activities.add(ExportActivity(
+          title: t.title,
+          weekday: s.weekday,
+          startMin: m.start,
+          endMin: m.end,
+          colorArgb: _slotColor(t, catById).toARGB32() | 0xFF000000,
+        ));
+      }
+      if (activities.isEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(ui.t('xlExportEmpty'))));
+        return;
+      }
+
+      final last = DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
+      final range = '${DateFormat.MMMd(locale).format(weekStart)} \u2013 '
+          '${DateFormat.MMMd(locale).format(last)}';
+      final result = buildTimetableExport(
+        languageCode: language,
+        texts: ExcelTemplateTexts(
+          sheetName: ui.t('xlSheet'),
+          title: '${ui.t('xlTitle')} \u00B7 $range',
+          hint: ui.t('xlHint'),
+          timeHeader: ui.t('xlTimeHeader'),
+          notes: [for (var i = 1; i <= 5; i++) ui.t('xlNote$i')],
+        ),
+        activities: activities,
+      );
+      if (result.exportedCount == 0) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(
+              ui.t('xlExportSkipped', {'n': '${result.plan.skipped.length}'})),
+        ));
+        return;
+      }
+
+      final stamp = DateFormat('yyyy-MM-dd').format(weekStart);
+      final path = await ExcelTimetableFiles.save(
+        fileName: 'focus-timetable-$stamp.xlsx',
+        bytes: result.bytes,
+      );
+      if (path == null) return; // the user cancelled the save dialog
+
+      final notes = <String>[
+        ui.t('xlExported', {'n': '${result.exportedCount}', 'path': path}),
+        if (result.plan.skipped.isNotEmpty)
+          ui.t('xlExportSkipped', {'n': '${result.plan.skipped.length}'}),
+        if (result.plan.moved > 0)
+          ui.t('xlExportMoved', {'n': '${result.plan.moved}'}),
+      ];
+      messenger.showSnackBar(SnackBar(
+        content: Text(notes.join('\n')),
+        duration: Duration(seconds: notes.length > 1 ? 10 : 4),
+      ));
+    } catch (e, st) {
+      debugPrint('Excel export: $e\n$st');
+      messenger.showSnackBar(SnackBar(content: Text(ui.t('xlExportFailed'))));
+    }
+  }
+
   /// Reads an Excel timetable and shows what it holds. Nothing is written
   /// until the user confirms in the preview.
   Future<void> _importExcel() async {
@@ -271,6 +357,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
               if (v == 'copy') _copyWeek(weekStart);
               if (v == 'xlTemplate') _downloadTemplate();
               if (v == 'xlImport') _importExcel();
+              if (v == 'xlExport') _exportExcel();
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'copy', child: Text(ui.t('ttCopyWeek'))),
@@ -281,6 +368,10 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
               PopupMenuItem(
                 value: 'xlImport',
                 child: Text(ui.t('xlMenuImport')),
+              ),
+              PopupMenuItem(
+                value: 'xlExport',
+                child: Text(ui.t('xlMenuExport')),
               ),
             ],
           ),
