@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,19 +20,14 @@ class _Dest {
 /// Index of the Timetable destination in the main navigation.
 const int _timetableIndex = 3;
 
-const double _barLabelPadding = 8; // horizontal breathing room per item
+const double _barLabelPadding = 8;
 const double _barLabelFontSize = 11;
 
-/// True when every label fits on one line inside [slot] logical pixels.
-///
-/// The labels are measured with the real text style, language and text scale,
-/// so this adapts to French/Arabic labels and to large system fonts instead of
-/// relying on a fixed screen width.
+/// True when every label fits on one line inside [slot].
 bool _labelsFit(BuildContext context, List<String> labels, double slot) {
   if (slot <= 0) return false;
   final base =
       Theme.of(context).textTheme.labelMedium ?? const TextStyle(fontSize: 12);
-  // The selected destination is the widest state, so measure that one.
   final style =
       base.copyWith(fontWeight: FontWeight.w600, fontSize: _barLabelFontSize);
   final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
@@ -60,8 +56,8 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  /// Width while the user is dragging the sidebar edge. The saved width is
-  /// only written when the drag ends.
+  /// Width while the user is dragging the sidebar edge.
+  /// The saved width is only written when the drag ends.
   double? _dragWidth;
 
   StatefulNavigationShell get _shell => widget.navigationShell;
@@ -94,23 +90,19 @@ class _AppShellState extends ConsumerState<AppShell> {
       onPressed: () => context.push('/settings'),
     );
 
-    // Everything below is driven by the space this shell actually gets, so it
-    // reacts live when the window is resized or the device is rotated.
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Responsive.fromWidth(constraints.maxWidth);
 
         if (size == ScreenSize.compact) {
-          // Labels stay only while every one of them fits under its icon.
           final slot =
               constraints.maxWidth / destinations.length - _barLabelPadding;
           final showLabels = _labelsFit(context, labels, slot);
           final current = _shell.currentIndex;
+
           return ShellScope(
             usesBottomNav: true,
             child: Scaffold(
-              // The Timetable screen brings its own app bar (with its week
-              // actions and a Settings button), so the shell adds none there.
               appBar: current == _timetableIndex
                   ? null
                   : AppBar(
@@ -119,7 +111,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                     ),
               body: _shell,
               bottomNavigationBar: NavigationBarTheme(
-                // Same size as the one used to decide whether labels fit.
                 data: NavigationBarTheme.of(context).copyWith(
                   labelTextStyle: WidgetStateProperty.resolveWith(
                     (states) => TextStyle(
@@ -131,34 +122,34 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ),
                 ),
                 child: NavigationBar(
-                selectedIndex: current,
-                onDestinationSelected: _onSelect,
-                labelBehavior: showLabels
-                    ? NavigationDestinationLabelBehavior.alwaysShow
-                    : NavigationDestinationLabelBehavior.alwaysHide,
-                destinations: [
-                  for (final d in destinations)
-                    NavigationDestination(
-                      icon: Icon(d.icon),
-                      selectedIcon: Icon(d.selectedIcon),
-                      label: d.label,
-                      tooltip: d.label,
-                    ),
-                ],
+                  selectedIndex: current,
+                  onDestinationSelected: _onSelect,
+                  labelBehavior: showLabels
+                      ? NavigationDestinationLabelBehavior.alwaysShow
+                      : NavigationDestinationLabelBehavior.alwaysHide,
+                  destinations: [
+                    for (final d in destinations)
+                      NavigationDestination(
+                        icon: Icon(d.icon),
+                        selectedIcon: Icon(d.selectedIcon),
+                        label: d.label,
+                        tooltip: d.label,
+                      ),
+                  ],
                 ),
               ),
             ),
           );
         }
 
-        // Desktop / tablet: user-controlled sidebar.
         final sidebar = ref.watch(sidebarProvider);
         final controller = ref.read(sidebarProvider.notifier);
         final hidden = sidebar.mode == SidebarMode.hidden;
         final stored = _dragWidth ?? sidebar.width;
         final width = SidebarState.effectiveWidth(
             sidebar.mode, stored, constraints.maxWidth);
-        final showLabelsInSidebar = !hidden && width > SidebarState.compactWidth;
+        final showLabelsInSidebar =
+            !hidden && width > SidebarState.compactWidth;
         final resizable = sidebar.mode == SidebarMode.expanded &&
             SidebarState.maxWidthFor(constraints.maxWidth) >=
                 SidebarState.minWidth;
@@ -317,7 +308,6 @@ class _Sidebar extends StatelessWidget {
                           const Icon(Icons.bolt_rounded, color: Colors.white),
                     ),
                   ),
-                  // Scrolls instead of overflowing in short windows.
                   Expanded(
                     child: ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -467,9 +457,13 @@ class _ResizeHandle extends StatefulWidget {
 class _ResizeHandleState extends State<_ResizeHandle> {
   bool _active = false;
 
+  /// Previous global pointer position, used to calculate the real movement.
+  double? _lastGlobalX;
+
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
+
     return Tooltip(
       message: widget.tooltip,
       waitDuration: const Duration(milliseconds: 600),
@@ -479,18 +473,38 @@ class _ResizeHandleState extends State<_ResizeHandle> {
         onExit: (_) => setState(() => _active = false),
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: (_) => setState(() => _active = true),
-          onHorizontalDragUpdate: (d) =>
-              widget.onDrag(widget.rtl ? -d.delta.dx : d.delta.dx),
+
+          onHorizontalDragStart: (details) {
+            _lastGlobalX = details.globalPosition.dx;
+            setState(() => _active = true);
+          },
+
+          onHorizontalDragUpdate: (details) {
+            final currentX = details.globalPosition.dx;
+            final previousX = _lastGlobalX;
+
+            if (previousX != null) {
+              final delta = currentX - previousX;
+              widget.onDrag(widget.rtl ? -delta : delta);
+            }
+
+            _lastGlobalX = currentX;
+          },
+
           onHorizontalDragEnd: (_) {
+            _lastGlobalX = null;
             setState(() => _active = false);
             widget.onDragEnd();
           },
+
           onHorizontalDragCancel: () {
+            _lastGlobalX = null;
             setState(() => _active = false);
             widget.onDragEnd();
           },
+
           onDoubleTap: widget.onReset,
+
           child: SizedBox(
             width: 10,
             child: Align(
