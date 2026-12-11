@@ -9,6 +9,14 @@ import '../domain/task_draft.dart';
 
 const _uuid = Uuid();
 
+/// One timetable slot to create in bulk (see [TaskRepository.importScheduled]).
+typedef ScheduledDraft = ({
+  String title,
+  DateTime start,
+  DateTime end,
+  int? color,
+});
+
 class TaskRepository {
   TaskRepository(this._db, this._notifications, this._reminderBody);
 
@@ -265,6 +273,55 @@ class TaskRepository {
       }
     });
     return n;
+  }
+
+  /// Creates many timetable slots at once, ALL OR NOTHING: if anything fails,
+  /// nothing is written and nothing is unscheduled. Returns how many slots
+  /// were created.
+  ///
+  /// With [replaceWeekStart], the activities already in the 7 days starting
+  /// then are first taken out of the timetable, exactly like [clearSchedule]
+  /// does: their tasks STAY, with every other field untouched; only start,
+  /// end and slot color are cleared. They are found the way the timetable
+  /// finds them (start and end set, start inside the week, task not deleted).
+  Future<int> importScheduled(
+    List<ScheduledDraft> drafts, {
+    DateTime? replaceWeekStart,
+  }) async {
+    if (drafts.isEmpty) return 0;
+    for (final d in drafts) {
+      if (d.title.trim().isEmpty || !d.end.isAfter(d.start)) {
+        throw ArgumentError('Invalid timetable slot: ${d.title} '
+            '${d.start} - ${d.end}');
+      }
+    }
+    return _db.transaction(() async {
+      if (replaceWeekStart != null) {
+        final end = DateTime(replaceWeekStart.year, replaceWeekStart.month,
+            replaceWeekStart.day + 7);
+        final rows = await (_db.select(_db.tasks)
+              ..where((t) =>
+                  t.deletedAt.isNull() &
+                  t.startAt.isBiggerOrEqualValue(replaceWeekStart) &
+                  t.startAt.isSmallerThanValue(end) &
+                  t.endAt.isNotNull()))
+            .get();
+        for (final r in rows) {
+          await clearSchedule(r.id);
+        }
+      }
+      var n = 0;
+      for (final d in drafts) {
+        await createScheduled(
+          title: d.title.trim(),
+          start: d.start,
+          end: d.end,
+          color: d.color,
+        );
+        n++;
+      }
+      return n;
+    });
   }
 
   // -------------------------------------------------------------- reminders
