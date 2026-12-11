@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
@@ -448,7 +450,7 @@ class _IssueRow extends StatelessWidget {
       ImportSeverity.error => (Icons.error_outline_rounded, scheme.error),
       ImportSeverity.warning => (
           Icons.warning_amber_rounded,
-          Colors.orange.shade700
+          AppColors.warning
         ),
       ImportSeverity.info => (
           Icons.info_outline_rounded,
