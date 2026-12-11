@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
 import 'app_card.dart';
 
 class StatTile extends StatelessWidget {
@@ -26,10 +25,10 @@ class StatTile extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              gradient: AppColors.accentGradient,
+              color: theme.colorScheme.primary.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: Colors.white),
+            child: Icon(icon, color: theme.colorScheme.primary),
           ),
           const SizedBox(width: 14),
           Expanded(

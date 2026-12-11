@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/localization/generated/app_localizations.dart';
-import '../../core/theme/app_colors.dart';
 
 /// Temporary screen for sections implemented in a later phase.
 class PlaceholderScreen extends StatelessWidget {
@@ -34,10 +33,10 @@ class PlaceholderScreen extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                gradient: AppColors.accentGradient,
+                color: theme.colorScheme.primary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(28),
               ),
-              child: Icon(icon, size: 40, color: Colors.white),
+              child: Icon(icon, size: 40, color: theme.colorScheme.primary),
             ),
             const SizedBox(height: 24),
             Text(

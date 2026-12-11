@@ -18,7 +18,7 @@ class AppTheme {
     return _build(
       scheme: scheme,
       background: AppColors.darkBackground,
-      muted: AppColors.darkTextMuted,
+      palette: AppPalette.dark,
     );
   }
 
@@ -33,14 +33,14 @@ class AppTheme {
     return _build(
       scheme: scheme,
       background: AppColors.lightBackground,
-      muted: AppColors.lightTextMuted,
+      palette: AppPalette.light,
     );
   }
 
   static ThemeData _build({
     required ColorScheme scheme,
     required Color background,
-    required Color muted,
+    required AppPalette palette,
   }) {
     return ThemeData(
       useMaterial3: true,
@@ -57,13 +57,36 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: palette.border),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: palette.border),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: palette.border),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dividerTheme: DividerThemeData(color: palette.divider),
+      extensions: [palette],
       textTheme: ThemeData(brightness: scheme.brightness).textTheme.apply(
             bodyColor: scheme.onSurface,
             displayColor: scheme.onSurface,
           ),
-      dividerColor: muted,
+      dividerColor: palette.divider,
     );
   }
 }

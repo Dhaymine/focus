@@ -35,7 +35,9 @@ class ThemeModeController extends Notifier<ThemeMode> {
     final name = ref.read(sharedPreferencesProvider).getString(_themeKey);
     return ThemeMode.values.firstWhere(
       (m) => m.name == name,
-      orElse: () => ThemeMode.dark,
+      // Only reached when nothing was saved (a new installation): follow the
+      // operating system. A saved choice is always kept.
+      orElse: () => ThemeMode.system,
     );
   }
 

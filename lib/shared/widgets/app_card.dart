@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
 class AppCard extends StatelessWidget {
@@ -31,7 +32,7 @@ class AppCard extends StatelessWidget {
         color: gradient == null ? scheme.surface : null,
         gradient: gradient,
         borderRadius: radius,
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.12)),
+        border: Border.all(color: context.palette.border),
       ),
       child: Material(
         type: MaterialType.transparency,
