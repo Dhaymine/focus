@@ -9,6 +9,7 @@ import '../../../core/services/data_reset.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
+import '../../../shared/widgets/theme_mode_selector.dart';
 import '../../sync/presentation/sync_screen.dart';
 import '../../sync/presentation/sync_strings.dart';
 
@@ -169,25 +170,11 @@ class SettingsScreen extends ConsumerWidget {
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
-                SegmentedButton<ThemeMode>(
-                  segments: [
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text(l10n.themeDark),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text(l10n.themeLight),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text(l10n.themeSystem),
-                    ),
-                  ],
-                  selected: {themeMode},
-                  onSelectionChanged: (s) => ref
+                ThemeModeSelector(
+                  value: themeMode,
+                  onChanged: (mode) => ref
                       .read(themeModeProvider.notifier)
-                      .setThemeMode(s.first),
+                      .setThemeMode(mode),
                 ),
               ],
             ),
