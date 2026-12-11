@@ -51,10 +51,12 @@ final themeModeProvider =
 const _sidebarModeKey = 'sidebar_mode';
 const _sidebarWidthKey = 'sidebar_width';
 
-/// How the desktop navigation sidebar is shown.
+/// What the desktop sidebar currently shows. The user never picks this from a
+/// menu: it follows from dragging the sidebar edge (see
+/// [SidebarState.modeForRaw]) or from the Hide / Show buttons.
 enum SidebarMode { expanded, compact, hidden }
 
-/// The user's sidebar choice plus the geometry rules shared by the shell and
+/// The sidebar's current mode plus the geometry rules shared by the shell and
 /// the tests.
 class SidebarState {
   const SidebarState({
@@ -64,15 +66,20 @@ class SidebarState {
 
   final SidebarMode mode;
 
-  /// Width used by [SidebarMode.expanded].
+  /// The last expanded width. It is kept while the sidebar is compact or
+  /// hidden so that it can be restored.
   final double width;
 
-  static const double minWidth = 200;
+  /// Narrowest width that still shows labels.
+  static const double minWidth = 180;
   static const double maxWidth = 360;
   static const double defaultWidth = 240;
 
   /// Width of the icon-only sidebar.
   static const double compactWidth = 72;
+
+  /// Dragging the edge below this width hides the sidebar.
+  static const double hideThreshold = 48;
 
   /// The content area never gets narrower than this because of the sidebar.
   static const double minContentWidth = 400;
@@ -87,6 +94,14 @@ class SidebarState {
       available - minContentWidth < maxWidth
           ? available - minContentWidth
           : maxWidth;
+
+  /// Mode that follows from the edge being dragged to [raw] logical pixels
+  /// from the start side of the window.
+  static SidebarMode modeForRaw(double raw) {
+    if (raw < hideThreshold) return SidebarMode.hidden;
+    if (raw < minWidth) return SidebarMode.compact;
+    return SidebarMode.expanded;
+  }
 
   /// The width the sidebar really gets inside a window of [available] pixels.
   /// The saved preference is never changed by this: a small window simply
@@ -104,7 +119,8 @@ class SidebarState {
       case SidebarMode.expanded:
         final upper = maxWidthFor(available);
         if (upper < minWidth) return compactWidth;
-        return clampWidth(stored) > upper ? upper : clampWidth(stored);
+        final w = clampWidth(stored);
+        return w > upper ? upper : w;
     }
   }
 
@@ -112,11 +128,12 @@ class SidebarState {
       SidebarState(mode: mode ?? this.mode, width: width ?? this.width);
 }
 
-/// Desktop sidebar mode and width, stored in the same preferences as the
-/// language and theme. Mobile layouts ignore it.
+/// Desktop sidebar mode and last expanded width, stored in the same
+/// preferences as the language and theme. Mobile layouts ignore it.
+///
+/// The stored keys are the ones the first sidebar version used, so existing
+/// preferences keep working.
 class SidebarController extends Notifier<SidebarState> {
-  SidebarMode _lastVisible = SidebarMode.expanded;
-
   @override
   SidebarState build() {
     final prefs = ref.read(sharedPreferencesProvider);
@@ -126,7 +143,6 @@ class SidebarController extends Notifier<SidebarState> {
       orElse: () => SidebarMode.expanded,
     );
     final stored = prefs.getDouble(_sidebarWidthKey);
-    if (mode != SidebarMode.hidden) _lastVisible = mode;
     return SidebarState(
       mode: mode,
       width: stored == null
@@ -135,20 +151,26 @@ class SidebarController extends Notifier<SidebarState> {
     );
   }
 
-  Future<void> setMode(SidebarMode mode) async {
-    if (mode != SidebarMode.hidden) _lastVisible = mode;
-    state = state.copyWith(mode: mode);
-    await ref.read(sharedPreferencesProvider).setString(_sidebarModeKey, mode.name);
+  /// Applies the result of a drag: [mode], and the new width when expanded.
+  /// Compact and hidden leave the last expanded width untouched.
+  Future<void> commit(SidebarMode mode, {double? width}) async {
+    final w = mode == SidebarMode.expanded && width != null
+        ? SidebarState.clampWidth(width)
+        : state.width;
+    state = SidebarState(mode: mode, width: w);
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setString(_sidebarModeKey, mode.name);
+    await prefs.setDouble(_sidebarWidthKey, w);
   }
 
-  /// Brings the sidebar back in the mode it had before it was hidden.
-  Future<void> show() => setMode(_lastVisible);
+  Future<void> hide() => commit(SidebarMode.hidden);
 
-  Future<void> setWidth(double width) async {
-    final clamped = SidebarState.clampWidth(width);
-    state = state.copyWith(width: clamped);
-    await ref.read(sharedPreferencesProvider).setDouble(_sidebarWidthKey, clamped);
-  }
+  /// Brings the sidebar back, expanded, at its last expanded width.
+  Future<void> show() => commit(SidebarMode.expanded);
+
+  /// Back to the default expanded width.
+  Future<void> resetWidth() =>
+      commit(SidebarMode.expanded, width: SidebarState.defaultWidth);
 }
 
 final sidebarProvider =
