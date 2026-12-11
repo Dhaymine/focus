@@ -16,6 +16,7 @@ import '../../features/sounds/presentation/sound_settings_screen.dart';
 import '../../features/statistics/presentation/statistics_screen.dart';
 import '../../features/tasks/presentation/task_editor_screen.dart';
 import '../../features/tasks/presentation/tasks_screen.dart';
+import '../../features/timetable/presentation/timetable_screen.dart';
 import 'app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -42,6 +43,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: '/tasks',
               builder: (context, state) => const TasksScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/timetable',
+              builder: (context, state) => const TimetableScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
