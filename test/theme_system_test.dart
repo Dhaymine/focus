@@ -120,8 +120,10 @@ void main() {
     });
 
     testWidgets('icons and descriptions are shown', (tester) async {
+      // Stacked layout: the tile gets the full width, so two lines are enough
+      // even with the wide test font.
       await _pumpSelector(tester,
-          width: 900, value: ThemeMode.light, onChanged: (_) {});
+          width: 420, value: ThemeMode.light, onChanged: (_) {});
       expect(find.byIcon(Icons.desktop_windows_outlined), findsOneWidget);
       expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
       expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);

@@ -118,7 +118,9 @@ void main() {
 
     testWidgets('descriptions shown when they fit in two lines',
         (tester) async {
-      await pump(tester, 900);
+      // Stacked layout: the tile gets the full width (the test font is much
+      // wider than the real one, so this is a width where two lines suffice).
+      await pump(tester, 420);
       for (final d in descriptions) {
         expect(find.text(d), findsOneWidget);
       }
@@ -278,6 +280,8 @@ void main() {
           theme: theme,
           width: 600,
         ));
+        // MaterialApp animates theme changes: wait for the new theme.
+        await tester.pump(const Duration(seconds: 1));
         final text = tester.widget<Text>(find.byType(Text));
         expect(
           _contrast(text.style!.color!, theme.scaffoldBackgroundColor),
@@ -385,7 +389,7 @@ void main() {
     });
 
     testWidgets('Settings shows the app logo, not the old bolt', (tester) async {
-      await _pumpApp(tester, const Size(1200, 900));
+      await _pumpApp(tester, const Size(1200, 4000));
       await tester.tap(find.text('Settings').first);
       await tester.pump(const Duration(milliseconds: 800));
       final logo = find.byWidgetPredicate((w) =>

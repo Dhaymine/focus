@@ -20,6 +20,12 @@ Future<void> _pumpStats(
   Locale locale = const Locale('en'),
   Brightness brightness = Brightness.light,
 }) async {
+  // A window big enough for every tested width, and tall enough that the
+  // lazy list builds the charts below the cards.
+  tester.view.physicalSize = const Size(1500, 3200);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
@@ -40,7 +46,7 @@ Future<void> _pumpStats(
             alignment: Alignment.topLeft,
             child: SizedBox(
               width: width,
-              height: 1200,
+              height: 3200,
               child: const StatisticsScreen(),
             ),
           ),
@@ -165,7 +171,8 @@ void main() {
         expect(find.byType(StatTile), findsNWidgets(10));
         final rows = _rows(tester);
         expect(rows.fold<int>(0, (a, b) => a + b), 10);
-        if (rows.length > 1) {
+        // One card per row (phone width) is a plain list, not an orphan.
+        if (rows.length > 1 && rows.first > 1) {
           expect(rows.last, isNot(1), reason: 'orphan at width $w: $rows');
         }
         final widths = {

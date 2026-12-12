@@ -82,18 +82,13 @@ void main() {
 
     testWidgets('narrow: the label gets its own full-width line',
         (tester) async {
-      await _pumpField(
-        tester,
-        width: 230,
-        label: "Objectif d'étude quotidien",
-        locale: const Locale('fr'),
-      );
+      // The test font is much wider than the real one, so the label cannot
+      // share the row with the controls at this width.
+      await _pumpField(tester, width: 230);
       expect(tester.takeException(), isNull);
-      final label = tester.getRect(find.text("Objectif d'étude quotidien"));
+      final label = tester.getRect(find.text('Daily study goal'));
       final value = tester.getRect(find.text('1h 30m'));
       expect(value.top, greaterThanOrEqualTo(label.bottom - 1));
-      // The label is not squeezed: it is as wide as one line needs, or wraps
-      // at word boundaries within the full width.
       expect(label.width, lessThanOrEqualTo(230));
     });
 

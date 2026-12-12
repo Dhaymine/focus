@@ -29,9 +29,9 @@ class ResponsiveGrid extends StatelessWidget {
   /// Number of columns for [count] items in [width] pixels.
   ///
   /// Starts from the most columns that fit [minItemWidth] and prefers the
-  /// arrangement with the fewest empty cells in the last row, never leaving a
-  /// single card alone there, and not making cards wider than [maxItemWidth].
-  /// On equal footing, more columns win.
+  /// arrangement with the fewest empty cells in the last row. Avoiding a
+  /// single card alone on the last row matters most, then keeping cards no
+  /// wider than [maxItemWidth]. On equal footing, more columns win.
   static int balancedColumns({
     required int count,
     required double width,
@@ -46,11 +46,13 @@ class ResponsiveGrid extends StatelessWidget {
     var bestScore = double.infinity;
     for (var c = limit; c >= 1; c--) {
       final itemWidth = (width - spacing * (c - 1)) / c;
-      if (c < limit && itemWidth > cap) continue;
       final rem = count % c;
       final empty = rem == 0 ? 0 : c - rem;
       final orphan = c > 1 && rem == 1 ? 100 : 0;
-      final score = (orphan + empty).toDouble();
+      // Cards wider than the cap are worse than empty cells, but a lone
+      // orphan card is worse still.
+      final tooWide = c < limit && itemWidth > cap ? 50 : 0;
+      final score = (orphan + tooWide + empty).toDouble();
       if (score < bestScore) {
         best = c;
         bestScore = score;

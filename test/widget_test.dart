@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:focus/features/home/presentation/home_date.dart';
 import 'package:focus/core/database/app_database.dart';
 import 'package:focus/core/services/preferences_provider.dart';
 import 'package:focus/core/services/secure_store.dart';
@@ -59,7 +60,9 @@ Future<void> _pumpApp(WidgetTester tester, String locale) async {
 void main() {
   testWidgets('Home dashboard is shown first', (tester) async {
     await _pumpApp(tester, 'en');
-    expect(find.text('Welcome back'), findsOneWidget);
+    // The welcome message was replaced by the date heading.
+    expect(find.text('Welcome back'), findsNothing);
+    expect(find.byType(HomeDate), findsOneWidget);
     expect(find.text('Start Pomodoro'), findsWidgets);
   });
 

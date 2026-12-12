@@ -113,9 +113,14 @@ class DurationField extends StatelessWidget {
               Text(label, style: labelStyle),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [minus, value, plus],
+                // Shrinks the controls slightly instead of overflowing when
+                // even they do not fit (tiny widths, very large text).
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [minus, value, plus],
+                  ),
                 ),
               ),
             ],
