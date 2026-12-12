@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/localization/generated/app_localizations.dart';
+import 'icon_badge.dart';
 
 /// Temporary screen for sections implemented in a later phase.
 class PlaceholderScreen extends StatelessWidget {
@@ -29,15 +30,7 @@ class PlaceholderScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(28),
-              ),
-              child: Icon(icon, size: 40, color: theme.colorScheme.primary),
-            ),
+            AppIconBadge(icon: icon, size: 84, iconSize: 40, radius: 28),
             const SizedBox(height: 24),
             Text(
               title,

@@ -23,6 +23,15 @@ class ThemeModeSelector extends StatelessWidget {
   /// Narrowest width that still fits three tiles in a row.
   static const double sideBySideMinWidth = 540;
 
+  /// Descriptions may use at most this many lines, otherwise they are hidden.
+  static const int maxDescriptionLines = 2;
+
+  // Tile geometry, used to know how much width a description really gets:
+  // padding (2 x 14), icon circle (40) + gap (12), and room kept for the
+  // check mark of the selected tile (8 + 20) so every tile measures the same.
+  static const double _tileSpacing = 12;
+  static const double _tileChrome = 28 + 52 + 28;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -49,26 +58,36 @@ class ThemeModeSelector extends StatelessWidget {
       ),
     ];
 
-    final tiles = [
-      for (final o in options)
-        _ThemeOptionTile(
-          icon: o.$2,
-          title: o.$3,
-          description: o.$4,
-          selected: value == o.$1,
-          onTap: () => onChanged(o.$1),
-        ),
-    ];
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= sideBySideMinWidth) {
+        final sideBySide = constraints.maxWidth >= sideBySideMinWidth;
+        final tileWidth = sideBySide
+            ? (constraints.maxWidth - 2 * _tileSpacing) / 3
+            : constraints.maxWidth;
+        final showDescriptions = _descriptionsFit(
+          context,
+          [for (final o in options) o.$4],
+          tileWidth - _tileChrome,
+        );
+
+        final tiles = [
+          for (final o in options)
+            _ThemeOptionTile(
+              icon: o.$2,
+              title: o.$3,
+              description: showDescriptions ? o.$4 : null,
+              selected: value == o.$1,
+              onTap: () => onChanged(o.$1),
+            ),
+        ];
+
+        if (sideBySide) {
           return IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < tiles.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 12),
+                  if (i > 0) const SizedBox(width: _tileSpacing),
                   Expanded(child: tiles[i]),
                 ],
               ],
@@ -88,6 +107,27 @@ class ThemeModeSelector extends StatelessWidget {
   }
 }
 
+/// True when every description fits in [ThemeModeSelector.maxDescriptionLines]
+/// lines at [width]. All three are shown or all three are hidden, so the
+/// options always look alike. Names and icons are never affected.
+bool _descriptionsFit(BuildContext context, List<String> texts, double width) {
+  if (width <= 0) return false;
+  final style = Theme.of(context).textTheme.bodySmall;
+  final scaler = MediaQuery.textScalerOf(context);
+  final direction = Directionality.of(context);
+  for (final text in texts) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: direction,
+      textScaler: scaler,
+    )..layout(maxWidth: width);
+    final lines = painter.computeLineMetrics().length;
+    painter.dispose();
+    if (lines > ThemeModeSelector.maxDescriptionLines) return false;
+  }
+  return true;
+}
+
 class _ThemeOptionTile extends StatelessWidget {
   const _ThemeOptionTile({
     required this.icon,
@@ -99,7 +139,8 @@ class _ThemeOptionTile extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String description;
+  /// Null when there is not enough room for the description.
+  final String? description;
   final bool selected;
   final VoidCallback onTap;
 
@@ -152,15 +193,21 @@ class _ThemeOptionTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        description,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: palette.textSecondary),
-                      ),
+                      if (description != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          description!,
+                          maxLines: ThemeModeSelector.maxDescriptionLines,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: palette.textSecondary),
+                        ),
+                      ],
                     ],
                   ),
                 ),

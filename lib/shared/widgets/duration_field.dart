@@ -36,40 +36,91 @@ class DurationField extends StatelessWidget {
     if (result != null) onChanged(result.clamp(minMinutes, maxMinutes));
   }
 
+  /// Room taken by the two step buttons (48 each), the value and its padding.
+  static const double _buttonsWidth = 48 * 2;
+  static const double _valuePadding = 16;
+  static const double _gap = 12;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final labelStyle = theme.textTheme.bodyLarge;
+    final valueStyle =
+        theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+    final valueText = formatDuration(l10n, minutes);
+
+    final minus = IconButton(
+      icon: const Icon(Icons.remove_circle_outline),
+      onPressed: minutes > minMinutes
+          ? () => onChanged((minutes - step).clamp(minMinutes, maxMinutes))
+          : null,
+    );
+    final plus = IconButton(
+      icon: const Icon(Icons.add_circle_outline),
+      onPressed: minutes < maxMinutes
+          ? () => onChanged((minutes + step).clamp(minMinutes, maxMinutes))
+          : null,
+    );
+    final value = InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => _edit(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Text(valueText, style: valueStyle),
+      ),
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: theme.textTheme.bodyLarge)),
-          IconButton(
-            icon: const Icon(Icons.remove_circle_outline),
-            onPressed: minutes > minMinutes
-                ? () => onChanged((minutes - step).clamp(minMinutes, maxMinutes))
-                : null,
-          ),
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => _edit(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Text(
-                formatDuration(l10n, minutes),
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scaler = MediaQuery.textScalerOf(context);
+          final direction = Directionality.of(context);
+          double measure(String text, TextStyle? style) {
+            final painter = TextPainter(
+              text: TextSpan(text: text, style: style),
+              textDirection: direction,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout();
+            final w = painter.width;
+            painter.dispose();
+            return w;
+          }
+
+          final labelWidth = measure(label, labelStyle);
+          final controlsWidth =
+              _buttonsWidth + measure(valueText, valueStyle) + _valuePadding;
+          // Side by side only while the whole label fits on one line next to
+          // the controls; otherwise the label gets the full width.
+          final sideBySide =
+              labelWidth + _gap + controlsWidth <= constraints.maxWidth;
+
+          if (sideBySide) {
+            return Row(
+              children: [
+                Expanded(child: Text(label, style: labelStyle)),
+                minus,
+                value,
+                plus,
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: labelStyle),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [minus, value, plus],
+                ),
               ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: minutes < maxMinutes
-                ? () => onChanged((minutes + step).clamp(minMinutes, maxMinutes))
-                : null,
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
