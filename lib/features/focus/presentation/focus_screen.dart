@@ -170,9 +170,9 @@ class FocusScreen extends ConsumerWidget {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Expanded(flex: 3, child: timer),
+                      Expanded(flex: 3, child: timer),
                       const SizedBox(width: 16),
-                      Expanded(flex: 2, child: side),
+                      const Expanded(flex: 2, child: side),
                     ],
                   );
                 }
