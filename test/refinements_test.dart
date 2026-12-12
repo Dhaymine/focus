@@ -16,6 +16,7 @@ import 'package:focus/core/theme/app_theme.dart';
 import 'package:focus/features/countdown/data/countdown_providers.dart';
 import 'package:focus/features/home/presentation/home_date.dart';
 import 'package:focus/features/pomodoro/data/history_repository.dart';
+import 'package:focus/features/settings/presentation/settings_screen.dart';
 import 'package:focus/features/tasks/data/task_providers.dart';
 import 'package:focus/main.dart';
 import 'package:focus/shared/widgets/app_logo.dart';
@@ -391,11 +392,25 @@ void main() {
     testWidgets('Settings shows the app logo, not the old bolt', (tester) async {
       await _pumpApp(tester, const Size(1200, 4000));
       await tester.tap(find.text('Settings').first);
-      await tester.pump(const Duration(milliseconds: 800));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      // Fail with a clear reason if the Settings page itself did not open
+      // or threw while building.
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+
+      // Matched on the asset path, whichever ImageProvider wraps it.
       final logo = find.byWidgetPredicate((w) =>
-          w is Image &&
-          w.image is AssetImage &&
-          (w.image as AssetImage).assetName == AppLogo.asset);
+          w is Image && w.image.toString().contains(AppLogo.asset));
+
+      // The About card is the last one in the page: scroll down if needed.
+      if (logo.evaluate().isEmpty) {
+        final list = find.descendant(
+            of: find.byType(SettingsScreen), matching: find.byType(ListView));
+        await tester.drag(list.first, const Offset(0, -5000));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
       expect(logo, findsOneWidget);
       expect(find.byIcon(Icons.bolt_rounded), findsNothing);
     });
