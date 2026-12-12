@@ -7,6 +7,7 @@ import 'package:focus/core/localization/generated/app_localizations.dart';
 import 'package:focus/core/services/preferences_provider.dart';
 import 'package:focus/core/theme/app_theme.dart';
 import 'package:focus/features/statistics/data/stats_providers.dart';
+import 'package:focus/features/statistics/domain/stats_calculator.dart';
 import 'package:focus/features/statistics/presentation/statistics_screen.dart';
 import 'package:focus/features/tasks/data/task_providers.dart';
 import 'package:focus/shared/widgets/responsive_grid.dart';
