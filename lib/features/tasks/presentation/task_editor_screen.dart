@@ -11,6 +11,7 @@ import '../../../shared/widgets/number_stepper.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/task_providers.dart';
 import '../domain/task_draft.dart';
+import 'priority_selector.dart';
 import 'task_style.dart';
 
 class TaskEditorScreen extends ConsumerStatefulWidget {
@@ -423,15 +424,9 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 heading(l10n.priorityLabel),
-                SegmentedButton<int>(
-                  segments: [
-                    ButtonSegment(value: 0, label: Text(l10n.priorityLow)),
-                    ButtonSegment(value: 1, label: Text(l10n.priorityMedium)),
-                    ButtonSegment(value: 2, label: Text(l10n.priorityHigh)),
-                  ],
-                  selected: {_priority},
-                  onSelectionChanged: (s) =>
-                      setState(() => _priority = s.first),
+                PrioritySelector(
+                  value: _priority,
+                  onChanged: (v) => setState(() => _priority = v),
                 ),
                 const SizedBox(height: 20),
                 heading(l10n.categoryLabel),
