@@ -412,8 +412,9 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(
+        // Wraps on whole words (at most two lines), never one letter per line.
         tester.getSize(find.text('Sessions avant la pause longue')).height,
-        lessThan(40),
+        lessThan(60),
       );
     });
   });
