@@ -171,9 +171,8 @@ void main() {
         final desc = find.text(descriptions[0]);
         if (desc.evaluate().isEmpty) continue;
         final lineHeight = tester
-                .renderObject<RenderParagraph>(desc)
-                .getFullHeightForCaret(const TextPosition(offset: 0)) ??
-            0;
+            .renderObject<RenderParagraph>(desc)
+            .getFullHeightForCaret(const TextPosition(offset: 0));
         expect(tester.getSize(desc).height, lessThanOrEqualTo(lineHeight * 2 + 1),
             reason: 'width $w');
       }
