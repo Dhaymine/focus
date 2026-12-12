@@ -121,7 +121,7 @@ void main() {
 
     testWidgets('icons and descriptions are shown', (tester) async {
       await _pumpSelector(tester,
-          width: 720, value: ThemeMode.light, onChanged: (_) {});
+          width: 900, value: ThemeMode.light, onChanged: (_) {});
       expect(find.byIcon(Icons.desktop_windows_outlined), findsOneWidget);
       expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
       expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
