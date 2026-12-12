@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +23,27 @@ import '../data/focus_blocker.dart';
 import '../data/focus_settings_controller.dart';
 import '../data/strict.dart';
 import 'strict_mode_screen.dart';
+
+/// Content width from which the timer and the session panel sit side by side.
+const double kFocusWideBreakpoint = 860;
+
+/// Height given to the timer on the normal Focus screen.
+///
+/// [contentWidth] is the width of the page content (inside its padding) and
+/// [availableHeight] the height of the area the screen lives in. Side by side,
+/// the timer follows the height of the area so it lines up with the session
+/// panel; stacked, it gets a share of the height so the session information
+/// and controls below stay reachable without scrolling.
+double focusTimerHeight({
+  required double contentWidth,
+  required double availableHeight,
+}) {
+  if (contentWidth >= kFocusWideBreakpoint) {
+    return (availableHeight - 170).clamp(320.0, 440.0).toDouble();
+  }
+  final byHeight = (availableHeight * 0.46).clamp(240.0, 380.0).toDouble();
+  return math.min(byHeight, math.max(240.0, contentWidth * 0.95));
+}
 
 class FocusScreen extends ConsumerWidget {
   const FocusScreen({super.key});
@@ -95,17 +118,20 @@ class FocusScreen extends ConsumerWidget {
     final ns = NewStrings.of(context);
     final alarm = ref.watch(alarmActiveProvider);
 
-    const timer = LiveTimerView(height: 380);
-    final side = Column(
+    const side = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
+      children: [
         _InfoCard(),
         SizedBox(height: 16),
         _Controls(),
       ],
     );
 
-    return Align(
+    return LayoutBuilder(builder: (context, outer) {
+      // Height of the area this screen lives in (unbounded only in odd hosts).
+      final availableHeight =
+          outer.maxHeight.isFinite ? outer.maxHeight : 700.0;
+      return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1100),
@@ -134,7 +160,13 @@ class FocusScreen extends ConsumerWidget {
             const _TaskBanner(),
             LayoutBuilder(
               builder: (context, c) {
-                if (c.maxWidth >= 860) {
+                final timer = LiveTimerView(
+                  height: focusTimerHeight(
+                    contentWidth: c.maxWidth,
+                    availableHeight: availableHeight,
+                  ),
+                );
+                if (c.maxWidth >= kFocusWideBreakpoint) {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -178,6 +210,7 @@ class FocusScreen extends ConsumerWidget {
         ),
       ),
     );
+    });
   }
 }
 

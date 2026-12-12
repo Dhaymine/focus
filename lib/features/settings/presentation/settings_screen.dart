@@ -6,8 +6,8 @@ import '../../../core/localization/extra_strings.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/services/app_settings.dart';
 import '../../../core/services/data_reset.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/theme_mode_selector.dart';
 import '../../sync/presentation/sync_screen.dart';
@@ -250,14 +250,13 @@ class SettingsScreen extends ConsumerWidget {
           AppCard(
             child: Row(
               children: [
-                Container(
+                // The application icon itself (same asset as the installed icon).
+                Image.asset(
+                  AppLogo.asset,
                   width: 52,
                   height: 52,
-                  decoration: BoxDecoration(
-                    gradient: AppColors.accentGradient,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Icon(Icons.bolt_rounded, color: Colors.white),
+                  filterQuality: FilterQuality.high,
+                  semanticLabel: 'FOCUS',
                 ),
                 const SizedBox(width: 16),
                 Expanded(

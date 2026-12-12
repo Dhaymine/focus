@@ -12,6 +12,7 @@ import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/page_body.dart';
+import '../../tasks/presentation/priority_selector.dart';
 import '../../tasks/presentation/task_style.dart';
 import '../data/countdown_providers.dart';
 import '../domain/countdown_draft.dart';
@@ -272,16 +273,11 @@ class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 heading(l10n.importanceLabel),
-                SegmentedButton<int>(
-                  segments: [
-                    ButtonSegment(value: 0, label: Text(l10n.priorityLow)),
-                    ButtonSegment(value: 1, label: Text(l10n.priorityMedium)),
-                    ButtonSegment(value: 2, label: Text(l10n.priorityHigh)),
-                  ],
-                  selected: {_importance},
-                  onSelectionChanged: (s) =>
-                      setState(() => _importance = s.first),
+                PrioritySelector(
+                  value: _importance,
+                  onChanged: (v) => setState(() => _importance = v),
                 ),
+                const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.favoriteLabel),

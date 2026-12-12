@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -17,6 +16,7 @@ import '../../pomodoro/data/timer_controller.dart';
 import '../../pomodoro/domain/timer_snapshot.dart';
 import '../../pomodoro/presentation/segment_labels.dart';
 import '../../tasks/data/task_providers.dart';
+import 'home_date.dart';
 
 /// Dashboard. Study time, focus status, tasks and events are all live.
 class HomeScreen extends ConsumerWidget {
@@ -27,8 +27,6 @@ class HomeScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
-    final localeName = Localizations.localeOf(context).toString();
-    final today = DateFormat.yMMMMEEEEd(localeName).format(DateTime.now());
 
     final snap = ref.watch(timerControllerProvider);
     final studyMs = ref.watch(todayStudyMsProvider).valueOrNull ?? 0;
@@ -48,25 +46,8 @@ class HomeScreen extends ConsumerWidget {
 
     return PageBody(
       children: [
-        AppCard(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.welcome,
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontSize: 26, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                today,
-                style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+        const HomeDate(),
+        const SizedBox(height: 20),
         ResponsiveGrid(
           minItemWidth: 320,
           children: [

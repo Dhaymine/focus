@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../shared/widgets/add_action_button.dart';
 import '../../../shared/widgets/responsive_grid.dart';
 import '../data/countdown_providers.dart';
 import 'countdown_card.dart';
@@ -33,10 +34,9 @@ class CountdownScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: AddActionButton(
+        label: l10n.addEvent,
         onPressed: () => context.push('/countdown-editor'),
-        icon: const Icon(Icons.add_rounded),
-        label: Text(l10n.addEvent),
       ),
       body: Align(
         alignment: Alignment.topCenter,
