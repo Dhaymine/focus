@@ -10,11 +10,15 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/localization/regional.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../../core/routing/shell_scope.dart';
+import '../../../core/services/preferences_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/duration_field.dart';
+import '../../../shared/widgets/subtle_choice_chip.dart';
 import '../../tasks/data/task_providers.dart';
 import '../../tasks/presentation/task_style.dart';
 import '../data/excel_template_builder.dart';
@@ -22,12 +26,12 @@ import '../data/excel_timetable_files.dart';
 import '../data/excel_timetable_parser.dart';
 import '../data/slot_presets.dart';
 import '../domain/excel_export_plan.dart';
+import '../domain/timetable_density.dart';
 import '../domain/timetable_models.dart';
 import 'excel_import_preview_screen.dart';
 import 'import_messages.dart';
 import 'slot_style.dart';
 
-const double _hourH = 60;
 const double _gutterW = 46;
 const double _headerH = 52;
 
@@ -46,7 +50,18 @@ class TimetableScreen extends ConsumerStatefulWidget {
 }
 
 class _TimetableScreenState extends ConsumerState<TimetableScreen> {
+  static const _hourHeightKey = 'timetable_hour_height';
+  static const _fitDayKey = 'timetable_fit_day';
+
   int _week = 0;
+
+  /// Saved row height and "fit the whole day" choice (the density control).
+  double _hourHeight = kDefaultHourHeight;
+  bool _fitDay = false;
+
+  /// Row height the grid really uses with "fit the whole day" (it follows the
+  /// window, so the density slider can show it).
+  double _fittedHour = kDefaultHourHeight;
   late final ScrollController _vertical;
   final ScrollController _hBody = ScrollController();
   final ScrollController _hHead = ScrollController();
@@ -54,9 +69,47 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   @override
   void initState() {
     super.initState();
+    try {
+      final prefs = ref.read(sharedPreferencesProvider);
+      _hourHeight = clampHourHeight(
+        prefs.getDouble(_hourHeightKey) ?? kDefaultHourHeight,
+      );
+      _fitDay = prefs.getBool(_fitDayKey) ?? false;
+    } catch (_) {
+      // No preferences available (e.g. a bare widget test): the defaults.
+    }
     final h = math.min(17, math.max(0, DateTime.now().hour - 1));
-    _vertical = ScrollController(initialScrollOffset: h * _hourH);
+    _vertical = ScrollController(
+      initialScrollOffset: _fitDay ? 0 : h * _hourHeight,
+    );
     _hBody.addListener(_syncHead);
+  }
+
+  /// Applies a new row height, keeping the hour at the top of the view in
+  /// place, and saves the choice.
+  void _setDensity({
+    double? hourHeight,
+    bool? fitDay,
+    required double current,
+  }) {
+    final next = hourHeight == null ? _hourHeight : clampHourHeight(hourHeight);
+    setState(() {
+      _hourHeight = next;
+      if (fitDay != null) _fitDay = fitDay;
+    });
+    if (_vertical.hasClients && current > 0) {
+      final target = _vertical.offset * next / current;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_vertical.hasClients) return;
+        final p = _vertical.position;
+        _vertical.jumpTo(target.clamp(p.minScrollExtent, p.maxScrollExtent));
+      });
+    }
+    try {
+      final prefs = ref.read(sharedPreferencesProvider);
+      prefs.setDouble(_hourHeightKey, _hourHeight);
+      prefs.setBool(_fitDayKey, _fitDay);
+    } catch (_) {}
   }
 
   void _syncHead() {
@@ -129,9 +182,11 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final ui = UiStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final language = Localizations.localeOf(context).languageCode;
+    final country = Localizations.localeOf(context).countryCode;
     try {
       final bytes = buildTimetableTemplate(
         languageCode: language,
+        countryCode: country,
         texts: ExcelTemplateTexts(
           sheetName: ui.t('xlSheet'),
           title: ui.t('xlTitle'),
@@ -160,12 +215,19 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final ui = UiStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final language = Localizations.localeOf(context).languageCode;
+    final country = Localizations.localeOf(context).countryCode;
     final locale = Localizations.localeOf(context).toString();
     try {
-      final base = weekStartOf(DateTime.now(), weekStartWeekdayFor(language));
+      final base = weekStartOf(
+        DateTime.now(),
+        weekStartWeekdayFor(language, countryCode: country),
+      );
       final weekStart = DateTime(base.year, base.month, base.day + 7 * _week);
-      final weekEnd =
-          DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+      final weekEnd = DateTime(
+        weekStart.year,
+        weekStart.month,
+        weekStart.day + 7,
+      );
 
       final tasks = ref.read(tasksProvider).valueOrNull ?? const <TaskRow>[];
       final cats =
@@ -180,13 +242,15 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         if (s == null || e == null) continue;
         if (s.isBefore(weekStart) || !s.isBefore(weekEnd)) continue;
         final m = slotMinutes(s, e);
-        activities.add(ExportActivity(
-          title: t.title,
-          weekday: s.weekday,
-          startMin: m.start,
-          endMin: m.end,
-          colorArgb: _slotColor(t, catById).toARGB32() | 0xFF000000,
-        ));
+        activities.add(
+          ExportActivity(
+            title: t.title,
+            weekday: s.weekday,
+            startMin: m.start,
+            endMin: m.end,
+            colorArgb: _slotColor(t, catById).toARGB32() | 0xFF000000,
+          ),
+        );
       }
       if (activities.isEmpty) {
         messenger.showSnackBar(SnackBar(content: Text(ui.t('xlExportEmpty'))));
@@ -194,10 +258,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
       }
 
       final last = DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
-      final range = '${DateFormat.MMMd(locale).format(weekStart)} \u2013 '
-          '${DateFormat.MMMd(locale).format(last)}';
+      final range =
+          '${localizeDigits(locale, DateFormat.MMMd(locale).format(weekStart))} \u2013 '
+          '${localizeDigits(locale, DateFormat.MMMd(locale).format(last))}';
       final result = buildTimetableExport(
         languageCode: language,
+        countryCode: country,
         texts: ExcelTemplateTexts(
           sheetName: ui.t('xlSheet'),
           title: '${ui.t('xlTitle')} \u00B7 $range',
@@ -208,10 +274,13 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         activities: activities,
       );
       if (result.exportedCount == 0) {
-        messenger.showSnackBar(SnackBar(
-          content: Text(
-              ui.t('xlExportSkipped', {'n': '${result.plan.skipped.length}'})),
-        ));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              ui.t('xlExportSkipped', {'n': '${result.plan.skipped.length}'}),
+            ),
+          ),
+        );
         return;
       }
 
@@ -229,10 +298,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
         if (result.plan.moved > 0)
           ui.t('xlExportMoved', {'n': '${result.plan.moved}'}),
       ];
-      messenger.showSnackBar(SnackBar(
-        content: Text(notes.join('\n')),
-        duration: Duration(seconds: notes.length > 1 ? 10 : 4),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(notes.join('\n')),
+          duration: Duration(seconds: notes.length > 1 ? 10 : 4),
+        ),
+      );
     } catch (e, st) {
       debugPrint('Excel export: $e\n$st');
       messenger.showSnackBar(SnackBar(content: Text(ui.t('xlExportFailed'))));
@@ -309,13 +380,19 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final locale = Localizations.localeOf(context);
     final loc = locale.toString();
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final screenSize = MediaQuery.sizeOf(context);
+    // A phone turned sideways: a leaner header leaves the height to the grid.
+    final compact = isCompactHeight(screenSize.height);
 
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final cats =
         ref.watch(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
     final catById = {for (final c in cats) c.id: c};
 
-    final startWd = weekStartWeekdayFor(locale.languageCode);
+    final startWd = weekStartWeekdayFor(
+      locale.languageCode,
+      countryCode: locale.countryCode,
+    );
     final now = DateTime.now();
     final base = weekStartOf(now, startWd);
     final weekStart = DateTime(base.year, base.month, base.day + 7 * _week);
@@ -323,7 +400,11 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
       for (var i = 0; i < 7; i++)
         DateTime(weekStart.year, weekStart.month, weekStart.day + i),
     ];
-    final weekEnd = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
+    final weekEnd = DateTime(
+      weekStart.year,
+      weekStart.month,
+      weekStart.day + 7,
+    );
 
     final byDay = List.generate(7, (_) => <TaskRow>[]);
     final byId = <String, TaskRow>{};
@@ -332,28 +413,74 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
       final e = t.endAt;
       if (s == null || e == null) continue;
       if (s.isBefore(weekStart) || !s.isBefore(weekEnd)) continue;
-      final idx = (DateTime(s.year, s.month, s.day)
-                  .difference(weekStart)
-                  .inHours /
-              24)
-          .round()
-          .clamp(0, 6);
+      final idx =
+          (DateTime(s.year, s.month, s.day).difference(weekStart).inHours / 24)
+              .round()
+              .clamp(0, 6);
       byDay[idx].add(t);
       byId[t.id] = t;
     }
 
     final label =
-        '${DateFormat.MMMd(loc).format(days.first)} – ${DateFormat.MMMd(loc).format(days.last)}';
+        '${localizeDigits(loc, DateFormat.MMMd(loc).format(days.first))} – ${localizeDigits(loc, DateFormat.MMMd(loc).format(days.last))}';
+
+    final weekNav = Padding(
+      padding: EdgeInsets.fromLTRB(8, compact ? 0 : 4, 8, 0),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(
+              rtl ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+            ),
+            onPressed: () => setState(() => _week--),
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                label,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          if (_week != 0)
+            TextButton(
+              onPressed: () => setState(() => _week = 0),
+              child: Text(ui.t('ttThisWeek')),
+            ),
+          IconButton(
+            icon: Icon(
+              rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+            ),
+            onPressed: () => setState(() => _week++),
+          ),
+        ],
+      ),
+    );
+
+    final gridHourHeight = _fitDay ? _fittedHour : _hourHeight;
+    final densityControls = _DensityControls(
+      hourHeight: gridHourHeight,
+      fitDay: _fitDay,
+      title: ui.t('ttDensity'),
+      fitLabel: ui.t('ttFitDay'),
+      smallerLabel: ui.t('ttSmaller'),
+      largerLabel: ui.t('ttLarger'),
+      onHeight: (v) =>
+          _setDensity(hourHeight: v, fitDay: false, current: gridHourHeight),
+      onFit: (on) => _setDensity(
+        hourHeight: on ? null : gridHourHeight,
+        fitDay: on,
+        current: gridHourHeight,
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: compact ? 44 : null,
         title: Text(ui.t('ttTitle')),
         actions: [
-          IconButton(
-            tooltip: ui.t('ttThisWeek'),
-            icon: const Icon(Icons.today_rounded),
-            onPressed: () => setState(() => _week = 0),
-          ),
           // On the mobile layout the shell has no app bar of its own here, so
           // Settings stays reachable from this one.
           if (ShellScope.usesBottomNavOf(context))
@@ -397,55 +524,47 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: Row(
+          if (compact && screenSize.width >= 520)
+            // Sideways phone: week navigation and density share one row.
+            Row(
               children: [
-                IconButton(
-                  icon: Icon(rtl
-                      ? Icons.chevron_right_rounded
-                      : Icons.chevron_left_rounded),
-                  onPressed: () => setState(() => _week--),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      label,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-                if (_week != 0)
-                  TextButton(
-                    onPressed: () => setState(() => _week = 0),
-                    child: Text(ui.t('ttThisWeek')),
-                  ),
-                IconButton(
-                  icon: Icon(rtl
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded),
-                  onPressed: () => setState(() => _week++),
-                ),
+                Expanded(flex: 3, child: weekNav),
+                Expanded(flex: 2, child: densityControls),
               ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              ui.t('ttHint'),
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-          ),
-          const SizedBox(height: 8),
+            )
+          else ...[
+            weekNav,
+            if (!compact)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  ui.t('ttHint'),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+              ),
+            densityControls,
+          ],
+          if (!compact) const SizedBox(height: 4),
           Expanded(
             child: LayoutBuilder(
               builder: (context, c) {
                 final dayW = math.max(104.0, (c.maxWidth - _gutterW) / 7);
+                final headerH = compact ? 44.0 : _headerH;
+                // Recomputed on every resize / rotation of the window.
+                final hourH = effectiveHourHeight(
+                  stored: _hourHeight,
+                  fitDay: _fitDay,
+                  viewportHeight: c.maxHeight - headerH - 1,
+                );
+                if (_fitDay && (hourH - _fittedHour).abs() > 0.1) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) setState(() => _fittedHour = hourH);
+                  });
+                }
                 return Column(
                   children: [
                     SizedBox(
-                      height: _headerH,
+                      height: headerH,
                       child: Row(
                         children: [
                           const SizedBox(width: _gutterW),
@@ -460,7 +579,8 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                                     _HeaderCell(
                                       width: dayW,
                                       day: d,
-                                      isToday: d.year == now.year &&
+                                      isToday:
+                                          d.year == now.year &&
                                           d.month == now.month &&
                                           d.day == now.day,
                                       locale: loc,
@@ -478,7 +598,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                       child: SingleChildScrollView(
                         controller: _vertical,
                         child: SizedBox(
-                          height: _hourH * 24,
+                          height: hourH * 24,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -488,16 +608,19 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                                   children: [
                                     for (var h = 0; h < 24; h++)
                                       SizedBox(
-                                        height: _hourH,
+                                        height: hourH,
                                         child: Align(
                                           alignment: Alignment.topCenter,
                                           child: Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 2),
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
                                             child: Text(
                                               fmtMin(h * 60),
                                               style: TextStyle(
-                                                  fontSize: 11, color: muted),
+                                                fontSize: 11,
+                                                color: muted,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -514,10 +637,13 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                                       for (var i = 0; i < 7; i++)
                                         _DayColumn(
                                           width: dayW,
-                                          isToday: days[i].year == now.year &&
+                                          hourH: hourH,
+                                          isToday:
+                                              days[i].year == now.year &&
                                               days[i].month == now.month &&
                                               days[i].day == now.day,
-                                          nowMin: (days[i].year == now.year &&
+                                          nowMin:
+                                              (days[i].year == now.year &&
                                                   days[i].month == now.month &&
                                                   days[i].day == now.day)
                                               ? now.hour * 60 + now.minute
@@ -526,9 +652,14 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                                             for (final t in byDay[i])
                                               () {
                                                 final m = slotMinutes(
-                                                    t.startAt!, t.endAt!);
+                                                  t.startAt!,
+                                                  t.endAt!,
+                                                );
                                                 return SlotBox(
-                                                    t.id, m.start, m.end);
+                                                  t.id,
+                                                  m.start,
+                                                  m.end,
+                                                );
                                               }(),
                                           ]),
                                           tasks: byId,
@@ -627,9 +758,10 @@ class _HeaderCell extends StatelessWidget {
 }
 
 class _GridPainter extends CustomPainter {
-  _GridPainter(this.line);
+  _GridPainter(this.line, this.hourH);
 
   final Color line;
+  final double hourH;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -640,22 +772,27 @@ class _GridPainter extends CustomPainter {
       ..color = line.withValues(alpha: line.a * 0.45)
       ..strokeWidth = 1;
     for (var h = 0; h <= 24; h++) {
-      final y = h * _hourH;
+      final y = h * hourH;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), strong);
       if (h < 24) {
         canvas.drawLine(
-            Offset(0, y + _hourH / 2), Offset(size.width, y + _hourH / 2), faint);
+          Offset(0, y + hourH / 2),
+          Offset(size.width, y + hourH / 2),
+          faint,
+        );
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _GridPainter old) => old.line != line;
+  bool shouldRepaint(covariant _GridPainter old) =>
+      old.line != line || old.hourH != hourH;
 }
 
 class _DayColumn extends StatelessWidget {
   const _DayColumn({
     required this.width,
+    required this.hourH,
     required this.isToday,
     required this.nowMin,
     required this.placed,
@@ -668,6 +805,7 @@ class _DayColumn extends StatelessWidget {
   });
 
   final double width;
+  final double hourH;
   final bool isToday;
   final int? nowMin;
   final List<Placed> placed;
@@ -681,18 +819,18 @@ class _DayColumn extends StatelessWidget {
   Widget _block(Placed p, Color surface) {
     final t = tasks[p.box.id]!;
     final done = t.isCompleted;
-    final h = math.max(
-        18.0, (p.box.endMin - p.box.startMin) * _hourH / 60 - 2);
+    final h = math.max(18.0, (p.box.endMin - p.box.startMin) * hourH / 60 - 2);
     final laneW = (width - 2) / p.lanes;
     final c = colorOf(t);
     // The text color follows what is actually seen: the slot color as drawn
     // (translucent) over the screen background. Light colors, such as the
     // pastels picked in Excel, get dark text; dark ones keep white.
     final fg = onSlotColor(
-        Color.alphaBlend(c.withValues(alpha: done ? 0.45 : 0.92), surface));
+      Color.alphaBlend(c.withValues(alpha: done ? 0.45 : 0.92), surface),
+    );
     return Positioned(
       left: 1 + p.lane * laneW,
-      top: p.box.startMin * _hourH / 60 + 1,
+      top: p.box.startMin * hourH / 60 + 1,
       width: laneW - 1.5,
       height: h,
       child: GestureDetector(
@@ -710,7 +848,7 @@ class _DayColumn extends StatelessWidget {
             children: [
               Text(
                 t.title,
-                maxLines: h >= 60 ? 2 : 1,
+                maxLines: h >= 40 ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: fg,
@@ -743,25 +881,25 @@ class _DayColumn extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (d) {
-        final hour = (d.localPosition.dy / _hourH).floor().clamp(0, 23);
+        final hour = (d.localPosition.dy / hourH).floor().clamp(0, 23);
         onTapHour(hour);
       },
       child: Container(
         width: width,
-        height: _hourH * 24,
+        height: hourH * 24,
         decoration: BoxDecoration(
           color: isToday ? scheme.primary.withValues(alpha: 0.05) : null,
           border: BorderDirectional(start: BorderSide(color: line)),
         ),
         child: CustomPaint(
-          painter: _GridPainter(line),
+          painter: _GridPainter(line, hourH),
           child: Stack(
             fit: StackFit.expand,
             children: [
               for (final p in placed) _block(p, scheme.surface),
               if (nowMin != null)
                 Positioned(
-                  top: nowMin! * _hourH / 60 - 1,
+                  top: nowMin! * hourH / 60 - 1,
                   left: 0,
                   right: 0,
                   height: 2,
@@ -837,7 +975,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       final d = widget.initialDay ?? widget.weekDays.first;
       _day = DateTime(d.year, d.month, d.day);
       final i = widget.weekDays.indexWhere(
-          (x) => x.year == d.year && x.month == d.month && x.day == d.day);
+        (x) => x.year == d.year && x.month == d.month && x.day == d.day,
+      );
       _dayIdx = {i >= 0 ? i : 0};
       // Full hour: from the top of the hour to the top of the next one.
       _start = ((widget.initialStartMin ?? 540) ~/ 60 * 60).clamp(0, 1380);
@@ -990,14 +1129,23 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       if (_editing) {
         final t = widget.task!;
         final title = _title.text.trim();
-        await repo.setSchedule(t.id, _at(_day, _start), _at(_day, _end),
-            color: _color, title: title);
+        await repo.setSchedule(
+          t.id,
+          _at(_day, _start),
+          _at(_day, _end),
+          color: _color,
+          title: title,
+        );
         if (_done != t.isCompleted) await repo.toggleComplete(t.id, _done);
         rememberName = title;
       } else if (_existing) {
         final d = widget.weekDays[_dayIdx.first];
-        await repo.setSchedule(_taskId!, _at(d, _start), _at(d, _end),
-            color: _color);
+        await repo.setSchedule(
+          _taskId!,
+          _at(d, _start),
+          _at(d, _end),
+          color: _color,
+        );
         final all = ref.read(tasksProvider).valueOrNull ?? const <TaskRow>[];
         for (final t in all) {
           if (t.id == _taskId) rememberName = t.title;
@@ -1068,22 +1216,25 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
     final loc = Localizations.localeOf(context).toString();
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final presets = ref.watch(slotPresetsProvider);
-    final free = tasks
-        .where((t) => !t.isCompleted && t.startAt == null)
-        .toList()
-      ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-
-    Widget heading(String text) => Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 8),
-          child: Text(
-            text,
-            style: theme.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
+    final free =
+        tasks.where((t) => !t.isCompleted && t.startAt == null).toList()..sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
         );
 
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -1092,30 +1243,38 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
           children: [
             Text(
               _editing ? ui.t('ttEditSlot') : ui.t('ttNewSlot'),
-              style: theme.textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: 12),
             if (!_editing)
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(value: false, label: Text(ui.t('ttNewTask'))),
-                  ButtonSegment(value: true, label: Text(ui.t('ttExisting'))),
+              // Same compact chips as the Pending / Completed task filters.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final existing in const [false, true])
+                    SubtleChoiceChip(
+                      label: existing ? ui.t('ttExisting') : ui.t('ttNewTask'),
+                      selected: _existing == existing,
+                      onSelected: () => setState(() {
+                        _existing = existing;
+                        if (_existing && _dayIdx.length > 1) {
+                          _dayIdx = {_dayIdx.first};
+                        }
+                        _error = null;
+                      }),
+                    ),
                 ],
-                selected: {_existing},
-                onSelectionChanged: (s) => setState(() {
-                  _existing = s.first;
-                  if (_existing && _dayIdx.length > 1) {
-                    _dayIdx = {_dayIdx.first};
-                  }
-                  _error = null;
-                }),
               ),
             const SizedBox(height: 12),
             if (_existing) ...[
               if (free.isEmpty)
-                Text(ui.t('ttNoFree'),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted))
+                Text(
+                  ui.t('ttNoFree'),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                )
               else
                 DropdownButton<String>(
                   isExpanded: true,
@@ -1165,9 +1324,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
                       avatar: CircleAvatar(backgroundColor: p.color),
                       label: Text(p.name),
                       onPressed: () => _usePreset(p),
-                      onDeleted: () => ref
-                          .read(slotPresetsProvider.notifier)
-                          .remove(p.name),
+                      onDeleted: () =>
+                          ref.read(slotPresetsProvider.notifier).remove(p.name),
                     ),
                 ],
               ),
@@ -1180,7 +1338,9 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
               heading(ui.t('ttDay')),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(DateFormat.yMMMEd(loc).format(_day)),
+                title: Text(
+                  localizeDigits(loc, DateFormat.yMMMEd(loc).format(_day)),
+                ),
                 trailing: const Icon(Icons.edit_calendar_rounded),
                 onTap: _pickDate,
               ),
@@ -1193,7 +1353,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
                   for (var i = 0; i < widget.weekDays.length; i++)
                     FilterChip(
                       label: Text(
-                          '${DateFormat.E(loc).format(widget.weekDays[i])} ${widget.weekDays[i].day}'),
+                        '${DateFormat.E(loc).format(widget.weekDays[i])} ${widget.weekDays[i].day}',
+                      ),
                       selected: _dayIdx.contains(i),
                       onSelected: (v) => _toggleDay(i, v),
                     ),
@@ -1204,7 +1365,10 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(ui.t('ttStart')),
-              trailing: Text(fmtMin(_start), style: theme.textTheme.titleMedium),
+              trailing: Text(
+                fmtMin(_start),
+                style: theme.textTheme.titleMedium,
+              ),
               onTap: _pickStart,
             ),
             ListTile(
@@ -1266,8 +1430,9 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
                 ),
                 OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child:
-                      Text(MaterialLocalizations.of(context).cancelButtonLabel),
+                  child: Text(
+                    MaterialLocalizations.of(context).cancelButtonLabel,
+                  ),
                 ),
                 if (_editing) ...[
                   TextButton(
@@ -1282,7 +1447,8 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
                   TextButton(
                     onPressed: _delete,
                     style: TextButton.styleFrom(
-                        foregroundColor: theme.colorScheme.error),
+                      foregroundColor: theme.colorScheme.error,
+                    ),
                     child: Text(ui.t('ttDeleteTask')),
                   ),
                 ],
@@ -1290,6 +1456,76 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Compact row-height control: a slider between "smaller" and "larger" rows
+/// and a toggle that fits the whole day into the available height.
+class _DensityControls extends StatelessWidget {
+  const _DensityControls({
+    required this.hourHeight,
+    required this.fitDay,
+    required this.title,
+    required this.fitLabel,
+    required this.smallerLabel,
+    required this.largerLabel,
+    required this.onHeight,
+    required this.onFit,
+  });
+
+  final double hourHeight;
+  final bool fitDay;
+  final String title;
+  final String fitLabel;
+  final String smallerLabel;
+  final String largerLabel;
+  final ValueChanged<double> onHeight;
+  final ValueChanged<bool> onFit;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Icon(
+            Icons.density_small_rounded,
+            size: 20,
+            color: palette.textSecondary,
+            semanticLabel: smallerLabel,
+          ),
+          Expanded(
+            child: Slider(
+              key: const ValueKey('timetable-density-slider'),
+              min: kMinHourHeight,
+              max: kMaxHourHeight,
+              value: clampHourHeight(hourHeight),
+              label: title,
+              semanticFormatterCallback: (v) => '$title ${v.round()}',
+              onChanged: onHeight,
+            ),
+          ),
+          Icon(
+            Icons.density_large_rounded,
+            size: 20,
+            color: palette.textSecondary,
+            semanticLabel: largerLabel,
+          ),
+          IconButton(
+            key: const ValueKey('timetable-fit-day'),
+            tooltip: fitLabel,
+            isSelected: fitDay,
+            icon: const Icon(Icons.fit_screen_outlined),
+            selectedIcon: Icon(
+              Icons.fit_screen_rounded,
+              color: palette.selected,
+            ),
+            onPressed: () => onFit(!fitDay),
+          ),
+        ],
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../localization/regional.dart';
 import 'preferences_provider.dart';
 
 const _localeKey = 'app_locale';
@@ -11,8 +12,7 @@ class LocaleController extends Notifier<Locale?> {
   @override
   Locale? build() {
     final code = ref.read(sharedPreferencesProvider).getString(_localeKey);
-    if (code == null || code.isEmpty) return null;
-    return Locale(code);
+    return localeFromCode(code);
   }
 
   Future<void> setLocale(Locale? locale) async {
@@ -21,13 +21,14 @@ class LocaleController extends Notifier<Locale?> {
     if (locale == null) {
       await prefs.remove(_localeKey);
     } else {
-      await prefs.setString(_localeKey, locale.languageCode);
+      await prefs.setString(_localeKey, localeToCode(locale));
     }
   }
 }
 
-final localeProvider =
-    NotifierProvider<LocaleController, Locale?>(LocaleController.new);
+final localeProvider = NotifierProvider<LocaleController, Locale?>(
+  LocaleController.new,
+);
 
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
@@ -47,11 +48,13 @@ class ThemeModeController extends Notifier<ThemeMode> {
   }
 }
 
-final themeModeProvider =
-    NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(
+  ThemeModeController.new,
+);
 
 const _sidebarModeKey = 'sidebar_mode';
 const _sidebarWidthKey = 'sidebar_width';
+const _sidebarRestoreKey = 'sidebar_restore_mode';
 
 /// What the desktop sidebar currently shows. The user never picks this from a
 /// menu: it follows from dragging the sidebar edge (see
@@ -64,6 +67,7 @@ class SidebarState {
   const SidebarState({
     this.mode = SidebarMode.expanded,
     this.width = defaultWidth,
+    this.restoreMode = SidebarMode.expanded,
   });
 
   final SidebarMode mode;
@@ -71,6 +75,10 @@ class SidebarState {
   /// The last expanded width. It is kept while the sidebar is compact or
   /// hidden so that it can be restored.
   final double width;
+
+  /// What "Show" brings back after the sidebar was hidden: the mode it had
+  /// just before being hidden (expanded, or icons only). Never hidden.
+  final SidebarMode restoreMode;
 
   /// Narrowest width that still shows labels.
   static const double minWidth = 180;
@@ -94,8 +102,8 @@ class SidebarState {
   /// expanded sidebar.
   static double maxWidthFor(double available) =>
       available - minContentWidth < maxWidth
-          ? available - minContentWidth
-          : maxWidth;
+      ? available - minContentWidth
+      : maxWidth;
 
   /// Mode that follows from the edge being dragged to [raw] logical pixels
   /// from the start side of the window.
@@ -126,8 +134,15 @@ class SidebarState {
     }
   }
 
-  SidebarState copyWith({SidebarMode? mode, double? width}) =>
-      SidebarState(mode: mode ?? this.mode, width: width ?? this.width);
+  SidebarState copyWith({
+    SidebarMode? mode,
+    double? width,
+    SidebarMode? restoreMode,
+  }) => SidebarState(
+    mode: mode ?? this.mode,
+    width: width ?? this.width,
+    restoreMode: restoreMode ?? this.restoreMode,
+  );
 }
 
 /// Desktop sidebar mode and last expanded width, stored in the same
@@ -145,35 +160,52 @@ class SidebarController extends Notifier<SidebarState> {
       orElse: () => SidebarMode.expanded,
     );
     final stored = prefs.getDouble(_sidebarWidthKey);
+    final restoreName = prefs.getString(_sidebarRestoreKey);
+    final restore = restoreName == SidebarMode.compact.name
+        ? SidebarMode.compact
+        : SidebarMode.expanded;
     return SidebarState(
       mode: mode,
       width: stored == null
           ? SidebarState.defaultWidth
           : SidebarState.clampWidth(stored),
+      restoreMode: mode == SidebarMode.hidden
+          ? restore
+          : (mode == SidebarMode.compact
+                ? SidebarMode.compact
+                : SidebarMode.expanded),
     );
   }
 
   /// Applies the result of a drag: [mode], and the new width when expanded.
-  /// Compact and hidden leave the last expanded width untouched.
+  /// Compact and hidden leave the last expanded width untouched, and hiding
+  /// remembers the mode the sidebar had so that [show] can bring it back.
   Future<void> commit(SidebarMode mode, {double? width}) async {
     final w = mode == SidebarMode.expanded && width != null
         ? SidebarState.clampWidth(width)
         : state.width;
-    state = SidebarState(mode: mode, width: w);
+    final restore = mode == SidebarMode.hidden
+        ? (state.mode == SidebarMode.hidden ? state.restoreMode : state.mode)
+        : mode;
+    state = SidebarState(mode: mode, width: w, restoreMode: restore);
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setString(_sidebarModeKey, mode.name);
     await prefs.setDouble(_sidebarWidthKey, w);
+    await prefs.setString(_sidebarRestoreKey, restore.name);
   }
 
   Future<void> hide() => commit(SidebarMode.hidden);
 
-  /// Brings the sidebar back, expanded, at its last expanded width.
-  Future<void> show() => commit(SidebarMode.expanded);
+  /// Brings the sidebar back exactly as it was before it was hidden: expanded
+  /// at its last expanded width (never the default width), or icons only if
+  /// that is what it showed.
+  Future<void> show() => commit(state.restoreMode);
 
   /// Back to the default expanded width.
   Future<void> resetWidth() =>
       commit(SidebarMode.expanded, width: SidebarState.defaultWidth);
 }
 
-final sidebarProvider =
-    NotifierProvider<SidebarController, SidebarState>(SidebarController.new);
+final sidebarProvider = NotifierProvider<SidebarController, SidebarState>(
+  SidebarController.new,
+);

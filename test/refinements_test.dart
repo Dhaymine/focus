@@ -214,8 +214,8 @@ void main() {
       expect(color, AppColors.lightText);
       expect(icon.color, AppColors.lightSurface);
       expect(icon.color, Colors.white);
-      expect(color, isNot(AppColors.purple));
-      expect(icon.color, isNot(AppColors.purple));
+      expect(color, isNot(AppColors.emerald));
+      expect(icon.color, isNot(AppColors.emerald));
     });
 
     testWidgets('dark theme: light badge, dark icon, no purple',
@@ -231,7 +231,7 @@ void main() {
           of: find.byType(AppIconBadge), matching: find.byType(Icon)));
       expect(color, AppColors.darkText);
       expect(icon.color, AppColors.darkSurface);
-      expect(color, isNot(AppColors.purple));
+      expect(color, isNot(AppColors.emerald));
     });
 
     testWidgets('size and shape are the same in both themes', (tester) async {

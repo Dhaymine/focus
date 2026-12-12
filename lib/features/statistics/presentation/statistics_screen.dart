@@ -7,14 +7,17 @@ import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/localization/regional.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/responsive_grid.dart';
 import '../../../shared/widgets/stat_tile.dart';
+import '../../../shared/widgets/underline_tabs.dart';
 import '../../pomodoro/data/timer_config_controller.dart';
 import '../../tasks/data/task_providers.dart';
+import '../../tasks/presentation/task_style.dart' show formatMinutes;
 import '../data/stats_providers.dart';
 import '../domain/stats_calculator.dart';
 
@@ -42,8 +45,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     final tasks = ref.watch(tasksProvider).valueOrNull ?? const <TaskRow>[];
     final titles = {for (final t in tasks) t.id: t.title};
 
-    String hm(int ms) =>
-        l10n.durationHm(ms ~/ 3600000, (ms ~/ 60000) % 60);
+    String hm(int ms) => l10n.durationHm(ms ~/ 3600000, (ms ~/ 60000) % 60);
 
     final from = stats.days.length - _range;
     final days = stats.days.sublist(from);
@@ -51,13 +53,14 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     final doneTasks = stats.tasksPerDay.sublist(from);
 
     Widget title(String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Text(
-            text,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        text,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
 
     final recent = entries.take(30).toList();
 
@@ -138,9 +141,11 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
               _DayBarChart(
                 days: days,
                 values: study,
-                color: AppColors.purple,
+                color: context.palette.selected,
                 goal: goal.toDouble(),
-                tooltip: (v) => l10n.minutesShort(v.round()),
+                // Stored values stay in minutes; only the display is h + min.
+                tooltip: (v) => formatMinutes(l10n, v.round()),
+                goalLabel: (v) => formatMinutes(l10n, v.round()),
                 locale: locale,
               ),
               const SizedBox(height: 8),
@@ -160,7 +165,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
               _DayBarChart(
                 days: days,
                 values: doneTasks,
-                color: AppColors.blue,
+                color: context.palette.primary,
                 tooltip: (v) => l10n.tasksCountLabel(v.round()),
                 locale: locale,
               ),
@@ -187,15 +192,25 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                         : Icons.timelapse_rounded,
                     color: e.completed ? theme.colorScheme.primary : muted,
                   ),
-                  title: Text(l10n.minutesShort(
-                      math.max(1, (e.actualMs / 60000).round()))),
-                  subtitle: Text([
-                    DateFormat.MMMd(locale).add_Hm().format(
-                        DateTime.fromMillisecondsSinceEpoch(e.endMs)),
-                    e.completed ? l10n.sessionCompleted : l10n.sessionPartial,
-                    if (e.taskId != null && titles[e.taskId] != null)
-                      titles[e.taskId]!,
-                  ].join(' · ')),
+                  title: Text(
+                    formatMinutes(
+                      l10n,
+                      math.max(1, (e.actualMs / 60000).round()),
+                    ),
+                  ),
+                  subtitle: Text(
+                    [
+                      localizeDigits(
+                        locale,
+                        DateFormat.MMMd(locale).add_Hm().format(
+                          DateTime.fromMillisecondsSinceEpoch(e.endMs),
+                        ),
+                      ),
+                      e.completed ? l10n.sessionCompleted : l10n.sessionPartial,
+                      if (e.taskId != null && titles[e.taskId] != null)
+                        titles[e.taskId]!,
+                    ].join(' · '),
+                  ),
                 ),
             ],
           ),
@@ -206,9 +221,10 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
   }
 }
 
-/// Section heading for the two day charts with the 7 / 30 day selector next
-/// to it. The selector only takes the room it needs; when heading and
-/// selector do not fit side by side, the selector moves below the heading.
+/// Section heading for the two day charts with the 7 / 30 day selector under
+/// it. The selector is the same [UnderlineTabs] used by the Tasks screen, so
+/// both screens share one look (and the tabs scroll instead of clipping when
+/// the width is very small).
 class _ChartsHeader extends StatelessWidget {
   const _ChartsHeader({
     required this.heading,
@@ -227,57 +243,22 @@ class _ChartsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = context.palette;
-
-    final selector = SegmentedButton<int>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-          value: 7,
-          label: Text(label7, maxLines: 1, softWrap: false),
-        ),
-        ButtonSegment(
-          value: 30,
-          label: Text(label30, maxLines: 1, softWrap: false),
-        ),
-      ],
-      selected: {range},
-      onSelectionChanged: (s) => onChanged(s.first),
-      style: ButtonStyle(
-        visualDensity: VisualDensity.compact,
-        side: WidgetStatePropertyAll(BorderSide(color: palette.border)),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? palette.selected.withValues(alpha: 0.16)
-              : Colors.transparent,
-        ),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? theme.colorScheme.onSurface
-              : palette.textSecondary,
-        ),
-        textStyle: WidgetStateProperty.resolveWith(
-          (states) => theme.textTheme.labelLarge?.copyWith(
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 16,
-      runSpacing: 8,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           heading,
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700),
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        selector,
+        const SizedBox(height: 4),
+        UnderlineTabs<int>(
+          key: const ValueKey('stats-range-tabs'),
+          items: [(7, label7), (30, label30)],
+          value: range,
+          onChanged: onChanged,
+        ),
       ],
     );
   }
@@ -291,6 +272,7 @@ class _DayBarChart extends StatelessWidget {
     required this.tooltip,
     required this.locale,
     this.goal,
+    this.goalLabel,
   });
 
   final List<DateTime> days;
@@ -298,6 +280,9 @@ class _DayBarChart extends StatelessWidget {
   final Color color;
   final double? goal;
   final String Function(double value) tooltip;
+
+  /// Text shown on the dashed goal line (null: no label).
+  final String Function(double value)? goalLabel;
   final String locale;
 
   @override
@@ -313,113 +298,129 @@ class _DayBarChart extends StatelessWidget {
 
     // Sizes follow the width the card actually gets, so the chart stays
     // readable when the sidebar is resized or hidden.
-    return LayoutBuilder(builder: (context, constraints) {
-      final chartWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : 400.0;
-      final chartHeight = (chartWidth * 0.45).clamp(180.0, 280.0);
-      final barWidth = (chartWidth / days.length * 0.55)
-          .clamp(weekly ? 10.0 : 4.0, weekly ? 28.0 : 14.0);
-      return SizedBox(
-        height: chartHeight,
-        child: BarChart(
-          BarChartData(
-            maxY: maxY,
-            minY: 0,
-            alignment: BarChartAlignment.spaceAround,
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              getDrawingHorizontalLine: (v) => FlLine(
-                color: muted.withValues(alpha: 0.15),
-                strokeWidth: 1,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final chartWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : 400.0;
+        final chartHeight = (chartWidth * 0.45).clamp(180.0, 280.0);
+        final barWidth = (chartWidth / days.length * 0.55).clamp(
+          weekly ? 10.0 : 4.0,
+          weekly ? 28.0 : 14.0,
+        );
+        return SizedBox(
+          height: chartHeight,
+          child: BarChart(
+            BarChartData(
+              maxY: maxY,
+              minY: 0,
+              alignment: BarChartAlignment.spaceAround,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                getDrawingHorizontalLine: (v) => FlLine(
+                  color: muted.withValues(alpha: 0.15),
+                  strokeWidth: 1,
+                ),
               ),
-            ),
-            borderData: FlBorderData(show: false),
-            titlesData: FlTitlesData(
-              leftTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                leftTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 30,
+                    interval: 1,
+                    getTitlesWidget: (value, meta) {
+                      final i = value.toInt();
+                      if (i < 0 ||
+                          i >= days.length ||
+                          (days.length - 1 - i) % interval != 0) {
+                        return const SizedBox.shrink();
+                      }
+                      final d = days[i];
+                      final label = weekly
+                          ? DateFormat.E(locale).format(d)
+                          : '${d.day}';
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          label,
+                          style: TextStyle(fontSize: 11, color: muted),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 30,
-                  interval: 1,
-                  getTitlesWidget: (value, meta) {
-                    final i = value.toInt();
-                    if (i < 0 ||
-                        i >= days.length ||
-                        (days.length - 1 - i) % interval != 0) {
-                      return const SizedBox.shrink();
-                    }
-                    final d = days[i];
-                    final label =
-                        weekly ? DateFormat.E(locale).format(d) : '${d.day}';
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        label,
-                        style: TextStyle(fontSize: 11, color: muted),
+              extraLinesData: goal == null
+                  ? null
+                  : ExtraLinesData(
+                      horizontalLines: [
+                        HorizontalLine(
+                          y: goal!,
+                          color: context.palette.primary.withValues(alpha: 0.9),
+                          strokeWidth: 1.5,
+                          dashArray: [6, 4],
+                          label: goalLabel == null
+                              ? null
+                              : HorizontalLineLabel(
+                                  show: true,
+                                  alignment: Alignment.topRight,
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  style: TextStyle(fontSize: 10, color: muted),
+                                  labelResolver: (line) => goalLabel!(line.y),
+                                ),
+                        ),
+                      ],
+                    ),
+              barTouchData: BarTouchData(
+                enabled: true,
+                touchTooltipData: BarTouchTooltipData(
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                    final d = days[group.x];
+                    return BarTooltipItem(
+                      '${localizeDigits(locale, DateFormat.MMMd(locale).format(d))}\n${tooltip(rod.toY)}',
+                      const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
                       ),
                     );
                   },
                 ),
               ),
-            ),
-            extraLinesData: goal == null
-                ? null
-                : ExtraLinesData(
-                    horizontalLines: [
-                      HorizontalLine(
-                        y: goal!,
-                        color: theme.colorScheme.secondary.withValues(alpha: 0.8),
-                        strokeWidth: 1.5,
-                        dashArray: [6, 4],
+              barGroups: [
+                for (var i = 0; i < values.length; i++)
+                  BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: values[i],
+                        width: barWidth,
+                        color: color,
+                        borderRadius: BorderRadius.circular(4),
+                        backDrawRodData: BackgroundBarChartRodData(
+                          show: true,
+                          toY: maxY,
+                          color: muted.withValues(alpha: 0.08),
+                        ),
                       ),
                     ],
                   ),
-            barTouchData: BarTouchData(
-              enabled: true,
-              touchTooltipData: BarTouchTooltipData(
-                getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                  final d = days[group.x];
-                  return BarTooltipItem(
-                    '${DateFormat.MMMd(locale).format(d)}\n${tooltip(rod.toY)}',
-                    const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  );
-                },
-              ),
+              ],
             ),
-            barGroups: [
-              for (var i = 0; i < values.length; i++)
-                BarChartGroupData(
-                  x: i,
-                  barRods: [
-                    BarChartRodData(
-                      toY: values[i],
-                      width: barWidth,
-                      color: color,
-                      borderRadius: BorderRadius.circular(4),
-                      backDrawRodData: BackgroundBarChartRodData(
-                        show: true,
-                        toY: maxY,
-                        color: muted.withValues(alpha: 0.08),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }

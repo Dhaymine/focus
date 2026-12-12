@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/database/database_provider.dart';
+import '../../../core/localization/regional.dart';
 import '../../../core/services/preferences_provider.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/page_body.dart';
@@ -39,9 +40,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   }
 
   BackupService _backup() => BackupService(
-        SyncStore(ref.read(appDatabaseProvider)),
-        ref.read(sharedPreferencesProvider),
-      );
+    SyncStore(ref.read(appDatabaseProvider)),
+    ref.read(sharedPreferencesProvider),
+  );
 
   Future<void> _export() async {
     final t = SyncStrings.of(context);
@@ -117,21 +118,25 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     final ctl = ref.read(syncControllerProvider.notifier);
 
     Widget heading(String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Text(
-            text,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        text,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
 
     final error = _errorText(s, t);
     final lastSync = s.lastSyncMs == null
         ? t.t('never')
         : t.t('lastSync', {
-            'time': DateFormat.yMMMd(locale)
-                .add_Hm()
-                .format(DateTime.fromMillisecondsSinceEpoch(s.lastSyncMs!)),
+            'time': localizeDigits(
+              locale,
+              DateFormat.yMMMd(locale)
+                  .add_Hm()
+                  .format(DateTime.fromMillisecondsSinceEpoch(s.lastSyncMs!)),
+            ),
           });
 
     final Widget cloud;
@@ -267,10 +272,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
           ],
           if (s.info == 'ok') ...[
             const SizedBox(height: 12),
-            Text(t.t('syncOk', {
-              'pulled': '${s.pulled}',
-              'pushed': '${s.pushed}',
-            })),
+            Text(
+              t.t('syncOk', {'pulled': '${s.pulled}', 'pushed': '${s.pushed}'}),
+            ),
           ],
           if (s.info == 'confirm') ...[
             const SizedBox(height: 12),

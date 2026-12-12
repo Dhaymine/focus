@@ -349,7 +349,7 @@
   },
   "range7": "7 days",
   "range30": "30 days",
-  "chartStudyTitle": "Study time per day (minutes)",
+  "chartStudyTitle": "Study time per day",
   "chartTasksTitle": "Tasks completed per day",
   "statsGoalNote": "The dashed line is your daily goal.",
   "statsHistory": "Recent sessions",

@@ -49,15 +49,16 @@ const XlsxEdge _hourEdge = XlsxEdge('thin', 0xFF595959);
 /// columns, so they cannot be mistaken for activity colors.
 Uint8List buildTimetableTemplate({
   required String languageCode,
+  String? countryCode,
   required ExcelTemplateTexts texts,
   DateTime? now,
-}) =>
-    _buildWorkbook(
-      languageCode: languageCode,
-      texts: texts,
-      plan: const ExportPlan([], [], 0),
-      now: now,
-    );
+}) => _buildWorkbook(
+  languageCode: languageCode,
+  countryCode: countryCode,
+  texts: texts,
+  plan: const ExportPlan([], [], 0),
+  now: now,
+);
 
 /// The result of exporting a week.
 class TimetableExport {
@@ -83,15 +84,19 @@ class TimetableExport {
 /// range in the cell, which the importer treats as authoritative.
 TimetableExport buildTimetableExport({
   required String languageCode,
+  String? countryCode,
   required ExcelTemplateTexts texts,
   required List<ExportActivity> activities,
   DateTime? now,
 }) {
-  final order = weekdayOrder(weekStartWeekdayFor(languageCode));
+  final order = weekdayOrder(
+    weekStartWeekdayFor(languageCode, countryCode: countryCode),
+  );
   final plan = planExport(activities, order);
   return TimetableExport(
     _buildWorkbook(
       languageCode: languageCode,
+      countryCode: countryCode,
       texts: texts,
       plan: plan,
       now: now,
@@ -105,10 +110,13 @@ TimetableExport buildTimetableExport({
 int _textOn(int fillArgb) {
   double lin(int c) {
     final v = c / 255;
-    return v <= 0.03928 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+    return v <= 0.03928
+        ? v / 12.92
+        : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
   }
 
-  final l = 0.2126 * lin((fillArgb >> 16) & 0xFF) +
+  final l =
+      0.2126 * lin((fillArgb >> 16) & 0xFF) +
       0.7152 * lin((fillArgb >> 8) & 0xFF) +
       0.0722 * lin(fillArgb & 0xFF);
   return l > 0.30 ? 0xFF1B1B1F : 0xFFFFFFFF;
@@ -116,11 +124,14 @@ int _textOn(int fillArgb) {
 
 Uint8List _buildWorkbook({
   required String languageCode,
+  String? countryCode,
   required ExcelTemplateTexts texts,
   required ExportPlan plan,
   DateTime? now,
 }) {
-  final order = weekdayOrder(weekStartWeekdayFor(languageCode));
+  final order = weekdayOrder(
+    weekStartWeekdayFor(languageCode, countryCode: countryCode),
+  );
   final names = weekdayLabels(languageCode);
   final rtl = languageCode == 'ar';
   final textAlign = rtl ? 'right' : 'left';
@@ -152,10 +163,20 @@ Uint8List _buildWorkbook({
     wrap: true,
     rtl: rtl,
   );
-  _banner(sheet, ExcelLayout.titleRow, texts.title, titleStyle,
-      ExcelLayout.titleHeightPt);
-  _banner(sheet, ExcelLayout.hintRow, texts.hint, hintStyle,
-      ExcelLayout.hintHeightPt);
+  _banner(
+    sheet,
+    ExcelLayout.titleRow,
+    texts.title,
+    titleStyle,
+    ExcelLayout.titleHeightPt,
+  );
+  _banner(
+    sheet,
+    ExcelLayout.hintRow,
+    texts.hint,
+    hintStyle,
+    ExcelLayout.hintHeightPt,
+  );
 
   // Row 3: header.
   const headerStyle = XlsxStyle(
@@ -168,11 +189,17 @@ Uint8List _buildWorkbook({
     bottom: _gridEdge,
   );
   sheet.rowHeights[ExcelLayout.headerRow] = ExcelLayout.headerHeightPt;
-  sheet.put(ExcelLayout.headerRow, ExcelLayout.timeCol,
-      XlsxCell(text: texts.timeHeader, style: headerStyle));
+  sheet.put(
+    ExcelLayout.headerRow,
+    ExcelLayout.timeCol,
+    XlsxCell(text: texts.timeHeader, style: headerStyle),
+  );
   for (var i = 0; i < ExcelLayout.dayCount; i++) {
-    sheet.put(ExcelLayout.headerRow, ExcelLayout.firstDayCol + i,
-        XlsxCell(text: names[order[i] - 1], style: headerStyle));
+    sheet.put(
+      ExcelLayout.headerRow,
+      ExcelLayout.firstDayCol + i,
+      XlsxCell(text: names[order[i] - 1], style: headerStyle),
+    );
   }
 
   // Rows 4-51: 48 half-hour rows.
@@ -241,9 +268,7 @@ Uint8List _buildWorkbook({
         vertical: p.rowCount > 1 ? 'top' : 'center',
         left: _gridEdge,
         right: _gridEdge,
-        top: first
-            ? (ExcelLayout.isFullHour(i) ? _hourEdge : _gridEdge)
-            : null,
+        top: first ? (ExcelLayout.isFullHour(i) ? _hourEdge : _gridEdge) : null,
         bottom: last
             ? (ExcelLayout.isFullHour(i) ? _gridEdge : _hourEdge)
             : null,
@@ -256,8 +281,9 @@ Uint8List _buildWorkbook({
     }
     if (p.rowCount > 1) {
       sheet.merges.add(
-          '${ExcelLayout.cellRef(ExcelLayout.excelRowOfIndex(p.firstRow), col)}:'
-          '${ExcelLayout.cellRef(ExcelLayout.excelRowOfIndex(p.lastRow), col)}');
+        '${ExcelLayout.cellRef(ExcelLayout.excelRowOfIndex(p.firstRow), col)}:'
+        '${ExcelLayout.cellRef(ExcelLayout.excelRowOfIndex(p.lastRow), col)}',
+      );
     }
   }
 
@@ -270,8 +296,13 @@ Uint8List _buildWorkbook({
     rtl: rtl,
   );
   for (var n = 0; n < texts.notes.length; n++) {
-    _banner(sheet, ExcelLayout.notesFirstRow + n, texts.notes[n], noteStyle,
-        26);
+    _banner(
+      sheet,
+      ExcelLayout.notesFirstRow + n,
+      texts.notes[n],
+      noteStyle,
+      26,
+    );
   }
 
   return buildXlsx(
@@ -286,12 +317,19 @@ Uint8List _buildWorkbook({
 
 /// One merged row across A..H holding a single text.
 void _banner(
-    XlsxSheet sheet, int row, String text, XlsxStyle style, double height) {
+  XlsxSheet sheet,
+  int row,
+  String text,
+  XlsxStyle style,
+  double height,
+) {
   sheet.rowHeights[row] = height;
   sheet.put(row, ExcelLayout.timeCol, XlsxCell(text: text, style: style));
   for (var c = ExcelLayout.firstDayCol; c <= ExcelLayout.lastDayCol; c++) {
     sheet.put(row, c, XlsxCell(style: style));
   }
-  sheet.merges.add('${ExcelLayout.cellRef(row, ExcelLayout.timeCol)}:'
-      '${ExcelLayout.cellRef(row, ExcelLayout.lastDayCol)}');
+  sheet.merges.add(
+    '${ExcelLayout.cellRef(row, ExcelLayout.timeCol)}:'
+    '${ExcelLayout.cellRef(row, ExcelLayout.lastDayCol)}',
+  );
 }

@@ -3,34 +3,42 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Accents
-  static const Color purple = Color(0xFF7C5CFF);
-  static const Color blue = Color(0xFF3D8BFF);
+  // Brand identity: Emerald & Amber on White & Black.
+  /// Selected items, active tabs, filters, focus and other active states.
+  static const Color emerald = Color(0xFF16866A);
 
-  // Dark palette (deep charcoal)
-  static const Color darkBackground = Color(0xFF121214);
-  static const Color darkSurface = Color(0xFF1C1C21);
-  static const Color darkSurfaceHigh = Color(0xFF26262D);
-  static const Color darkText = Color(0xFFF2F2F7);
-  static const Color darkTextMuted = Color(0xFF9A9AA8);
+  /// A lighter emerald used for emerald TEXT on the dark theme, where
+  /// [emerald] itself is just under the 4.5:1 text contrast on dark surfaces
+  /// (the brand emerald still draws fills and indicators in both themes).
+  static const Color emeraldOnDark = Color(0xFF3DB896);
 
-  // Light palette
-  static const Color lightBackground = Color(0xFFF6F6FA);
+  /// Primary action buttons and the main interactive highlights.
+  static const Color amber = Color(0xFFE69A45);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color black = Color(0xFF111111);
+
+  /// Functional color of the "low" task priority. It is not part of the brand
+  /// identity: priorities keep their own meaning (low / medium / high).
+  static const Color priorityLow = Color(0xFF3D8BFF);
+
+  // Dark palette (black based)
+  static const Color darkBackground = Color(0xFF111111);
+  static const Color darkSurface = Color(0xFF1B1B1B);
+  static const Color darkSurfaceHigh = Color(0xFF282828);
+  static const Color darkText = Color(0xFFF5F5F5);
+  static const Color darkTextMuted = Color(0xFFA3A3A3);
+
+  // Light palette (white based)
+  static const Color lightBackground = Color(0xFFF5F5F4);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceHigh = Color(0xFFECECF3);
-  static const Color lightText = Color(0xFF16161A);
-  static const Color lightTextMuted = Color(0xFF6B6B7B);
+  static const Color lightSurfaceHigh = Color(0xFFEAEAE8);
+  static const Color lightText = Color(0xFF111111);
+  static const Color lightTextMuted = Color(0xFF666666);
 
   // Status colors (the values the app already used for priorities and tasks).
   static const Color success = Color(0xFF22C55E);
   static const Color warning = Color(0xFFF59E0B);
   static const Color danger = Color(0xFFEF4444);
-
-  static const LinearGradient accentGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [purple, blue],
-  );
 }
 
 /// Semantic color roles, one value per theme. Screens read these instead of
@@ -49,6 +57,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.primary,
     required this.secondary,
     required this.selected,
+    required this.selectedText,
+    required this.onPrimary,
     required this.success,
     required this.warning,
     required this.error,
@@ -64,14 +74,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color border;
   final Color divider;
 
-  /// Brand color for primary actions.
+  /// Brand color for primary actions (amber).
   final Color primary;
+
+  /// Text and icons on top of [primary].
+  final Color onPrimary;
 
   /// Accent for secondary actions.
   final Color secondary;
 
-  /// Accent of selected items (navigation, chips, option tiles).
+  /// Accent of selected items (navigation, chips, tabs, option tiles): emerald.
   final Color selected;
+
+  /// Emerald used for text or thin icons on the surface (readable in both
+  /// themes; [selected] is for fills and indicators).
+  final Color selectedText;
   final Color success;
   final Color warning;
   final Color error;
@@ -83,11 +100,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     textPrimary: AppColors.darkText,
     textSecondary: AppColors.darkTextMuted,
     // The primary text color at roughly 12% / 8% opacity.
-    border: Color(0x1FF2F2F7),
-    divider: Color(0x14F2F2F7),
-    primary: AppColors.purple,
-    secondary: AppColors.blue,
-    selected: AppColors.blue,
+    border: Color(0x1FF5F5F5),
+    divider: Color(0x14F5F5F5),
+    primary: AppColors.amber,
+    onPrimary: AppColors.black,
+    secondary: AppColors.emerald,
+    selected: AppColors.emerald,
+    selectedText: AppColors.emeraldOnDark,
     success: AppColors.success,
     warning: AppColors.warning,
     error: AppColors.danger,
@@ -99,11 +118,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     surfaceHigh: AppColors.lightSurfaceHigh,
     textPrimary: AppColors.lightText,
     textSecondary: AppColors.lightTextMuted,
-    border: Color(0x1F16161A),
-    divider: Color(0x1416161A),
-    primary: AppColors.purple,
-    secondary: AppColors.blue,
-    selected: AppColors.blue,
+    border: Color(0x1F111111),
+    divider: Color(0x14111111),
+    primary: AppColors.amber,
+    onPrimary: AppColors.black,
+    secondary: AppColors.emerald,
+    selected: AppColors.emerald,
+    selectedText: AppColors.emerald,
     success: AppColors.success,
     warning: AppColors.warning,
     error: AppColors.danger,
@@ -119,8 +140,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? border,
     Color? divider,
     Color? primary,
+    Color? onPrimary,
     Color? secondary,
     Color? selected,
+    Color? selectedText,
     Color? success,
     Color? warning,
     Color? error,
@@ -134,8 +157,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       border: border ?? this.border,
       divider: divider ?? this.divider,
       primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
       secondary: secondary ?? this.secondary,
       selected: selected ?? this.selected,
+      selectedText: selectedText ?? this.selectedText,
       success: success ?? this.success,
       warning: warning ?? this.warning,
       error: error ?? this.error,
@@ -155,8 +180,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       border: mix(border, other.border),
       divider: mix(divider, other.divider),
       primary: mix(primary, other.primary),
+      onPrimary: mix(onPrimary, other.onPrimary),
       secondary: mix(secondary, other.secondary),
       selected: mix(selected, other.selected),
+      selectedText: mix(selectedText, other.selectedText),
       success: mix(success, other.success),
       warning: mix(warning, other.warning),
       error: mix(error, other.error),

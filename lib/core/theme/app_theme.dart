@@ -7,10 +7,21 @@ class AppTheme {
 
   static const double radius = 20;
 
+  /// Height of the mobile bottom navigation bar. Material 3 uses 80, which
+  /// leaves too little room for content on phones; 64 keeps the 48 dp touch
+  /// target of every destination.
+  static const double navBarHeight = 64;
+
   static ThemeData get dark {
-    const scheme = ColorScheme.dark(
-      primary: AppColors.purple,
-      secondary: AppColors.blue,
+    final scheme = ColorScheme.dark(
+      // Emerald is the active / selected color; amber is reserved for the
+      // primary action buttons (see the button themes below).
+      primary: AppColors.emerald,
+      onPrimary: AppColors.white,
+      secondary: AppColors.amber,
+      onSecondary: AppColors.black,
+      secondaryContainer: AppColors.emerald,
+      onSecondaryContainer: AppColors.white,
       surface: AppColors.darkSurface,
       onSurface: AppColors.darkText,
       surfaceContainerHighest: AppColors.darkSurfaceHigh,
@@ -23,9 +34,13 @@ class AppTheme {
   }
 
   static ThemeData get light {
-    const scheme = ColorScheme.light(
-      primary: AppColors.purple,
-      secondary: AppColors.blue,
+    final scheme = ColorScheme.light(
+      primary: AppColors.emerald,
+      onPrimary: AppColors.white,
+      secondary: AppColors.amber,
+      onSecondary: AppColors.black,
+      secondaryContainer: AppColors.emerald,
+      onSecondaryContainer: AppColors.white,
       surface: AppColors.lightSurface,
       onSurface: AppColors.lightText,
       surfaceContainerHighest: AppColors.lightSurfaceHigh,
@@ -81,11 +96,73 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
       ),
       dividerTheme: DividerThemeData(color: palette.divider),
-      extensions: [palette],
-      textTheme: ThemeData(brightness: scheme.brightness).textTheme.apply(
-            bodyColor: scheme.onSurface,
-            displayColor: scheme.onSurface,
+      // Amber: primary action buttons. Black text keeps 8:1 contrast on it
+      // (white on amber would be only 2.3:1).
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: palette.primary,
+          foregroundColor: palette.onPrimary,
+          disabledBackgroundColor: palette.surfaceHigh,
+          disabledForegroundColor: palette.textSecondary,
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: palette.primary,
+        foregroundColor: palette.onPrimary,
+      ),
+      // Emerald for secondary buttons; the lighter emerald keeps text
+      // readable on the dark surface.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: palette.selectedText),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: palette.selectedText,
+          side: BorderSide(color: palette.border),
+        ),
+      ),
+      // Mobile bottom bar: compact, emerald indicator on the selected item.
+      navigationBarTheme: NavigationBarThemeData(
+        height: navBarHeight,
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: palette.selected,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 24,
+            color: states.contains(WidgetState.selected)
+                ? AppColors.white
+                : palette.textSecondary,
           ),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.white
+              : palette.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? palette.selected
+              : palette.surfaceHigh,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.selected,
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: palette.selected,
+        thumbColor: palette.selected,
+        inactiveTrackColor: palette.surfaceHigh,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.selected,
+        selectionHandleColor: palette.selected,
+      ),
+      extensions: [palette],
+      textTheme: ThemeData(brightness: scheme.brightness).textTheme
+          .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
       dividerColor: palette.divider,
     );
   }

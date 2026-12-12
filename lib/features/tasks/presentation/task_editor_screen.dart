@@ -7,6 +7,7 @@ import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/color_choices.dart';
 import '../../../shared/widgets/number_stepper.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/task_providers.dart';
@@ -102,9 +103,11 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
         _estimate = row.estimatedMinutes ?? 0;
         _actualSeconds = row.actualSeconds;
       }
-      _subtasks.addAll(subs.map(
-        (s) => SubtaskDraft(id: s.id, title: s.title, done: s.isCompleted),
-      ));
+      _subtasks.addAll(
+        subs.map(
+          (s) => SubtaskDraft(id: s.id, title: s.title, done: s.isCompleted),
+        ),
+      );
       _loading = false;
     });
   }
@@ -154,9 +157,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
               TextField(
                 controller: controller,
                 autofocus: true,
-                onChanged: (_) {
-                  if (showError) setLocal(() {});
-                },
+                onChanged: (_) => setLocal(() {}),
                 decoration: InputDecoration(
                   labelText: l10n.categoryName,
                   errorText: showError && !hasText(controller.text)
@@ -165,29 +166,28 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final c in categoryColors)
-                    GestureDetector(
-                      onTap: () => setLocal(() => color = c),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: c,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: color == c
-                                ? Theme.of(ctx).colorScheme.onSurface
-                                : Colors.transparent,
-                            width: 3,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              // The same preset swatches + full color picker used by the
+              // timetable and the countdown events (one shared widget).
+              ColorChoices(
+                key: const ValueKey('category-color-choices'),
+                palette: categoryColors,
+                value: color.toARGB32(),
+                size: 32,
+                onChanged: (v) => setLocal(() => color = Color(v)),
+              ),
+              const SizedBox(height: 16),
+              // Live preview of the category as it will appear in the list.
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Chip(
+                  key: const ValueKey('category-preview'),
+                  avatar: CircleAvatar(backgroundColor: color, radius: 6),
+                  label: Text(
+                    hasText(controller.text)
+                        ? controller.text.trim()
+                        : l10n.categoryName,
+                  ),
+                ),
               ),
             ],
           ),
@@ -265,7 +265,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
       if (pending.isNotEmpty) SubtaskDraft(title: pending),
     ];
 
-    final cats = ref.read(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
+    final cats =
+        ref.read(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
     final category = cats.any((c) => c.id == _categoryId) ? _categoryId : null;
 
     final draft = TaskDraft(
@@ -331,7 +332,9 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(label),
-      subtitle: Text(value == null ? l10n.notSet : formatDateTime(context, value)),
+      subtitle: Text(
+        value == null ? l10n.notSet : formatDateTime(context, value),
+      ),
       onTap: onPick,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -356,7 +359,8 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
-    final cats = ref.watch(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
+    final cats =
+        ref.watch(categoriesProvider).valueOrNull ?? const <CategoryRow>[];
 
     if (_loading) {
       return Scaffold(
@@ -366,13 +370,14 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
     }
 
     Widget heading(String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Text(
-            text,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        text,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -412,8 +417,9 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                   controller: _description,
                   minLines: 2,
                   maxLines: 5,
-                  decoration:
-                      InputDecoration(labelText: l10n.taskDescriptionLabel),
+                  decoration: InputDecoration(
+                    labelText: l10n.taskDescriptionLabel,
+                  ),
                 ),
               ],
             ),
@@ -449,8 +455,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                           ),
                           label: Text(c.name),
                           selected: _categoryId == c.id,
-                          onSelected: (_) =>
-                              setState(() => _categoryId = c.id),
+                          onSelected: (_) => setState(() => _categoryId = c.id),
                         ),
                       ),
                     ActionChip(
@@ -498,8 +503,9 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                   min: 0,
                   max: 600,
                   step: 5,
-                  valueText:
-                      _estimate == 0 ? l10n.notSet : l10n.minutesShort(_estimate),
+                  valueText: _estimate == 0
+                      ? l10n.notSet
+                      : l10n.minutesShort(_estimate),
                   onChanged: (v) => setState(() => _estimate = v),
                 ),
                 if (_editing && _actualSeconds >= 30)
@@ -508,10 +514,12 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        l10n.timeSpent(formatMinutes(
-                            l10n, (_actualSeconds / 60).round())),
-                        style:
-                            theme.textTheme.bodyMedium?.copyWith(color: muted),
+                        l10n.timeSpent(
+                          formatMinutes(l10n, (_actualSeconds / 60).round()),
+                        ),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: muted,
+                        ),
                       ),
                     ),
                   ),
@@ -545,8 +553,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.close_rounded),
-                        onPressed: () =>
-                            setState(() => _subtasks.removeAt(i)),
+                        onPressed: () => setState(() => _subtasks.removeAt(i)),
                       ),
                     ],
                   ),
@@ -557,9 +564,7 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
                         controller: _subtaskInput,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _addSubtask(),
-                        decoration: InputDecoration(
-                          hintText: l10n.addSubtask,
-                        ),
+                        decoration: InputDecoration(hintText: l10n.addSubtask),
                       ),
                     ),
                     IconButton(

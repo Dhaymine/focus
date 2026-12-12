@@ -8,15 +8,20 @@ DateTime weekStartOf(DateTime d, int startWeekday) {
 }
 
 /// First day of the week for an app language, as DateTime.weekday: Arabic
-/// starts on Saturday (6), every other language on Monday (1). The timetable
-/// screen and the Excel template both use this one rule.
-int weekStartWeekdayFor(String languageCode) =>
-    languageCode == 'ar' ? DateTime.saturday : DateTime.monday;
+/// starts on Saturday (6), every other language on Monday (1). Arabic
+/// (Morocco, [countryCode] `MA`) follows the Moroccan convention and starts on
+/// Monday too. The timetable screen and the Excel template both use this one
+/// rule.
+int weekStartWeekdayFor(String languageCode, {String? countryCode}) =>
+    languageCode == 'ar' && countryCode != 'MA'
+    ? DateTime.saturday
+    : DateTime.monday;
 
 /// The seven weekdays (DateTime.weekday values) in display order for a week
 /// that starts on [startWeekday]; Saturday gives 6, 7, 1, 2, 3, 4, 5.
-List<int> weekdayOrder(int startWeekday) =>
-    [for (var i = 0; i < 7; i++) (startWeekday - 1 + i) % 7 + 1];
+List<int> weekdayOrder(int startWeekday) => [
+  for (var i = 0; i < 7; i++) (startWeekday - 1 + i) % 7 + 1,
+];
 
 /// "09:05"; 1440 is shown as "24:00" (used for the hour labels only).
 String fmtMin(int m) =>
@@ -55,7 +60,8 @@ class Placed {
 
 /// Places overlapping slots side by side.
 List<Placed> layoutDay(List<SlotBox> input) {
-  final items = [...input]..sort((a, b) {
+  final items = [...input]
+    ..sort((a, b) {
       final c = a.startMin.compareTo(b.startMin);
       return c != 0 ? c : b.endMin.compareTo(a.endMin);
     });
@@ -86,7 +92,9 @@ List<Placed> layoutDay(List<SlotBox> input) {
   for (final b in items) {
     if (cluster.isNotEmpty && b.startMin >= clusterEnd) flush();
     cluster.add(b);
-    clusterEnd = cluster.length == 1 ? b.endMin : math.max(clusterEnd, b.endMin);
+    clusterEnd = cluster.length == 1
+        ? b.endMin
+        : math.max(clusterEnd, b.endMin);
   }
   flush();
   return out;

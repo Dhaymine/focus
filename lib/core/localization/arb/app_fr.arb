@@ -229,7 +229,7 @@
   "daysShort": "{n} j",
   "range7": "7 jours",
   "range30": "30 jours",
-  "chartStudyTitle": "Temps d'étude par jour (minutes)",
+  "chartStudyTitle": "Temps d'étude par jour",
   "chartTasksTitle": "Tâches terminées par jour",
   "statsGoalNote": "La ligne en pointillés est votre objectif quotidien.",
   "statsHistory": "Sessions récentes",

@@ -74,10 +74,11 @@ void main() {
     test('both themes carry the palette with the same brand colors', () {
       final dark = AppTheme.dark.extension<AppPalette>()!;
       final light = AppTheme.light.extension<AppPalette>()!;
-      expect(dark.primary, AppColors.purple);
-      expect(light.primary, AppColors.purple);
-      expect(dark.selected, AppColors.blue);
-      expect(light.selected, AppColors.blue);
+      // Amber for primary actions, emerald for selected / active states.
+      expect(dark.primary, AppColors.amber);
+      expect(light.primary, AppColors.amber);
+      expect(dark.selected, AppColors.emerald);
+      expect(light.selected, AppColors.emerald);
       expect(dark.success, light.success);
       expect(dark.warning, light.warning);
       expect(dark.error, light.error);
@@ -91,7 +92,7 @@ void main() {
 
     test('lerp and copyWith keep every role', () {
       final mid = AppPalette.dark.lerp(AppPalette.light, 0.5);
-      expect(mid.primary, AppColors.purple);
+      expect(mid.primary, AppColors.amber);
       expect(AppPalette.dark.copyWith(success: Colors.teal).success,
           Colors.teal);
     });

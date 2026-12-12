@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/localization/regional.dart';
+
 /// Today's date as a plain, prominent page heading on the Home background.
 ///
 /// No card, border or fill around it. It follows the current language (and
@@ -50,7 +52,10 @@ class _HomeDateState extends State<HomeDate> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final localeName = Localizations.localeOf(context).toString();
-    final today = DateFormat.yMMMMEEEEd(localeName).format(widget.now());
+    final today = localizeDigits(
+      localeName,
+      DateFormat.yMMMMEEEEd(localeName).format(widget.now()),
+    );
 
     return Semantics(
       header: true,

@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../localization/generated/app_localizations.dart';
 import '../localization/ui_strings.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_theme.dart';
 import '../services/app_settings.dart';
 import '../utils/responsive.dart';
 import 'shell_scope.dart';
@@ -33,8 +35,10 @@ bool _labelsFit(BuildContext context, List<String> labels, double slot) {
   final base =
       Theme.of(context).textTheme.labelMedium ?? const TextStyle(fontSize: 12);
   // The selected destination is the widest state, so measure that one.
-  final style =
-      base.copyWith(fontWeight: FontWeight.w600, fontSize: _barLabelFontSize);
+  final style = base.copyWith(
+    fontWeight: FontWeight.w600,
+    fontSize: _barLabelFontSize,
+  );
   final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
   final direction = Directionality.of(context);
   for (final label in labels) {
@@ -65,6 +69,10 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// start side. Nothing is saved until the drag ends.
   double? _dragRaw;
 
+  /// Width of the sidebar when the current drag began, so that a click or a
+  /// jitter on the handle does not overwrite the saved width.
+  double? _dragStartWidth;
+
   StatefulNavigationShell get _shell => widget.navigationShell;
 
   void _onSelect(int index) {
@@ -79,13 +87,22 @@ class _AppShellState extends ConsumerState<AppShell> {
     final destinations = [
       _Dest(Icons.home_outlined, Icons.home_rounded, l10n.navHome),
       _Dest(Icons.timer_outlined, Icons.timer_rounded, l10n.navFocus),
-      _Dest(Icons.check_circle_outline, Icons.check_circle_rounded,
-          l10n.navTasks),
-      _Dest(Icons.calendar_month_outlined, Icons.calendar_month_rounded,
-          ui.t('ttBtn')),
+      _Dest(
+        Icons.check_circle_outline,
+        Icons.check_circle_rounded,
+        l10n.navTasks,
+      ),
+      _Dest(
+        Icons.calendar_month_outlined,
+        Icons.calendar_month_rounded,
+        ui.t('ttBtn'),
+      ),
       _Dest(Icons.event_outlined, Icons.event_rounded, l10n.navCountdown),
-      _Dest(Icons.bar_chart_outlined, Icons.bar_chart_rounded,
-          l10n.navStatistics),
+      _Dest(
+        Icons.bar_chart_outlined,
+        Icons.bar_chart_rounded,
+        l10n.navStatistics,
+      ),
     ];
     final labels = [for (final d in destinations) d.label];
 
@@ -122,6 +139,11 @@ class _AppShellState extends ConsumerState<AppShell> {
               bottomNavigationBar: NavigationBarTheme(
                 // Same size as the one used to decide whether labels fit.
                 data: NavigationBarTheme.of(context).copyWith(
+                  // Compact bar: a little lower still when it shows icons
+                  // only (small phones, large text).
+                  height: showLabels
+                      ? AppTheme.navBarHeight
+                      : AppTheme.navBarHeight - 8,
                   labelTextStyle: WidgetStateProperty.resolveWith(
                     (states) => TextStyle(
                       fontSize: _barLabelFontSize,
@@ -132,20 +154,20 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ),
                 ),
                 child: NavigationBar(
-                selectedIndex: current,
-                onDestinationSelected: _onSelect,
-                labelBehavior: showLabels
-                    ? NavigationDestinationLabelBehavior.alwaysShow
-                    : NavigationDestinationLabelBehavior.alwaysHide,
-                destinations: [
-                  for (final d in destinations)
-                    NavigationDestination(
-                      icon: Icon(d.icon),
-                      selectedIcon: Icon(d.selectedIcon),
-                      label: d.label,
-                      tooltip: d.label,
-                    ),
-                ],
+                  selectedIndex: current,
+                  onDestinationSelected: _onSelect,
+                  labelBehavior: showLabels
+                      ? NavigationDestinationLabelBehavior.alwaysShow
+                      : NavigationDestinationLabelBehavior.alwaysHide,
+                  destinations: [
+                    for (final d in destinations)
+                      NavigationDestination(
+                        icon: Icon(d.icon),
+                        selectedIcon: Icon(d.selectedIcon),
+                        label: d.label,
+                        tooltip: d.label,
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -163,8 +185,11 @@ class _AppShellState extends ConsumerState<AppShell> {
         // from the saved state.
         final mode = raw == null ? saved.mode : SidebarState.modeForRaw(raw);
         final stored = raw == null ? saved.width : SidebarState.clampWidth(raw);
-        final width =
-            SidebarState.effectiveWidth(mode, stored, constraints.maxWidth);
+        final width = SidebarState.effectiveWidth(
+          mode,
+          stored,
+          constraints.maxWidth,
+        );
         final hidden = mode == SidebarMode.hidden;
         final showLabels = width > SidebarState.compactWidth;
 
@@ -193,9 +218,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                     top: 8,
                     start: 8,
                     child: IconButton.filledTonal(
-                      icon: Icon(rtl
-                          ? Icons.keyboard_double_arrow_left_rounded
-                          : Icons.keyboard_double_arrow_right_rounded),
+                      icon: Icon(
+                        rtl
+                            ? Icons.keyboard_double_arrow_left_rounded
+                            : Icons.keyboard_double_arrow_right_rounded,
+                      ),
                       tooltip: ui.t('sbShow'),
                       visualDensity: VisualDensity.compact,
                       onPressed: controller.show,
@@ -212,12 +239,17 @@ class _AppShellState extends ConsumerState<AppShell> {
                       key: const ValueKey('sidebar-resize-handle'),
                       tooltip: ui.t('sbResize'),
                       rtl: rtl,
-                      onDragStart: () => setState(() => _dragRaw = width),
+                      onDragStart: () => setState(() {
+                        _dragRaw = width;
+                        _dragStartWidth = width;
+                      }),
                       onDrag: (delta) {
                         // Beyond this the sidebar cannot grow in this window,
                         // so extra movement is not stored up.
-                        final upper = math.max(SidebarState.compactWidth,
-                            SidebarState.maxWidthFor(constraints.maxWidth));
+                        final upper = math.max(
+                          SidebarState.compactWidth,
+                          SidebarState.maxWidthFor(constraints.maxWidth),
+                        );
                         setState(() {
                           _dragRaw = ((_dragRaw ?? width) + delta)
                               .clamp(0, upper)
@@ -226,10 +258,18 @@ class _AppShellState extends ConsumerState<AppShell> {
                       },
                       onDragEnd: () {
                         final r = _dragRaw;
-                        setState(() => _dragRaw = null);
+                        final start = _dragStartWidth;
+                        setState(() {
+                          _dragRaw = null;
+                          _dragStartWidth = null;
+                        });
                         if (r == null) return;
                         final m = SidebarState.modeForRaw(r);
-                        controller.commit(m, width: r);
+                        // A drag that did not really move keeps the saved
+                        // width (the on-screen width can be smaller than it
+                        // in a narrow window).
+                        final moved = start == null || (r - start).abs() >= 2;
+                        controller.commit(m, width: moved ? r : null);
                       },
                       onReset: controller.resetWidth,
                     ),
@@ -269,9 +309,11 @@ class _Sidebar extends StatelessWidget {
     final ui = UiStrings.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
 
-    final hideIcon = Icon(rtl
-        ? Icons.keyboard_double_arrow_right_rounded
-        : Icons.keyboard_double_arrow_left_rounded);
+    final hideIcon = Icon(
+      rtl
+          ? Icons.keyboard_double_arrow_right_rounded
+          : Icons.keyboard_double_arrow_left_rounded,
+    );
     final muted = theme.colorScheme.onSurfaceVariant;
 
     // Label while there is room, icon only (with a tooltip) otherwise.
@@ -378,7 +420,9 @@ class _SidebarItem extends StatelessWidget {
     // Same color roles the mobile NavigationBar uses (Material 3 defaults):
     // the selected indicator is secondaryContainer (the app's blue) and the
     // selected icon sits on it in onSecondaryContainer.
-    final color = selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
+    final color = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurfaceVariant;
     final content = showLabel
         ? Row(
             children: [
@@ -459,7 +503,7 @@ class _ResizeHandleState extends State<_ResizeHandle> {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.secondary;
+    final accent = context.palette.selected;
     return Tooltip(
       message: widget.tooltip,
       waitDuration: const Duration(milliseconds: 600),

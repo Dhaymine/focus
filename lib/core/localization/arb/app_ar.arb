@@ -229,7 +229,7 @@
   "daysShort": "{n} يوم",
   "range7": "7 أيام",
   "range30": "30 يوماً",
-  "chartStudyTitle": "وقت الدراسة يومياً (بالدقائق)",
+  "chartStudyTitle": "وقت الدراسة يومياً",
   "chartTasksTitle": "المهام المنجزة يومياً",
   "statsGoalNote": "الخط المتقطع هو هدفك اليومي.",
   "statsHistory": "الجلسات الأخيرة",

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/database/app_database.dart';
+import '../../../core/localization/regional.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../tasks/data/task_providers.dart';
 import '../../tasks/data/task_repository.dart';
@@ -31,7 +33,10 @@ String _timeSpan(PlannedActivity a) =>
 
 /// The activities of [tasks] that the timetable shows in the week starting at
 /// [weekStart]: the same rule the grid uses.
-List<ExistingSlot> existingSlotsInWeek(List<TaskRow> tasks, DateTime weekStart) {
+List<ExistingSlot> existingSlotsInWeek(
+  List<TaskRow> tasks,
+  DateTime weekStart,
+) {
   final weekEnd = DateTime(weekStart.year, weekStart.month, weekStart.day + 7);
   final out = <ExistingSlot>[];
   for (final t in tasks) {
@@ -85,15 +90,17 @@ class ExcelImportPreviewView extends StatelessWidget {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final muted = scheme.onSurface.withValues(alpha: 0.65);
 
-    final weekLabel = '${DateFormat.MMMd(loc).format(weekDays.first)} \u2013 '
-        '${DateFormat.MMMd(loc).format(weekDays.last)}';
+    final weekLabel =
+        '${localizeDigits(loc, DateFormat.MMMd(loc).format(weekDays.first))} \u2013 '
+        '${localizeDigits(loc, DateFormat.MMMd(loc).format(weekDays.last))}';
 
     final issues = [
       ...result.issuesOf(ImportSeverity.error),
       ...result.issuesOf(ImportSeverity.warning),
       ...result.issuesOf(ImportSeverity.info),
     ];
-    final hasProblems = result.issuesOf(ImportSeverity.error).isNotEmpty ||
+    final hasProblems =
+        result.issuesOf(ImportSeverity.error).isNotEmpty ||
         result.issuesOf(ImportSeverity.warning).isNotEmpty;
 
     return PopScope(
@@ -110,13 +117,17 @@ class ExcelImportPreviewView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ui.t('xlFile', {'name': fileName}),
-                        style: TextStyle(color: muted)),
+                    Text(
+                      ui.t('xlFile', {'name': fileName}),
+                      style: TextStyle(color: muted),
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       ui.t('xlSummary', {'n': '${plan.activities.length}'}),
                       style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w700),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     if (plan.activities.isEmpty) ...[
                       const SizedBox(height: 6),
@@ -139,23 +150,31 @@ class ExcelImportPreviewView extends StatelessWidget {
                       children: [
                         IconButton(
                           tooltip: ui.t('xlWeekPrev'),
-                          icon: Icon(rtl
-                              ? Icons.chevron_right_rounded
-                              : Icons.chevron_left_rounded),
+                          icon: Icon(
+                            rtl
+                                ? Icons.chevron_right_rounded
+                                : Icons.chevron_left_rounded,
+                          ),
                           onPressed: busy ? null : onPrevWeek,
                         ),
                         Expanded(
                           child: Center(
-                            child: Text(weekLabel,
-                                style: const TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w600)),
+                            child: Text(
+                              weekLabel,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                         IconButton(
                           tooltip: ui.t('xlWeekNext'),
-                          icon: Icon(rtl
-                              ? Icons.chevron_left_rounded
-                              : Icons.chevron_right_rounded),
+                          icon: Icon(
+                            rtl
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                          ),
                           onPressed: busy ? null : onNextWeek,
                         ),
                       ],
@@ -170,19 +189,24 @@ class ExcelImportPreviewView extends StatelessWidget {
                     ),
                     if (plan.existingCount > 0) ...[
                       const Divider(height: 24),
-                      Text(ui.t('xlExistingInWeek',
-                          {'n': '${plan.existingCount}'})),
+                      Text(
+                        ui.t('xlExistingInWeek', {
+                          'n': '${plan.existingCount}',
+                        }),
+                      ),
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
                         child: SegmentedButton<ImportMode>(
                           segments: [
                             ButtonSegment(
-                                value: ImportMode.add,
-                                label: Text(ui.t('xlModeAdd'))),
+                              value: ImportMode.add,
+                              label: Text(ui.t('xlModeAdd')),
+                            ),
                             ButtonSegment(
-                                value: ImportMode.replace,
-                                label: Text(ui.t('xlModeReplace'))),
+                              value: ImportMode.replace,
+                              label: Text(ui.t('xlModeReplace')),
+                            ),
                           ],
                           selected: {plan.mode},
                           onSelectionChanged: busy
@@ -208,15 +232,17 @@ class ExcelImportPreviewView extends StatelessWidget {
               _Note(
                 icon: Icons.content_copy_rounded,
                 color: scheme.tertiary,
-                text: ui.t('xlConflictIdentical',
-                    {'n': '${plan.conflicts.identical}'}),
+                text: ui.t('xlConflictIdentical', {
+                  'n': '${plan.conflicts.identical}',
+                }),
               ),
             if (plan.mode == ImportMode.add && plan.conflicts.overlapping > 0)
               _Note(
                 icon: Icons.layers_rounded,
                 color: scheme.tertiary,
-                text: ui.t('xlConflictExisting',
-                    {'n': '${plan.conflicts.overlapping}'}),
+                text: ui.t('xlConflictExisting', {
+                  'n': '${plan.conflicts.overlapping}',
+                }),
               ),
 
             // ---- overlaps among the imported activities
@@ -225,29 +251,37 @@ class ExcelImportPreviewView extends StatelessWidget {
                 child: ExpansionTile(
                   leading: Icon(Icons.layers_rounded, color: scheme.tertiary),
                   title: Text(
-                      '${ui.t('xlOverlapsTitle')} (${plan.overlaps.total})'),
-                  childrenPadding:
-                      const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    '${ui.t('xlOverlapsTitle')} (${plan.overlaps.total})',
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ui.t('xlOverlapsSummary',
-                        {'n': '${plan.overlaps.total}'})),
+                    Text(
+                      ui.t('xlOverlapsSummary', {
+                        'n': '${plan.overlaps.total}',
+                      }),
+                    ),
                     const SizedBox(height: 8),
                     for (final o in plan.overlaps.shown)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(ui.t('xlOverlapItem', {
-                          'day': DateFormat.E(loc).format(o.second.start),
-                          'a': o.first.title,
-                          'ta': _timeSpan(o.first),
-                          'b': o.second.title,
-                          'tb': _timeSpan(o.second),
-                        })),
+                        child: Text(
+                          ui.t('xlOverlapItem', {
+                            'day': DateFormat.E(loc).format(o.second.start),
+                            'a': o.first.title,
+                            'ta': _timeSpan(o.first),
+                            'b': o.second.title,
+                            'tb': _timeSpan(o.second),
+                          }),
+                        ),
                       ),
                     if (plan.overlaps.total > plan.overlaps.shown.length)
-                      Text(ui.t('xlOverlapsMore', {
-                        'n': '${plan.overlaps.total - plan.overlaps.shown.length}'
-                      })),
+                      Text(
+                        ui.t('xlOverlapsMore', {
+                          'n':
+                              '${plan.overlaps.total - plan.overlaps.shown.length}',
+                        }),
+                      ),
                   ],
                 ),
               ),
@@ -258,14 +292,13 @@ class ExcelImportPreviewView extends StatelessWidget {
                 child: ExpansionTile(
                   initiallyExpanded: hasProblems,
                   leading: Icon(
-                      hasProblems
-                          ? Icons.warning_amber_rounded
-                          : Icons.info_outline_rounded,
-                      color: hasProblems ? scheme.error : muted),
-                  title: Text(
-                      ui.t('xlIssuesTitle', {'n': '${issues.length}'})),
-                  childrenPadding:
-                      const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    hasProblems
+                        ? Icons.warning_amber_rounded
+                        : Icons.info_outline_rounded,
+                    color: hasProblems ? scheme.error : muted,
+                  ),
+                  title: Text(ui.t('xlIssuesTitle', {'n': '${issues.length}'})),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (final i in issues.take(100))
@@ -279,8 +312,9 @@ class ExcelImportPreviewView extends StatelessWidget {
                         }),
                       ),
                     if (issues.length > 100)
-                      Text(ui.t('xlOverlapsMore',
-                          {'n': '${issues.length - 100}'})),
+                      Text(
+                        ui.t('xlOverlapsMore', {'n': '${issues.length - 100}'}),
+                      ),
                   ],
                 ),
               ),
@@ -288,9 +322,13 @@ class ExcelImportPreviewView extends StatelessWidget {
             // ---- the activities, in their own colors
             if (plan.activities.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(ui.t('xlActivitiesTitle'),
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(
+                ui.t('xlActivitiesTitle'),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 4),
               ..._activityList(ui, loc, muted),
             ],
@@ -306,8 +344,10 @@ class ExcelImportPreviewView extends StatelessWidget {
                 if (saveFailed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(ui.t('xlImportFailed'),
-                        style: TextStyle(color: scheme.error)),
+                    child: Text(
+                      ui.t('xlImportFailed'),
+                      style: TextStyle(color: scheme.error),
+                    ),
                   ),
                 Row(
                   children: [
@@ -318,17 +358,20 @@ class ExcelImportPreviewView extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton(
-                        onPressed:
-                            (busy || !plan.canImport) ? null : onConfirm,
+                        onPressed: (busy || !plan.canImport) ? null : onConfirm,
                         child: busy
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
-                            : Text(ui.t('xlConfirm',
-                                {'n': '${plan.activities.length}'})),
+                            : Text(
+                                ui.t('xlConfirm', {
+                                  'n': '${plan.activities.length}',
+                                }),
+                              ),
                       ),
                     ),
                   ],
@@ -350,14 +393,16 @@ class ExcelImportPreviewView extends StatelessWidget {
       final day = DateTime(a.start.year, a.start.month, a.start.day);
       if (currentDay != day) {
         currentDay = day;
-        out.add(Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 6),
-          child: Text(
-            '${DateFormat.EEEE(loc).format(day)} \u00B7 '
-            '${DateFormat.MMMd(loc).format(day)}',
-            style: TextStyle(color: muted, fontWeight: FontWeight.w600),
+        out.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 6),
+            child: Text(
+              '${DateFormat.EEEE(loc).format(day)} \u00B7 '
+              '${localizeDigits(loc, DateFormat.MMMd(loc).format(day))}',
+              style: TextStyle(color: muted, fontWeight: FontWeight.w600),
+            ),
           ),
-        ));
+        );
       }
       final bg = importedSlotColor(a.colorArgb);
       final fg = onSlotColor(bg);
@@ -365,45 +410,55 @@ class ExcelImportPreviewView extends StatelessWidget {
         a.source.explicitTime ? ui.t('xlTimeWritten') : ui.t('xlTimeFromCell'),
         if (a.colorArgb == null) ui.t('xlColorAuto'),
       ].join(' \u00B7 ');
-      out.add(Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(
-                a.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    color: fg, fontWeight: FontWeight.w700, fontSize: 14),
+      out.add(
+        Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  a.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  _timeSpan(a),
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(
-                      color: fg, fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-                Text(
-                  caption,
-                  style: TextStyle(
-                      color: fg.withValues(alpha: 0.8), fontSize: 11),
-                ),
-              ],
-            ),
-          ],
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    _timeSpan(a),
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Text(
+                    caption,
+                    style: TextStyle(
+                      color: fg.withValues(alpha: 0.8),
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ));
+      );
     }
     return out;
   }
@@ -418,18 +473,18 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(width: 12),
-              Expanded(child: Text(text)),
-            ],
-          ),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    ),
+  );
 }
 
 class _IssueRow extends StatelessWidget {
@@ -449,13 +504,13 @@ class _IssueRow extends StatelessWidget {
     final (icon, color) = switch (issue.severity) {
       ImportSeverity.error => (Icons.error_outline_rounded, scheme.error),
       ImportSeverity.warning => (
-          Icons.warning_amber_rounded,
-          AppColors.warning
-        ),
+        Icons.warning_amber_rounded,
+        AppColors.warning,
+      ),
       ImportSeverity.info => (
-          Icons.info_outline_rounded,
-          scheme.onSurface.withValues(alpha: 0.6)
-        ),
+        Icons.info_outline_rounded,
+        scheme.onSurface.withValues(alpha: 0.6),
+      ),
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -506,8 +561,11 @@ class _ExcelImportPreviewScreenState
   bool _failed = false;
 
   DateTime _weekStart(BuildContext context, int week) {
-    final startWd =
-        weekStartWeekdayFor(Localizations.localeOf(context).languageCode);
+    final locale = Localizations.localeOf(context);
+    final startWd = weekStartWeekdayFor(
+      locale.languageCode,
+      countryCode: locale.countryCode,
+    );
     final base = weekStartOf(DateTime.now(), startWd);
     return DateTime(base.year, base.month, base.day + 7 * week);
   }
@@ -532,10 +590,12 @@ class _ExcelImportPreviewScreenState
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(ui.t('xlReplaceConfirmTitle')),
-          content: Text(ui.t('xlReplaceConfirmBody', {
-            'removed': '${plan.replacedCount}',
-            'added': '${plan.activities.length}',
-          })),
+          content: Text(
+            ui.t('xlReplaceConfirmBody', {
+              'removed': '${plan.replacedCount}',
+              'added': '${plan.activities.length}',
+            }),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
@@ -559,15 +619,11 @@ class _ExcelImportPreviewScreenState
       final count = await ref.read(taskRepositoryProvider).importScheduled(
         <ScheduledDraft>[
           for (final a in plan.activities)
-            (
-              title: a.title,
-              start: a.start,
-              end: a.end,
-              color: a.colorArgb,
-            ),
+            (title: a.title, start: a.start, end: a.end, color: a.colorArgb),
         ],
-        replaceWeekStart:
-            plan.mode == ImportMode.replace ? plan.weekStart : null,
+        replaceWeekStart: plan.mode == ImportMode.replace
+            ? plan.weekStart
+            : null,
       );
       if (!mounted) return;
       Navigator.of(context).pop(ImportOutcome(_week, count));

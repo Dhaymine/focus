@@ -16,16 +16,26 @@ class TimerThemes {
   TimerThemes._();
 
   static const all = [
-    TimerTheme('aurora', [Color(0xFF7C5CFF), Color(0xFF3D8BFF)],
-        Color(0xFFFFFFFF)),
-    TimerTheme('midnight', [Color(0xFF141A38), Color(0xFF3A4BA0)],
-        Color(0xFF8AA4FF)),
-    TimerTheme('sunset', [Color(0xFFFF7E5F), Color(0xFFB4457A)],
-        Color(0xFFFFFFFF)),
-    TimerTheme('forest', [Color(0xFF0B6E4F), Color(0xFF1FA67A)],
-        Color(0xFFD9FFE9)),
-    TimerTheme('mono', [Color(0xFF1E1E22), Color(0xFF4A4A55)],
-        Color(0xFFF2F2F7)),
+    TimerTheme('aurora', [
+      Color(0xFF16866A),
+      Color(0xFF0E5C48),
+    ], Color(0xFFE69A45)),
+    TimerTheme('midnight', [
+      Color(0xFF141A38),
+      Color(0xFF3A4BA0),
+    ], Color(0xFF8AA4FF)),
+    TimerTheme('sunset', [
+      Color(0xFFFF7E5F),
+      Color(0xFFB4457A),
+    ], Color(0xFFFFFFFF)),
+    TimerTheme('forest', [
+      Color(0xFF0B6E4F),
+      Color(0xFF1FA67A),
+    ], Color(0xFFD9FFE9)),
+    TimerTheme('mono', [
+      Color(0xFF1E1E22),
+      Color(0xFF4A4A55),
+    ], Color(0xFFF2F2F7)),
   ];
 
   static TimerTheme byId(String id) =>
@@ -49,16 +59,16 @@ class TimerFonts {
   static const ids = ['default', 'mono', 'serif'];
 
   static String? family(String id) => switch (id) {
-        'mono' => 'monospace',
-        'serif' => 'serif',
-        _ => null,
-      };
+    'mono' => 'monospace',
+    'serif' => 'serif',
+    _ => null,
+  };
 
   static List<String> fallback(String id) => switch (id) {
-        'mono' => const ['Consolas', 'Menlo', 'Courier New'],
-        'serif' => const ['Georgia', 'Times New Roman'],
-        _ => const [],
-      };
+    'mono' => const ['Consolas', 'Menlo', 'Courier New'],
+    'serif' => const ['Georgia', 'Times New Roman'],
+    _ => const [],
+  };
 }
 
 class TimerAppearance {
@@ -107,15 +117,15 @@ class TimerAppearance {
   }
 
   Map<String, dynamic> toJson() => {
-        'style': style.name,
-        'themeId': themeId,
-        'accent': accentValue,
-        'fontId': fontId,
-        'fontScale': fontScale,
-        'showRing': showRing,
-        'background': background.name,
-        'photo': photoPath,
-      };
+    'style': style.name,
+    'themeId': themeId,
+    'accent': accentValue,
+    'fontId': fontId,
+    'fontScale': fontScale,
+    'showRing': showRing,
+    'background': background.name,
+    'photo': photoPath,
+  };
 
   factory TimerAppearance.fromJson(Map<String, dynamic> j) {
     return TimerAppearance(

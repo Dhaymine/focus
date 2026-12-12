@@ -229,7 +229,7 @@
   "daysShort": "{n} d",
   "range7": "7 días",
   "range30": "30 días",
-  "chartStudyTitle": "Tiempo de estudio por día (minutos)",
+  "chartStudyTitle": "Tiempo de estudio por día",
   "chartTasksTitle": "Tareas completadas por día",
   "statsGoalNote": "La línea discontinua es tu objetivo diario.",
   "statsHistory": "Sesiones recientes",

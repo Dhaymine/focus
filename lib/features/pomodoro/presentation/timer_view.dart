@@ -26,14 +26,18 @@ class LiveTimerView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final snap = ref.watch(timerControllerProvider);
     final appearance = ref.watch(appearanceProvider);
-    final nowMs = ref.watch(timerClockProvider).valueOrNull ??
+    final nowMs =
+        ref.watch(timerClockProvider).valueOrNull ??
         DateTime.now().millisecondsSinceEpoch;
     return TimerView(
       snapshot: snap,
       nowMs: nowMs,
       appearance: appearance,
       label: segmentTitle(
-          l10n, snap.segment.type, ref.watch(studyNameProvider)),
+        l10n,
+        snap.segment.type,
+        ref.watch(studyNameProvider),
+      ),
       height: height,
       borderRadius: borderRadius,
     );
@@ -88,14 +92,14 @@ class TimerView extends StatelessWidget {
     final timeText = format(remaining);
 
     TextStyle digits(double size, FontWeight weight) => TextStyle(
-          fontSize: size * appearance.fontScale,
-          fontWeight: weight,
-          color: onColor,
-          fontFamily: TimerFonts.family(appearance.fontId),
-          fontFamilyFallback: TimerFonts.fallback(appearance.fontId),
-          fontFeatures: const [FontFeature.tabularFigures()],
-          height: 1.0,
-        );
+      fontSize: size * appearance.fontScale,
+      fontWeight: weight,
+      color: onColor,
+      fontFamily: TimerFonts.family(appearance.fontId),
+      fontFamilyFallback: TimerFonts.fallback(appearance.fontId),
+      fontFeatures: const [FontFeature.tabularFigures()],
+      height: 1.0,
+    );
 
     final labelText = Text(
       label,
@@ -137,7 +141,11 @@ class TimerView extends StatelessWidget {
         builder: (context, c) {
           final h = c.maxHeight.isFinite ? c.maxHeight : 360.0;
           final short = math.min(c.maxWidth, h);
-          final side = (short * 0.78).clamp(150.0, 360.0);
+          // Room left inside the 16 dp padding around the content. The ring
+          // may never be larger than this, otherwise its edge is cut off by
+          // the card (small mini window, short landscape screens).
+          final room = math.max(0.0, short - 32);
+          final side = math.min((short * 0.78).clamp(150.0, 360.0), room);
 
           final Widget content;
           switch (appearance.style) {
@@ -162,7 +170,9 @@ class TimerView extends StatelessWidget {
                       trackColor: onColor.withValues(alpha: 0.15),
                       child: Padding(
                         padding: EdgeInsets.all(side * 0.14),
-                        child: inner,
+                        // Scales the label + time down with the ring instead
+                        // of overflowing it.
+                        child: FittedBox(fit: BoxFit.scaleDown, child: inner),
                       ),
                     )
                   : inner;
@@ -206,10 +216,7 @@ class TimerView extends StatelessWidget {
           }
 
           return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: content,
-            ),
+            child: Padding(padding: const EdgeInsets.all(16), child: content),
           );
         },
       ),

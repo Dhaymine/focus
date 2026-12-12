@@ -207,8 +207,8 @@ void main() {
           .first);
       // The role the Material 3 NavigationBar indicator uses.
       expect(material.color, scheme.secondaryContainer, reason: mode);
-      expect(material.color, AppColors.blue, reason: mode);
-      expect(material.color, isNot(AppColors.purple), reason: mode);
+      expect(material.color, AppColors.emerald, reason: mode);
+      expect(material.color, isNot(AppColors.priorityLow), reason: mode);
     }
   });
 

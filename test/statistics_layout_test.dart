@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:focus/core/database/app_database.dart';
 import 'package:focus/core/localization/generated/app_localizations.dart';
 import 'package:focus/core/services/preferences_provider.dart';
+import 'package:focus/core/theme/app_colors.dart';
 import 'package:focus/core/theme/app_theme.dart';
 import 'package:focus/features/statistics/data/stats_providers.dart';
 import 'package:focus/features/statistics/domain/stats_calculator.dart';
@@ -12,6 +13,7 @@ import 'package:focus/features/statistics/presentation/statistics_screen.dart';
 import 'package:focus/features/tasks/data/task_providers.dart';
 import 'package:focus/shared/widgets/responsive_grid.dart';
 import 'package:focus/shared/widgets/stat_tile.dart';
+import 'package:focus/shared/widgets/underline_tabs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpStats(
@@ -32,8 +34,9 @@ Future<void> _pumpStats(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        studyEntriesProvider
-            .overrideWith((ref) => Stream.value(const <StudyEntry>[])),
+        studyEntriesProvider.overrideWith(
+          (ref) => Stream.value(const <StudyEntry>[]),
+        ),
         tasksProvider.overrideWith((ref) => Stream.value(const <TaskRow>[])),
       ],
       child: MaterialApp(
@@ -72,7 +75,11 @@ void main() {
   group('ResponsiveGrid.balancedColumns', () {
     int cols(double w, {int n = 10, double min = 190}) =>
         ResponsiveGrid.balancedColumns(
-            count: n, width: w, minItemWidth: min, spacing: 16);
+          count: n,
+          width: w,
+          minItemWidth: min,
+          spacing: 16,
+        );
 
     test('ten cards: two even rows when five columns fit', () {
       expect(cols(1060), 5);
@@ -109,20 +116,22 @@ void main() {
 
   group('ResponsiveGrid default behavior is unchanged', () {
     testWidgets('equal columns by minimum width', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        home: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 700,
-            child: ResponsiveGrid(
-              minItemWidth: 300,
-              children: [
-                for (var i = 0; i < 3; i++) const SizedBox(height: 50),
-              ],
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 700,
+              child: ResponsiveGrid(
+                minItemWidth: 300,
+                children: [
+                  for (var i = 0; i < 3; i++) const SizedBox(height: 50),
+                ],
+              ),
             ),
           ),
         ),
-      ));
+      );
       final sizes = find.byType(SizedBox).evaluate().length;
       expect(sizes, greaterThan(3));
       expect(find.byType(Wrap), findsOneWidget);
@@ -130,31 +139,46 @@ void main() {
   });
 
   group('Statistics screen', () {
-    testWidgets('selector sits beside the heading and is compact',
-        (tester) async {
+    testWidgets(
+      'range selector is the shared underline tabs, under the heading',
+      (tester) async {
+        await _pumpStats(tester, width: 900);
+        expect(find.byType(SegmentedButton<int>), findsNothing);
+        expect(find.byType(UnderlineTabs<int>), findsOneWidget);
+        final heading = tester.getCenter(find.text('Trends'));
+        final seven = tester.getCenter(find.text('7 days'));
+        final thirty = tester.getCenter(find.text('30 days'));
+        expect(seven.dy, greaterThan(heading.dy));
+        // Compact and aligned on one row.
+        expect(thirty.dy, seven.dy);
+        expect(thirty.dx - seven.dx, lessThan(160));
+      },
+    );
+
+    testWidgets('the selected range has the emerald underline', (tester) async {
       await _pumpStats(tester, width: 900);
-      final heading = tester.getCenter(find.text('Trends'));
-      final seven = tester.getCenter(find.text('7 days'));
-      expect((seven.dy - heading.dy).abs(), lessThan(30));
-      expect(seven.dx, greaterThan(heading.dx));
-      expect(tester.getSize(find.byType(SegmentedButton<int>)).width,
-          lessThan(320));
+      final tab = find
+          .ancestor(of: find.text('7 days'), matching: find.byType(Container))
+          .first;
+      final box = tester.widget<Container>(tab).decoration as BoxDecoration;
+      expect((box.border as Border).bottom.color, AppColors.emerald);
     });
 
-    testWidgets('selector drops under the heading on a narrow screen',
-        (tester) async {
+    testWidgets('tabs stay reachable on a very narrow screen', (tester) async {
       await _pumpStats(tester, width: 260);
       expect(tester.takeException(), isNull);
-      expect(tester.getCenter(find.text('7 days')).dy,
-          greaterThan(tester.getCenter(find.text('Trends')).dy));
+      expect(find.text('7 days'), findsOneWidget);
+      await tester.ensureVisible(find.text('30 days'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('one selector still drives both charts', (tester) async {
       await _pumpStats(tester, width: 900);
       List<int> lengths() => [
-            for (final c in tester.widgetList<BarChart>(find.byType(BarChart)))
-              c.data.barGroups.length,
-          ];
+        for (final c in tester.widgetList<BarChart>(find.byType(BarChart)))
+          c.data.barGroups.length,
+      ];
       expect(lengths(), [7, 7]);
       await tester.tap(find.text('30 days'));
       await tester.pump(const Duration(milliseconds: 300));
@@ -164,8 +188,9 @@ void main() {
       expect(lengths(), [7, 7]);
     });
 
-    testWidgets('ten cards, no orphan row, equal widths at many widths',
-        (tester) async {
+    testWidgets('ten cards, no orphan row, equal widths at many widths', (
+      tester,
+    ) async {
       for (final w in [320.0, 500.0, 700.0, 900.0, 1100.0, 1400.0]) {
         await _pumpStats(tester, width: w);
         expect(find.byType(StatTile), findsNWidgets(10));
@@ -184,8 +209,7 @@ void main() {
       }
     });
 
-    testWidgets('card columns follow the available width live',
-        (tester) async {
+    testWidgets('card columns follow the available width live', (tester) async {
       await _pumpStats(tester, width: 1100);
       final wide = _rows(tester).first;
       await _pumpStats(tester, width: 520);
@@ -205,11 +229,16 @@ void main() {
     });
 
     for (final lang in ['fr', 'ar', 'es']) {
-      testWidgets('$lang: no overflow at narrow and wide widths',
-          (tester) async {
+      testWidgets('$lang: no overflow at narrow and wide widths', (
+        tester,
+      ) async {
         for (final w in [300.0, 700.0, 1100.0]) {
-          await _pumpStats(tester,
-              width: w, locale: Locale(lang), brightness: Brightness.dark);
+          await _pumpStats(
+            tester,
+            width: w,
+            locale: Locale(lang),
+            brightness: Brightness.dark,
+          );
           expect(tester.takeException(), isNull, reason: '$lang $w');
         }
       });

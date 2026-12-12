@@ -43,8 +43,7 @@ class NumberStepper extends StatelessWidget {
             child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
           ),
           FilledButton(
-            onPressed: () =>
-                Navigator.pop(ctx, int.tryParse(controller.text)),
+            onPressed: () => Navigator.pop(ctx, int.tryParse(controller.text)),
             child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
           ),
         ],
@@ -57,48 +56,96 @@ class NumberStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    final labelStyle = theme.textTheme.bodyLarge;
+    final valueStyle = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    final shownValue = valueText ?? '$value';
+
+    final minus = IconButton(
+      icon: const Icon(Icons.remove_circle_outline),
+      onPressed: value > min
+          ? () => onChanged((value - step).clamp(min, max))
+          : null,
+    );
+    final plus = IconButton(
+      icon: const Icon(Icons.add_circle_outline),
+      onPressed: value < max
+          ? () => onChanged((value + step).clamp(min, max))
+          : null,
+    );
+    final valueButton = InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => _edit(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Text(shownValue, style: valueStyle),
+      ),
+    );
+    final labelColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: labelStyle),
+        if (description != null)
+          Text(
+            description!,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+      ],
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scaler = MediaQuery.textScalerOf(context);
+          final direction = Directionality.of(context);
+          double measure(String text, TextStyle? style) {
+            final painter = TextPainter(
+              text: TextSpan(text: text, style: style),
+              textDirection: direction,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout();
+            final w = painter.width;
+            painter.dispose();
+            return w;
+          }
+
+          // Two 48 dp buttons plus the value and its padding.
+          final controlsWidth = 96 + measure(shownValue, valueStyle) + 16;
+          final sideBySide =
+              measure(label, labelStyle) + 12 + controlsWidth <=
+              constraints.maxWidth;
+          if (sideBySide) {
+            return Row(
               children: [
-                Text(label, style: theme.textTheme.bodyLarge),
-                if (description != null)
-                  Text(
-                    description!,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
+                Expanded(child: labelColumn),
+                minus,
+                valueButton,
+                plus,
               ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.remove_circle_outline),
-            onPressed: value > min
-                ? () => onChanged((value - step).clamp(min, max))
-                : null,
-          ),
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => _edit(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Text(
-                valueText ?? '$value',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+            );
+          }
+          // Not enough room: the label keeps the full width on its own line
+          // instead of being squeezed into a narrow column of letters.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              labelColumn,
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [minus, valueButton, plus],
+                  ),
+                ),
               ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: value < max
-                ? () => onChanged((value + step).clamp(min, max))
-                : null,
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

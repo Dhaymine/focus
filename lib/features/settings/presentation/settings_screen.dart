@@ -8,6 +8,7 @@ import '../../../core/services/app_settings.dart';
 import '../../../core/services/data_reset.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
+import '../../../shared/widgets/language_selector.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/theme_mode_selector.dart';
 import '../../sync/presentation/sync_screen.dart';
@@ -105,12 +106,14 @@ Future<void> _eraseFlow(BuildContext context, WidgetRef ref) async {
   }
   navigator.pop();
   router.go('/home');
-  messenger.showSnackBar(SnackBar(
-    content: Text(
-      error == null ? x.t('resetDone') : x.t('resetFailed', {'e': error}),
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        error == null ? x.t('resetDone') : x.t('resetFailed', {'e': error}),
+      ),
+      duration: const Duration(seconds: 6),
     ),
-    duration: const Duration(seconds: 6),
-  ));
+  );
 }
 
 class SettingsScreen extends ConsumerWidget {
@@ -131,9 +134,9 @@ class SettingsScreen extends ConsumerWidget {
       body: PageBody(
         children: [
           AppCard(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SyncScreen()),
-            ),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const SyncScreen())),
             child: Row(
               children: [
                 const Icon(Icons.cloud_sync_rounded),
@@ -144,13 +147,15 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       Text(
                         sync.t('title'),
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       Text(
                         sync.t('subtitle'),
-                        style:
-                            theme.textTheme.bodySmall?.copyWith(color: muted),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
                       ),
                     ],
                   ),
@@ -166,15 +171,15 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 Text(
                   l10n.theme,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 ThemeModeSelector(
                   value: themeMode,
-                  onChanged: (mode) => ref
-                      .read(themeModeProvider.notifier)
-                      .setThemeMode(mode),
+                  onChanged: (mode) =>
+                      ref.read(themeModeProvider.notifier).setThemeMode(mode),
                 ),
               ],
             ),
@@ -186,34 +191,16 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 Text(
                   l10n.language,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: Text(l10n.systemDefault),
-                      selected: locale == null,
-                      onSelected: (_) =>
-                          ref.read(localeProvider.notifier).setLocale(null),
-                    ),
-                    for (final entry in const {
-                      'en': 'English',
-                      'fr': 'Français',
-                      'ar': 'العربية',
-                      'es': 'Español',
-                    }.entries)
-                      ChoiceChip(
-                        label: Text(entry.value),
-                        selected: locale?.languageCode == entry.key,
-                        onSelected: (_) => ref
-                            .read(localeProvider.notifier)
-                            .setLocale(Locale(entry.key)),
-                      ),
-                  ],
+                LanguageSelector(
+                  value: locale,
+                  systemLabel: l10n.systemDefault,
+                  onChanged: (l) =>
+                      ref.read(localeProvider.notifier).setLocale(l),
                 ),
               ],
             ),
@@ -225,8 +212,9 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 Text(
                   x.t('dataTitle'),
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -265,17 +253,16 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'FOCUS',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                      Text(
-                        x.t('devBy'),
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                      Text(x.t('devBy'), style: theme.textTheme.bodyMedium),
                       Text(
                         x.t('version', {'v': _appVersion}),
-                        style:
-                            theme.textTheme.bodySmall?.copyWith(color: muted),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
                       ),
                     ],
                   ),

@@ -21,7 +21,7 @@ class ProgressRing extends StatelessWidget {
   final double strokeWidth;
   final Widget? child;
 
-  /// Two or more gradient colors. Defaults to the app accent gradient.
+  /// Two or more gradient colors. Defaults to a solid emerald ring.
   final List<Color>? colors;
   final Color? trackColor;
 
@@ -29,6 +29,7 @@ class ProgressRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final track =
         trackColor ?? Theme.of(context).colorScheme.surfaceContainerHighest;
+    final accent = context.palette.selected;
     return SizedBox(
       width: size,
       height: size,
@@ -41,7 +42,7 @@ class ProgressRing extends StatelessWidget {
               value: value.clamp(0.0, 1.0),
               trackColor: track,
               strokeWidth: strokeWidth,
-              colors: colors ?? const [AppColors.purple, AppColors.blue],
+              colors: colors ?? [accent, accent],
             ),
           ),
           if (child != null) child!,
@@ -88,7 +89,12 @@ class _RingPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..shader = gradient.createShader(rect);
     canvas.drawArc(
-        rect, -math.pi / 2, 2 * math.pi * value, false, progressPaint);
+      rect,
+      -math.pi / 2,
+      2 * math.pi * value,
+      false,
+      progressPaint,
+    );
   }
 
   @override

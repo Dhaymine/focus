@@ -36,8 +36,9 @@ class HomeScreen extends ConsumerWidget {
     final upcoming = ref.watch(upcomingCountdownsProvider);
 
     final studyMin = studyMs ~/ 60000;
-    final double progress =
-        goalMin <= 0 ? 0.0 : (studyMin / goalMin).clamp(0.0, 1.0);
+    final double progress = goalMin <= 0
+        ? 0.0
+        : (studyMin / goalMin).clamp(0.0, 1.0);
 
     final idle = snap.status == TimerStatus.idle;
     final statusLine = idle
@@ -52,38 +53,52 @@ class HomeScreen extends ConsumerWidget {
           minItemWidth: 320,
           children: [
             AppCard(
-              child: Row(
-                children: [
-                  ProgressRing(
-                    value: progress,
-                    size: 110,
-                    child: Text(
-                      '${(progress * 100).round()}%',
-                      style: theme.textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.dailyGoal,
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  // The ring follows the card width (never wider than 40%)
+                  // so it is drawn whole and the text keeps its room.
+                  final ring = c.maxWidth.isFinite
+                      ? (c.maxWidth * 0.4).clamp(72.0, 110.0)
+                      : 110.0;
+                  return Row(
+                    children: [
+                      ProgressRing(
+                        value: progress,
+                        size: ring,
+                        strokeWidth: ring * 0.11,
+                        child: Text(
+                          '${(progress * 100).round()}%',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          l10n.goalOf(
-                              l10n.durationHm(goalMin ~/ 60, goalMin % 60)),
-                          style: theme.textTheme.bodyMedium
-                              ?.copyWith(color: muted),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.dailyGoal,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              l10n.goalOf(
+                                l10n.durationHm(goalMin ~/ 60, goalMin % 60),
+                              ),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                ],
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             AppCard(
@@ -92,8 +107,9 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   Text(
                     l10n.focusStatus,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -108,11 +124,12 @@ class HomeScreen extends ConsumerWidget {
                       }
                       context.go('/focus');
                     },
-                    icon: Icon(idle
-                        ? Icons.play_arrow_rounded
-                        : Icons.timer_rounded),
+                    icon: Icon(
+                      idle ? Icons.play_arrow_rounded : Icons.timer_rounded,
+                    ),
                     label: Text(
-                        idle ? l10n.quickStartPomodoro : l10n.openTimer),
+                      idle ? l10n.quickStartPomodoro : l10n.openTimer,
+                    ),
                   ),
                 ],
               ),
@@ -156,15 +173,15 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   Text(
                     l10n.upcomingEvents,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (upcoming.isEmpty)
                     Text(
                       l10n.noUpcomingEvents,
-                      style:
-                          theme.textTheme.bodyMedium?.copyWith(color: muted),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                     ),
                   for (final e in upcoming.take(3))
                     Padding(
@@ -189,12 +206,15 @@ class HomeScreen extends ConsumerWidget {
                           ),
                           Text(
                             () {
-                              final r =
-                                  remainingUntil(e.targetAt, DateTime.now());
+                              final r = remainingUntil(
+                                e.targetAt,
+                                DateTime.now(),
+                              );
                               return '${r.days} ${l10n.unitDays} ${r.hours} ${l10n.unitHours}';
                             }(),
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: muted),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                            ),
                           ),
                         ],
                       ),
@@ -208,8 +228,9 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   Text(
                     l10n.dailyProgress,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   ClipRRect(
