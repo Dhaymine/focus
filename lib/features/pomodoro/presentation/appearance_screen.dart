@@ -6,7 +6,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/color_choices.dart';
-import '../../../shared/widgets/segmented_capsule.dart';
+import '../../../shared/widgets/rect_choice_row.dart';
 import '../../../shared/widgets/subtle_choice_chip.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/appearance_controller.dart';
@@ -43,7 +43,7 @@ class AppearanceScreen extends ConsumerWidget {
       'sunset' => l10n.tmSunset,
       'forest' => l10n.tmForest,
       'mono' => l10n.tmMono,
-      _ => id,
+      _ => TimerThemes.paletteName(id) ?? id,
     };
 
     String fontName(String id) => switch (id) {
@@ -73,7 +73,7 @@ class AppearanceScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 title(l10n.timerStyle),
-                SegmentedCapsule<TimerStyle>(
+                RectChoiceRow<TimerStyle>(
                   items: [
                     (TimerStyle.circular, l10n.styleCircular),
                     (TimerStyle.digital, l10n.styleDigital),
@@ -98,7 +98,7 @@ class AppearanceScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 title(l10n.backgroundLabel),
-                SegmentedCapsule<TimerBackground>(
+                RectChoiceRow<TimerBackground>(
                   items: [
                     (TimerBackground.plain, l10n.bgPlain),
                     (TimerBackground.gradient, l10n.bgGradient),
@@ -166,9 +166,31 @@ class AppearanceScreen extends ConsumerWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    SubtleChoiceChip(
+                      label: l10n.accentAuto,
+                      leading: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: SweepGradient(
+                            colors: [
+                              Color(0xFF16866A),
+                              Color(0xFFE69A45),
+                              Color(0xFFA93658),
+                              Color(0xFF176B87),
+                              Color(0xFF16866A),
+                            ],
+                          ),
+                        ),
+                      ),
+                      selected: a.themeId == TimerThemes.autoId,
+                      onSelected: () =>
+                          ctl.update(a.copyWith(themeId: TimerThemes.autoId)),
+                    ),
                     for (final t in TimerThemes.all)
-                      ChoiceChip(
-                        avatar: Container(
+                      SubtleChoiceChip(
+                        leading: Container(
                           width: 18,
                           height: 18,
                           decoration: BoxDecoration(
@@ -178,10 +200,9 @@ class AppearanceScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        label: Text(themeName(t.id)),
+                        label: themeName(t.id),
                         selected: a.themeId == t.id,
-                        onSelected: (_) =>
-                            ctl.update(a.copyWith(themeId: t.id)),
+                        onSelected: () => ctl.update(a.copyWith(themeId: t.id)),
                       ),
                   ],
                 ),
@@ -215,12 +236,13 @@ class AppearanceScreen extends ConsumerWidget {
                 title(l10n.fontLabel),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final id in TimerFonts.ids)
-                      ChoiceChip(
-                        label: Text(fontName(id)),
+                      SubtleChoiceChip(
+                        label: fontName(id),
                         selected: a.fontId == id,
-                        onSelected: (_) => ctl.update(a.copyWith(fontId: id)),
+                        onSelected: () => ctl.update(a.copyWith(fontId: id)),
                       ),
                   ],
                 ),

@@ -10,17 +10,22 @@ class SubtleChoiceChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onSelected,
+    this.leading,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onSelected;
 
+  /// Optional small widget before the label (e.g. a color swatch).
+  final Widget? leading;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final scheme = Theme.of(context).colorScheme;
     return ChoiceChip(
+      avatar: leading,
       label: Text(label, maxLines: 1, softWrap: false),
       selected: selected,
       showCheckmark: false,

@@ -59,4 +59,21 @@ for size in (48, 128, 256, 512):
 sizes = [16, 24, 32, 48, 64, 128, 256]
 resized(256).save("windows/runner/resources/app_icon.ico", format="ICO",
                   sizes=[(s, s) for s in sizes])
+# iOS AppIcon set. iOS rejects icons with transparency and applies its own
+# rounded mask, so the logo is flattened onto its black background (the
+# rounded transparent corners become black and the square is fully covered).
+import json
+
+IOS_DIR = "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+if os.path.isdir(IOS_DIR):
+    flat = Image.new("RGB", logo.size, (0, 0, 0))
+    flat.paste(logo, mask=logo.getchannel("A"))
+    with open(f"{IOS_DIR}/Contents.json") as f:
+        contents = json.load(f)
+    for img in contents["images"]:
+        base = float(img["size"].split("x")[0])
+        px = round(base * int(img["scale"].rstrip("x")))
+        out = flat if px == flat.width else flat.resize((px, px), Image.LANCZOS)
+        out.save(f"{IOS_DIR}/{img['filename']}", optimize=True)
+
 print("Icons regenerated from", SRC)

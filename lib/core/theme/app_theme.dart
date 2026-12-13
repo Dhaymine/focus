@@ -28,26 +28,34 @@ class AppTheme {
     final palette = buildPalette(preset, brightness);
     // The selection color is the Material primary; the action color is the
     // secondary (see the button themes below).
-    final scheme =
-        (isDark
-                ? ColorScheme.dark(
-                    surface: AppColors.darkSurface,
-                    onSurface: AppColors.darkText,
-                    surfaceContainerHighest: AppColors.darkSurfaceHigh,
-                  )
-                : ColorScheme.light(
-                    surface: AppColors.lightSurface,
-                    onSurface: AppColors.lightText,
-                    surfaceContainerHighest: AppColors.lightSurfaceHigh,
-                  ))
-            .copyWith(
-              primary: palette.selected,
-              onPrimary: palette.onSelected,
-              secondary: palette.primary,
-              onSecondary: palette.onPrimary,
-              secondaryContainer: palette.selected,
-              onSecondaryContainer: palette.onSelected,
-            );
+    // Built with the constructor (not copyWith) so every derived color,
+    // notably surfaceTint, follows the palette instead of Material's default
+    // purple.
+    final scheme = isDark
+        ? ColorScheme.dark(
+            primary: palette.selected,
+            onPrimary: palette.onSelected,
+            secondary: palette.primary,
+            onSecondary: palette.onPrimary,
+            secondaryContainer: palette.selected,
+            onSecondaryContainer: palette.onSelected,
+            surface: AppColors.darkSurface,
+            onSurface: AppColors.darkText,
+            surfaceContainerHighest: AppColors.darkSurfaceHigh,
+            surfaceTint: palette.selected,
+          )
+        : ColorScheme.light(
+            primary: palette.selected,
+            onPrimary: palette.onSelected,
+            secondary: palette.primary,
+            onSecondary: palette.onPrimary,
+            secondaryContainer: palette.selected,
+            onSecondaryContainer: palette.onSelected,
+            surface: AppColors.lightSurface,
+            onSurface: AppColors.lightText,
+            surfaceContainerHighest: AppColors.lightSurfaceHigh,
+            surfaceTint: palette.selected,
+          );
     return _build(
       scheme: scheme,
       background: isDark ? AppColors.darkBackground : AppColors.lightBackground,
@@ -67,6 +75,9 @@ class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: background,
         foregroundColor: scheme.onSurface,
+        // The scrolled-under tint follows the selected palette.
+        surfaceTintColor: palette.selected,
+        iconTheme: IconThemeData(color: scheme.onSurface),
         elevation: 0,
         centerTitle: true,
       ),

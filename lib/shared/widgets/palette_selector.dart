@@ -92,6 +92,9 @@ class PalettePreview extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Row(
+                      // Tight height: a child-less ColoredBox would otherwise
+                      // collapse to zero height and show no color at all.
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: ColoredBox(color: preset.primary)),
                         Expanded(child: ColoredBox(color: preset.secondary)),

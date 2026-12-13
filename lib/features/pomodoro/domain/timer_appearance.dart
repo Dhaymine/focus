@@ -15,6 +15,12 @@ class TimerTheme {
   final Color accent;
 }
 
+/// Gradient of a palette: dark enough for white text on top.
+List<Color> paletteGradient(Color primary, Color secondary) {
+  Color dark(Color c) => ensureContrast(c, Colors.white, 4.5, lighten: false);
+  return [dark(primary), dark(Color.lerp(primary, secondary, 0.55)!)];
+}
+
 /// Gradient colors of a Focus theme. The default theme (Aurora) follows the
 /// global palette; the other themes keep their own fixed colors. The default
 /// Emerald & Amber palette keeps the original Aurora colors exactly.
@@ -23,9 +29,7 @@ List<Color> timerThemeColors(TimerTheme t, AppPalette palette) {
   final p = palette.brandPrimary;
   final s = palette.brandSecondary;
   if (p == AppColors.emerald && s == AppColors.amber) return t.colors;
-  // White text sits on top: keep every stop dark enough to read.
-  Color dark(Color c) => ensureContrast(c, Colors.white, 4.5, lighten: false);
-  return [dark(p), dark(Color.lerp(p, s, 0.55)!)];
+  return paletteGradient(p, s);
 }
 
 /// Automatic accent (ring, progress) of a Focus theme.
@@ -35,7 +39,7 @@ Color timerThemeAccent(TimerTheme t, AppPalette palette) =>
 class TimerThemes {
   TimerThemes._();
 
-  static const all = [
+  static const _base = [
     TimerTheme('aurora', [
       Color(0xFF16866A),
       Color(0xFF0E5C48),
@@ -57,6 +61,34 @@ class TimerThemes {
       Color(0xFF4A4A55),
     ], Color(0xFFF2F2F7)),
   ];
+
+  /// Id of the theme that cycles through every other theme by itself.
+  static const autoId = 'auto';
+
+  /// One fixed theme per global palette, so every palette gradient stays
+  /// available whichever palette is active. Emerald & Amber keeps its
+  /// original colors.
+  static final List<TimerTheme> palettes = [
+    for (final p in PalettePresets.all)
+      TimerTheme(
+        'palette_${p.id}',
+        p.id == PalettePresets.emeraldAmber.id
+            ? const [Color(0xFF16866A), Color(0xFF0E5C48)]
+            : paletteGradient(p.primary, p.secondary),
+        p.secondary,
+      ),
+  ];
+
+  /// Every selectable theme (Auto is handled separately).
+  static final List<TimerTheme> all = [..._base, ...palettes];
+
+  /// Display name of a palette theme, or null for the built-in ones.
+  static String? paletteName(String id) {
+    for (final p in PalettePresets.all) {
+      if (id == 'palette_${p.id}') return p.name;
+    }
+    return null;
+  }
 
   static TimerTheme byId(String id) =>
       all.firstWhere((t) => t.id == id, orElse: () => all.first);

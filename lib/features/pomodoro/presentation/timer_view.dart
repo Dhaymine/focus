@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
@@ -80,6 +81,20 @@ class TimerView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (appearance.themeId == TimerThemes.autoId) {
+      // Auto: walk through every theme by itself.
+      return AutoThemeCycle(
+        builder: (id) => TimerView(
+          key: ValueKey(id),
+          snapshot: snapshot,
+          nowMs: nowMs,
+          appearance: appearance.copyWith(themeId: id),
+          label: label,
+          height: height,
+          borderRadius: borderRadius,
+        ),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     final timerTheme = TimerThemes.byId(appearance.themeId);
 
@@ -241,6 +256,50 @@ class TimerView extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// Cycles through every Focus theme on its own (the Auto theme), fading from
+/// one to the next.
+class AutoThemeCycle extends StatefulWidget {
+  const AutoThemeCycle({
+    super.key,
+    required this.builder,
+    this.interval = const Duration(seconds: 15),
+  });
+
+  final Widget Function(String themeId) builder;
+  final Duration interval;
+
+  @override
+  State<AutoThemeCycle> createState() => _AutoThemeCycleState();
+}
+
+class _AutoThemeCycleState extends State<AutoThemeCycle> {
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(widget.interval, (_) {
+      if (!mounted) return;
+      setState(() => _index = (_index + 1) % TimerThemes.all.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 900),
+      child: widget.builder(TimerThemes.all[_index].id),
     );
   }
 }

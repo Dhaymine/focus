@@ -13,11 +13,12 @@ import 'package:focus/core/theme/app_theme.dart';
 import 'package:focus/core/theme/palette_presets.dart';
 import 'package:focus/features/pomodoro/domain/timer_appearance.dart';
 import 'package:focus/features/timetable/domain/timetable_models.dart';
+import 'package:focus/features/pomodoro/presentation/timer_view.dart';
 import 'package:focus/shared/widgets/app_pickers.dart';
 import 'package:focus/shared/widgets/flat_progress_bar.dart';
 import 'package:focus/shared/widgets/palette_selector.dart';
 import 'package:focus/shared/widgets/progress_ring.dart';
-import 'package:focus/shared/widgets/segmented_capsule.dart';
+import 'package:focus/shared/widgets/rect_choice_row.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _host(
@@ -152,14 +153,14 @@ void main() {
       expect(timerThemeColors(mid, cari), mid.colors);
     });
 
-    testWidgets('capsule selects segments', (t) async {
+    testWidgets('rectangular choice row selects options', (t) async {
       var v = 'a';
       await t.pumpWidget(
         _host(
           StatefulBuilder(
             builder: (c, set) => SizedBox(
               width: 300,
-              child: SegmentedCapsule<String>(
+              child: RectChoiceRow<String>(
                 items: const [('a', 'Uni'), ('b', 'Grad'), ('c', 'Photo')],
                 value: v,
                 onChanged: (x) => set(() => v = x),
@@ -319,4 +320,84 @@ void main() {
       expect(bytes.getUint8(o + 1), lessThan(10));
     });
   });
+
+  group('round 3', () {
+    testWidgets('palette previews actually paint their colors', (t) async {
+      await t.pumpWidget(
+        _host(
+          const SizedBox(
+            width: 300,
+            child: PalettePreview(
+              preset: PalettePresets.caribbean,
+              selected: false,
+              onTap: _noop,
+            ),
+          ),
+        ),
+      );
+      final boxes = t.widgetList<ColoredBox>(
+        find.descendant(
+          of: find.byType(PalettePreview),
+          matching: find.byType(ColoredBox),
+        ),
+      );
+      expect(boxes.map((b) => b.color), contains(const Color(0xFF00A88F)));
+      for (final b
+          in find
+              .descendant(
+                of: find.byType(PalettePreview),
+                matching: find.byType(ColoredBox),
+              )
+              .evaluate()) {
+        final size = (b.renderObject! as RenderBox).size;
+        if (size.width > 0) expect(size.height, greaterThan(10));
+      }
+    });
+
+    test('theme scheme follows the palette, no default purple tint', () {
+      for (final p in PalettePresets.all) {
+        for (final b in Brightness.values) {
+          final th = AppTheme.build(b, p);
+          final pal = th.extension<AppPalette>()!;
+          expect(th.colorScheme.primary, pal.selected);
+          expect(th.colorScheme.surfaceTint, pal.selected);
+          expect(th.appBarTheme.surfaceTintColor, pal.selected);
+        }
+      }
+    });
+
+    test('every palette gradient is a Focus theme; Auto is separate', () {
+      final ids = TimerThemes.all.map((t) => t.id).toSet();
+      for (final p in PalettePresets.all) {
+        expect(ids, contains('palette_${p.id}'));
+      }
+      for (final id in ['aurora', 'midnight', 'sunset', 'forest', 'mono']) {
+        expect(ids, contains(id));
+      }
+      expect(ids, isNot(contains(TimerThemes.autoId)));
+      expect(ids.length, TimerThemes.all.length);
+      expect(
+        TimerThemes.byId('palette_emerald_amber').colors,
+        TimerThemes.byId('aurora').colors,
+      );
+    });
+
+    testWidgets('Auto theme cycles by itself', (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          home: AutoThemeCycle(
+            interval: const Duration(seconds: 1),
+            builder: (id) => Text(id, key: ValueKey(id)),
+          ),
+        ),
+      );
+      expect(find.text(TimerThemes.all.first.id), findsOneWidget);
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text(TimerThemes.all[1].id), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+  });
 }
+
+void _noop() {}

@@ -58,8 +58,14 @@ class FocusScreen extends ConsumerWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      // Above the bottom navigation, tall enough for every entry, and
+      // scrollable when the screen is too short (small iPhones, landscape).
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => SafeArea(
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
@@ -108,6 +114,7 @@ class FocusScreen extends ConsumerWidget {
               },
             ),
           ],
+        ),
         ),
       ),
     );
