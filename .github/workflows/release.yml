@@ -49,7 +49,7 @@ jobs:
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --release
+      - run: flutter build apk --release --dart-define=FOCUS_REPO=${{ github.repository }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -73,7 +73,7 @@ jobs:
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=FOCUS_REPO=${{ github.repository }}
 
       - name: Zip the Windows build
         shell: pwsh
@@ -143,7 +143,7 @@ jobs:
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build linux --release
+      - run: flutter build linux --release --dart-define=FOCUS_REPO=${{ github.repository }}
 
       - name: Package DEB and AppImage
         env:
