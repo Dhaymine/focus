@@ -2,7 +2,7 @@
 /// checks it). CI may override it with `--dart-define=APP_VERSION=x.y.z`.
 const String kAppVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '1.0.0',
+  defaultValue: '1.1.0',
 );
 
 /// A published GitHub release: only what the developer wrote.

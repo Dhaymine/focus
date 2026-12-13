@@ -4,6 +4,9 @@ Format based on Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.1.0] - first official stable release
+See `release-notes/v1.1.0.md` (this text is also the GitHub Release description shown under "What's New" in the app).
+
 ### UI/UX phase (Emerald & Amber)
 - New identity: Emerald `#16866A` (selected/active states) and Amber `#E69A45` (primary action buttons) on White/Black, centralized in `AppPalette`; priority, chart, countdown and timetable colors keep their own meaning
 - Category dialog: shared color picker beside the presets, live preview

@@ -15,10 +15,9 @@ import '../../../shared/widgets/palette_selector.dart';
 import '../../../shared/widgets/theme_mode_selector.dart';
 import '../../sync/presentation/sync_screen.dart';
 import '../../updates/data/update_controller.dart';
+import '../../updates/domain/release_info.dart';
 import '../../updates/presentation/updates_screen.dart';
 import '../../sync/presentation/sync_strings.dart';
-
-const _appVersion = '1.0.0';
 
 Future<bool> _confirm(
   BuildContext context, {
@@ -349,7 +348,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       Text(x.t('devBy'), style: theme.textTheme.bodyMedium),
                       Text(
-                        x.t('version', {'v': _appVersion}),
+                        x.t('version', {'v': kAppVersion}),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,
                         ),

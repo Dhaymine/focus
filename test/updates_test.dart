@@ -58,6 +58,21 @@ void main() {
           .firstWhere((l) => l.startsWith('version:'));
       final v = line.split(':')[1].trim().split('+').first;
       expect(kAppVersion, v);
+      expect(kAppVersion, '1.1.0');
+    });
+
+    test('release notes exist for the current version', () {
+      final f = File('release-notes/v$kAppVersion.md');
+      expect(f.existsSync(), isTrue);
+      final body = f.readAsStringSync();
+      for (final h in [
+        '## New Features',
+        '## Improvements',
+        '## Bug Fixes',
+        '## Performance Improvements',
+      ]) {
+        expect(body, contains(h));
+      }
     });
 
     test('release json keeps the developer text untouched', () {
