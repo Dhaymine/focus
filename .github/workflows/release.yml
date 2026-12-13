@@ -6,7 +6,29 @@ on:
       - "v*"
 
 jobs:
+  version:
+    # The tag, pubspec.yaml and the release notes must agree before anything is built.
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag, pubspec version and release notes
+        id: check
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          ver="${tag#v}"
+          pub="$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*//; s/\+.*//')"
+          if [ "$ver" != "$pub" ]; then
+            echo "::error::Tag $tag does not match pubspec.yaml version $pub"; exit 1
+          fi
+          if [ ! -s "release-notes/$tag.md" ]; then
+            echo "::error::release-notes/$tag.md is missing or empty"; exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
   android:
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +71,7 @@ jobs:
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --release --dart-define=FOCUS_REPO=${{ github.repository }}
+      - run: flutter build apk --release --dart-define=FOCUS_REPO=dhaymine/focus --dart-define=FOCUS_SITE_URL=https://dhaymine.github.io/focus/ --dart-define=APP_VERSION=${{ needs.version.outputs.version }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -57,6 +79,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
   windows:
+    needs: version
     runs-on: windows-latest
     env:
       CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
@@ -73,7 +96,7 @@ jobs:
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build windows --release --dart-define=FOCUS_REPO=${{ github.repository }}
+      - run: flutter build windows --release --dart-define=FOCUS_REPO=dhaymine/focus --dart-define=FOCUS_SITE_URL=https://dhaymine.github.io/focus/ --dart-define=APP_VERSION=${{ needs.version.outputs.version }}
 
       - name: Zip the Windows build
         shell: pwsh
@@ -118,6 +141,7 @@ jobs:
           path: dist/Focus-Setup-x64.exe
 
   linux:
+    needs: version
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -143,7 +167,7 @@ jobs:
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build linux --release --dart-define=FOCUS_REPO=${{ github.repository }}
+      - run: flutter build linux --release --dart-define=FOCUS_REPO=dhaymine/focus --dart-define=FOCUS_SITE_URL=https://dhaymine.github.io/focus/ --dart-define=APP_VERSION=${{ needs.version.outputs.version }}
 
       - name: Package DEB and AppImage
         env:
@@ -163,6 +187,7 @@ jobs:
             dist/*.zsync
 
   arch:
+    needs: version
     # Native Arch Linux package, built on the official archlinux image.
     runs-on: ubuntu-latest
     steps:
@@ -190,13 +215,15 @@ jobs:
             dist/focus-*-linux-x86_64.tar.gz
 
   publish:
-    needs: [android, windows, windows-installer, linux, arch]
+    needs: [version, android, windows, windows-installer, linux, arch]
     # A failing installer, Linux or Arch build must not stop the Android and Windows release.
     if: ${{ !cancelled() && needs.android.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: android-apk
@@ -239,4 +266,10 @@ jobs:
             dist/*.deb
             dist/*.pkg.tar.zst
             dist/focus-*-linux-x86_64.tar.gz
-          generate_release_notes: true
+          name: FOCUS ${{ needs.version.outputs.version }}
+          tag_name: ${{ github.ref_name }}
+          body_path: release-notes/${{ github.ref_name }}.md
+          generate_release_notes: false
+          draft: false
+          prerelease: false
+          make_latest: "true"
