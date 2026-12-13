@@ -84,15 +84,16 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
       body: PageBody(
         children: [
           AppCard(
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
               children: [
-                Expanded(
-                  child: Text(
-                    ui.t('updCurrent', {'v': displayVersion(kAppVersion)}),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  ),
+                Text(
+                  ui.t('updCurrent', {'v': displayVersion(kAppVersion)}),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                 ),
-                const SizedBox(width: 12),
                 OutlinedButton.icon(
                   key: const ValueKey('check-updates'),
                   onPressed: checking
