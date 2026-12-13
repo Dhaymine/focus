@@ -13,7 +13,6 @@ import 'package:focus/core/theme/app_theme.dart';
 import 'package:focus/core/theme/palette_presets.dart';
 import 'package:focus/features/pomodoro/domain/timer_appearance.dart';
 import 'package:focus/features/timetable/domain/timetable_models.dart';
-import 'package:focus/features/pomodoro/presentation/timer_view.dart';
 import 'package:focus/shared/widgets/app_pickers.dart';
 import 'package:focus/shared/widgets/flat_progress_bar.dart';
 import 'package:focus/shared/widgets/palette_selector.dart';
@@ -35,8 +34,8 @@ Widget _host(
 
 void main() {
   group('palettes', () {
-    test('six presets, the first is the unchanged Emerald & Amber', () {
-      expect(PalettePresets.all.length, 6);
+    test('14 presets, the first is the unchanged Emerald & Amber', () {
+      expect(PalettePresets.all.length, 14);
       expect(PalettePresets.all.first.primary, AppColors.emerald);
       expect(PalettePresets.all.first.secondary, AppColors.amber);
       expect(
@@ -109,16 +108,20 @@ void main() {
       expect(c2.read(paletteProvider).id, 'forest_lime');
     });
 
-    testWidgets('selector shows six previews and reports taps', (t) async {
+    testWidgets('selector shows six previews, See all reveals the rest', (
+      t,
+    ) async {
       PalettePreset value = PalettePresets.emeraldAmber;
       await t.pumpWidget(
         _host(
-          StatefulBuilder(
-            builder: (c, set) => SizedBox(
-              width: 320,
-              child: PaletteSelector(
-                value: value,
-                onChanged: (p) => set(() => value = p),
+          SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (c, set) => SizedBox(
+                width: 320,
+                child: PaletteSelector(
+                  value: value,
+                  onChanged: (p) => set(() => value = p),
+                ),
               ),
             ),
           ),
@@ -128,6 +131,34 @@ void main() {
       await t.tap(find.byKey(const ValueKey('palette-caribbean')));
       await t.pump();
       expect(value.id, 'caribbean');
+      await t.tap(find.byKey(const ValueKey('palette-see-all')));
+      await t.pump();
+      expect(find.byType(PalettePreview), findsNWidgets(14));
+      expect(find.byKey(const ValueKey('palette-arctic')), findsOneWidget);
+    });
+
+    test('the eight new palettes have exactly these two colors', () {
+      const expected = {
+        'glacier': (0xFF006D77, 0xFF83C5BE),
+        'amethyst': (0xFF5A189A, 0xFFC77DFF),
+        'sakura': (0xFF9D174D, 0xFFF472B6),
+        'midnight': (0xFF14213D, 0xFF4361EE),
+        'emerald': (0xFF1B4332, 0xFF52B788),
+        'volcano': (0xFF9B2226, 0xFFEE6C4D),
+        'cosmic': (0xFF3A0CA3, 0xFF7209B7),
+        'arctic': (0xFF007F86, 0xFF48BFE3),
+      };
+      final byId = {for (final p in PalettePresets.all) p.id: p};
+      expected.forEach((id, c) {
+        expect(byId[id]!.primary, Color(c.$1), reason: id);
+        expect(byId[id]!.secondary, Color(c.$2), reason: id);
+      });
+      // No duplicate ids or color pairs.
+      expect(byId.length, PalettePresets.all.length);
+      expect(
+        {for (final p in PalettePresets.all) (p.primary, p.secondary)}.length,
+        PalettePresets.all.length,
+      );
     });
   });
 
@@ -141,7 +172,7 @@ void main() {
     });
 
     test('Aurora gradient follows the palette; default stays identical', () {
-      final aurora = TimerThemes.byId('aurora');
+      final aurora = TimerThemes.byId(TimerThemes.autoId);
       expect(timerThemeColors(aurora, AppPalette.dark), aurora.colors);
       final cari = buildPalette(PalettePresets.caribbean, Brightness.light);
       expect(timerThemeColors(aurora, cari), isNot(aurora.colors));
@@ -366,36 +397,39 @@ void main() {
       }
     });
 
-    test('every palette gradient is a Focus theme; Auto is separate', () {
-      final ids = TimerThemes.all.map((t) => t.id).toSet();
-      for (final p in PalettePresets.all) {
-        expect(ids, contains('palette_${p.id}'));
-      }
-      for (final id in ['aurora', 'midnight', 'sunset', 'forest', 'mono']) {
+    test('Dégradé lists Auto first, then every existing gradient', () {
+      final ids = TimerThemes.all.map((t) => t.id).toList();
+      expect(ids.first, TimerThemes.autoId);
+      for (final id in ['midnight', 'sunset', 'forest', 'mono']) {
         expect(ids, contains(id));
       }
-      expect(ids, isNot(contains(TimerThemes.autoId)));
-      expect(ids.length, TimerThemes.all.length);
-      expect(
-        TimerThemes.byId('palette_emerald_amber').colors,
-        TimerThemes.byId('aurora').colors,
-      );
+      expect(ids.where((i) => i == 'aurora'), isEmpty);
+      expect(ids.toSet().length, ids.length);
     });
 
-    testWidgets('Auto theme cycles by itself', (t) async {
-      await t.pumpWidget(
-        MaterialApp(
-          home: AutoThemeCycle(
-            interval: const Duration(seconds: 1),
-            builder: (id) => Text(id, key: ValueKey(id)),
-          ),
-        ),
-      );
-      expect(find.text(TimerThemes.all.first.id), findsOneWidget);
-      await t.pump(const Duration(seconds: 1));
-      await t.pump(const Duration(seconds: 1));
-      expect(find.text(TimerThemes.all[1].id), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
+    test('old saved themes migrate; Auto is static', () {
+      expect(TimerThemes.migrateId('aurora'), TimerThemes.autoId);
+      expect(TimerThemes.migrateId(null), TimerThemes.autoId);
+      expect(TimerThemes.migrateId('sunset'), 'sunset');
+      final a = TimerAppearance.fromJson({'themeId': 'aurora'});
+      expect(a.themeId, TimerThemes.autoId);
+      final auto = TimerThemes.byId(TimerThemes.autoId);
+      final p1 = buildPalette(PalettePresets.glacier, Brightness.dark);
+      expect(timerThemeColors(auto, p1), timerThemeColors(auto, p1));
+      expect(timerThemeColors(auto, p1).length, 2);
+      final p2 = buildPalette(PalettePresets.volcano, Brightness.dark);
+      expect(timerThemeColors(auto, p2), isNot(timerThemeColors(auto, p1)));
+    });
+
+    test('background types: Auto first, accent independent', () {
+      expect(TimerBackground.values.first, TimerBackground.auto);
+      const a = TimerAppearance();
+      expect(a.background, TimerBackground.auto);
+      final b = a.copyWith(accentValue: 0xFF22C55E);
+      expect(b.background, a.background);
+      expect(b.themeId, a.themeId);
+      final c = b.copyWith(background: TimerBackground.plain);
+      expect(c.accentValue, 0xFF22C55E);
     });
   });
 }

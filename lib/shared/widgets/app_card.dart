@@ -2,18 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/responsive.dart';
 
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(20),
+    this.padding,
     this.gradient,
     this.onTap,
   });
 
   final Widget child;
-  final EdgeInsetsGeometry padding;
+
+  /// Defaults to 20, growing a little on large desktop windows.
+  final EdgeInsetsGeometry? padding;
   final Gradient? gradient;
   final VoidCallback? onTap;
 
@@ -22,7 +25,10 @@ class AppCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final radius = BorderRadius.circular(AppTheme.radius);
 
-    Widget content = Padding(padding: padding, child: child);
+    Widget content = Padding(
+      padding: padding ?? EdgeInsets.all(20 * ContentScale.of(context)),
+      child: child,
+    );
     if (onTap != null) {
       content = InkWell(onTap: onTap, borderRadius: radius, child: content);
     }

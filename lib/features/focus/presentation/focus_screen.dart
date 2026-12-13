@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/flat_progress_bar.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
@@ -142,7 +143,9 @@ class FocusScreen extends ConsumerWidget {
       return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1100),
+        constraints: BoxConstraints(
+          maxWidth: DesktopLayout.maxContentWidth(context, 1100),
+        ),
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [

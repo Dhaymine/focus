@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/utils/responsive.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/add_action_button.dart';
@@ -29,7 +30,8 @@ class CountdownScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
-    final all = ref.watch(countdownsProvider).valueOrNull ?? const <CountdownRow>[];
+    final all =
+        ref.watch(countdownsProvider).valueOrNull ?? const <CountdownRow>[];
     final events = orderCountdowns(all, DateTime.now());
 
     return Scaffold(
@@ -41,7 +43,9 @@ class CountdownScreen extends ConsumerWidget {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: BoxConstraints(
+            maxWidth: DesktopLayout.maxContentWidth(context, 1100),
+          ),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
             children: [
@@ -54,15 +58,17 @@ class CountdownScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       Text(
                         l10n.noEvents,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         l10n.noEventsHint,
                         textAlign: TextAlign.center,
-                        style:
-                            theme.textTheme.bodyMedium?.copyWith(color: muted),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: muted,
+                        ),
                       ),
                     ],
                   ),

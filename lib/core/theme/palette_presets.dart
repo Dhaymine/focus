@@ -61,6 +61,58 @@ class PalettePresets {
     secondary: Color(0xFFC5DC55),
   );
 
+  static const PalettePreset glacier = PalettePreset(
+    id: 'glacier',
+    name: 'Glacier',
+    primary: Color(0xFF006D77),
+    secondary: Color(0xFF83C5BE),
+  );
+  static const PalettePreset amethyst = PalettePreset(
+    id: 'amethyst',
+    name: 'Amethyst',
+    primary: Color(0xFF5A189A),
+    secondary: Color(0xFFC77DFF),
+  );
+  static const PalettePreset sakura = PalettePreset(
+    id: 'sakura',
+    name: 'Sakura',
+    primary: Color(0xFF9D174D),
+    secondary: Color(0xFFF472B6),
+  );
+  static const PalettePreset midnight = PalettePreset(
+    id: 'midnight',
+    name: 'Midnight',
+    primary: Color(0xFF14213D),
+    secondary: Color(0xFF4361EE),
+  );
+  static const PalettePreset emerald = PalettePreset(
+    id: 'emerald',
+    name: 'Emerald',
+    primary: Color(0xFF1B4332),
+    secondary: Color(0xFF52B788),
+  );
+  static const PalettePreset volcano = PalettePreset(
+    id: 'volcano',
+    name: 'Volcano',
+    primary: Color(0xFF9B2226),
+    secondary: Color(0xFFEE6C4D),
+  );
+  static const PalettePreset cosmic = PalettePreset(
+    id: 'cosmic',
+    name: 'Cosmic',
+    primary: Color(0xFF3A0CA3),
+    secondary: Color(0xFF7209B7),
+  );
+  static const PalettePreset arctic = PalettePreset(
+    id: 'arctic',
+    name: 'Arctic',
+    primary: Color(0xFF007F86),
+    secondary: Color(0xFF48BFE3),
+  );
+
+  /// The first [initialCount] are shown by default; the rest behind "See all".
+  static const int initialCount = 6;
+
   static const List<PalettePreset> all = [
     emeraldAmber,
     caribbean,
@@ -68,6 +120,14 @@ class PalettePresets {
     oceanBreeze,
     rubySunset,
     forestLime,
+    glacier,
+    amethyst,
+    sakura,
+    midnight,
+    emerald,
+    volcano,
+    cosmic,
+    arctic,
   ];
 
   static const PalettePreset defaultPreset = emeraldAmber;

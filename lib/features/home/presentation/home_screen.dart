@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/flat_progress_bar.dart';
 import '../../../shared/widgets/page_body.dart';
@@ -47,6 +48,7 @@ class HomeScreen extends ConsumerWidget {
         : '${statusText(l10n, snap)} · ${segmentName(l10n, snap.segment.type)}';
 
     return PageBody(
+      scaleText: true,
       children: [
         const HomeDate(),
         const SizedBox(height: 20),
@@ -58,8 +60,9 @@ class HomeScreen extends ConsumerWidget {
                 builder: (context, c) {
                   // The ring follows the card width (never wider than 40%)
                   // so it is drawn whole and the text keeps its room.
+                  final grow = ContentScale.of(context);
                   final ring = c.maxWidth.isFinite
-                      ? (c.maxWidth * 0.4).clamp(72.0, 110.0)
+                      ? (c.maxWidth * 0.4).clamp(72.0, 110.0 * grow)
                       : 110.0;
                   return Row(
                     children: [

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/ui_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/palette_presets.dart';
 
-/// Six compact previews of the global color palettes. Every preview is fully
-/// tappable and shows both colors of the palette and its name.
-class PaletteSelector extends StatelessWidget {
+/// Compact previews of the global color palettes (two swatches + name each).
+/// The first [PalettePresets.initialCount] are shown; "See all" reveals the
+/// rest. Every preview is fully tappable.
+class PaletteSelector extends StatefulWidget {
   const PaletteSelector({
     super.key,
     required this.value,
@@ -18,29 +20,63 @@ class PaletteSelector extends StatelessWidget {
   final List<PalettePreset> presets;
 
   @override
+  State<PaletteSelector> createState() => _PaletteSelectorState();
+}
+
+class _PaletteSelectorState extends State<PaletteSelector> {
+  late bool _all =
+      widget.presets.indexWhere((p) => p.id == widget.value.id) >=
+      PalettePresets.initialCount;
+
+  @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        // 3 columns on wide areas, 2 on phones.
-        final cols = c.maxWidth >= 420 ? 3 : 2;
-        const gap = 10.0;
-        final w = (c.maxWidth - gap * (cols - 1)) / cols;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final p in presets)
-              SizedBox(
-                width: w,
-                child: PalettePreview(
-                  preset: p,
-                  selected: p.id == value.id,
-                  onTap: () => onChanged(p),
-                ),
+    final ui = UiStrings.of(context);
+    final hasMore = widget.presets.length > PalettePresets.initialCount;
+    final shown = _all || !hasMore
+        ? widget.presets
+        : widget.presets.take(PalettePresets.initialCount).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, c) {
+            // 3 columns on wide areas, 2 on phones.
+            final cols = c.maxWidth >= 420 ? 3 : 2;
+            const gap = 10.0;
+            final w = (c.maxWidth - gap * (cols - 1)) / cols;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final p in shown)
+                  SizedBox(
+                    width: w,
+                    child: PalettePreview(
+                      preset: p,
+                      selected: p.id == widget.value.id,
+                      onTap: () => widget.onChanged(p),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (hasMore) ...[
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              key: const ValueKey('palette-see-all'),
+              onPressed: () => setState(() => _all = !_all),
+              icon: Icon(
+                _all
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
               ),
-          ],
-        );
-      },
+              label: Text(ui.t(_all ? 'seeLess' : 'seeAll')),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

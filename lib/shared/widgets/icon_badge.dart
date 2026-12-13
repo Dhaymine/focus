@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/responsive.dart';
 
 /// High-contrast icon badge for general-purpose cards (statistics tiles and
 /// similar): a dark badge with a white icon in the light theme, a light badge
@@ -22,16 +23,18 @@ class AppIconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    // Grows with the page on large desktop windows (1.0 elsewhere).
+    final grow = ContentScale.of(context);
     return Container(
-      width: size,
-      height: size,
+      width: size * grow,
+      height: size * grow,
       decoration: BoxDecoration(
         // Near-black in light, near-white in dark.
         color: palette.textPrimary,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(radius * grow),
       ),
       // The card surface color: white in light, dark in dark.
-      child: Icon(icon, size: iconSize, color: palette.surface),
+      child: Icon(icon, size: iconSize * grow, color: palette.surface),
     );
   }
 }

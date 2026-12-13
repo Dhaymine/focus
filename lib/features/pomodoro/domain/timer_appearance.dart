@@ -5,7 +5,9 @@ import '../../../core/theme/palette_presets.dart';
 
 enum TimerStyle { circular, digital, minimal }
 
-enum TimerBackground { plain, gradient, photo }
+/// [auto] follows the global palette; [plain] is one solid color; [gradient]
+/// is a chosen gradient (its own Auto choice follows the palette too).
+enum TimerBackground { auto, plain, gradient, photo }
 
 class TimerTheme {
   const TimerTheme(this.id, this.colors, this.accent);
@@ -21,11 +23,11 @@ List<Color> paletteGradient(Color primary, Color secondary) {
   return [dark(primary), dark(Color.lerp(primary, secondary, 0.55)!)];
 }
 
-/// Gradient colors of a Focus theme. The default theme (Aurora) follows the
-/// global palette; the other themes keep their own fixed colors. The default
-/// Emerald & Amber palette keeps the original Aurora colors exactly.
+/// Gradient colors of a Focus theme. Auto follows the selected global palette
+/// (statically: it never rotates); the other themes keep their own fixed
+/// colors. The default Emerald & Amber palette gives the original colors.
 List<Color> timerThemeColors(TimerTheme t, AppPalette palette) {
-  if (t.id != 'aurora') return t.colors;
+  if (t.id != TimerThemes.autoId) return t.colors;
   final p = palette.brandPrimary;
   final s = palette.brandSecondary;
   if (p == AppColors.emerald && s == AppColors.amber) return t.colors;
@@ -34,13 +36,13 @@ List<Color> timerThemeColors(TimerTheme t, AppPalette palette) {
 
 /// Automatic accent (ring, progress) of a Focus theme.
 Color timerThemeAccent(TimerTheme t, AppPalette palette) =>
-    t.id == 'aurora' ? palette.brandSecondary : t.accent;
+    t.id == TimerThemes.autoId ? palette.brandSecondary : t.accent;
 
 class TimerThemes {
   TimerThemes._();
 
   static const _base = [
-    TimerTheme('aurora', [
+    TimerTheme(autoId, [
       Color(0xFF16866A),
       Color(0xFF0E5C48),
     ], Color(0xFFE69A45)),
@@ -62,14 +64,19 @@ class TimerThemes {
     ], Color(0xFFF2F2F7)),
   ];
 
-  /// Id of the theme that cycles through every other theme by itself.
+  /// Id of the Auto gradient: the two colors of the selected palette.
   static const autoId = 'auto';
 
   /// One fixed theme per global palette, so every palette gradient stays
   /// available whichever palette is active. Emerald & Amber keeps its
   /// original colors.
+  /// The palettes that already had a gradient theme (the original six).
+  static final List<PalettePreset> _themePresets = PalettePresets.all
+      .take(6)
+      .toList();
+
   static final List<TimerTheme> palettes = [
-    for (final p in PalettePresets.all)
+    for (final p in _themePresets)
       TimerTheme(
         'palette_${p.id}',
         p.id == PalettePresets.emeraldAmber.id
@@ -79,16 +86,21 @@ class TimerThemes {
       ),
   ];
 
-  /// Every selectable theme (Auto is handled separately).
+  /// Every selectable gradient, Auto first.
   static final List<TimerTheme> all = [..._base, ...palettes];
 
   /// Display name of a palette theme, or null for the built-in ones.
   static String? paletteName(String id) {
-    for (final p in PalettePresets.all) {
+    for (final p in _themePresets) {
       if (id == 'palette_${p.id}') return p.name;
     }
     return null;
   }
+
+  /// Saved ids from older versions: the former default "aurora" (and the
+  /// former cycling "auto") are now the static palette-following Auto.
+  static String migrateId(String? id) =>
+      id == null || id == 'aurora' ? autoId : id;
 
   static TimerTheme byId(String id) =>
       all.firstWhere((t) => t.id == id, orElse: () => all.first);
@@ -126,12 +138,12 @@ class TimerFonts {
 class TimerAppearance {
   const TimerAppearance({
     this.style = TimerStyle.circular,
-    this.themeId = 'aurora',
+    this.themeId = TimerThemes.autoId,
     this.accentValue,
     this.fontId = 'default',
     this.fontScale = 1.0,
     this.showRing = true,
-    this.background = TimerBackground.gradient,
+    this.background = TimerBackground.auto,
     this.photoPath,
     this.plainColorValue,
   });
@@ -195,14 +207,14 @@ class TimerAppearance {
         (e) => e.name == j['style'],
         orElse: () => TimerStyle.circular,
       ),
-      themeId: (j['themeId'] as String?) ?? 'aurora',
+      themeId: TimerThemes.migrateId(j['themeId'] as String?),
       accentValue: (j['accent'] as num?)?.toInt(),
       fontId: (j['fontId'] as String?) ?? 'default',
       fontScale: ((j['fontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.7, 1.5),
       showRing: j['showRing'] != false,
       background: TimerBackground.values.firstWhere(
         (e) => e.name == j['background'],
-        orElse: () => TimerBackground.gradient,
+        orElse: () => TimerBackground.auto,
       ),
       photoPath: j['photo'] as String?,
       plainColorValue: (j['plainColor'] as num?)?.toInt(),

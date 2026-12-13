@@ -24,6 +24,8 @@ class UiStrings {
 
   static const Map<String, Map<String, String>> _all = {
     'en': {
+      'seeAll': 'See all',
+      'seeLess': 'See less',
       'paletteTitle': 'Color palette',
       'paletteDesc': 'Colors used across the whole app.',
       'uniColor': 'Solid color',
@@ -175,6 +177,8 @@ class UiStrings {
       'ttSavedHint': 'Tap a name to fill its name and color. Tap × to forget it. Names are saved when you save an activity with a color.',
     },
     'fr': {
+      'seeAll': 'Voir tout',
+      'seeLess': 'Voir moins',
       'paletteTitle': 'Palette de couleurs',
       'paletteDesc': 'Couleurs utilisées dans toute l\'application.',
       'uniColor': 'Couleur unie',
@@ -320,6 +324,8 @@ class UiStrings {
       'ttSavedHint': "Touchez un nom pour remplir son nom et sa couleur. Touchez × pour l'oublier. Les noms sont enregistrés quand vous enregistrez une activité avec une couleur.",
     },
     'ar': {
+      'seeAll': 'عرض الكل',
+      'seeLess': 'عرض أقل',
       'paletteTitle': 'لوحة الألوان',
       'paletteDesc': 'الألوان المستعملة في كامل التطبيق.',
       'uniColor': 'اللون الموحد',
@@ -471,6 +477,8 @@ class UiStrings {
       'ttSavedHint': 'المس اسماً لتعبئة اسمه ولونه. المس × لنسيانه. تُحفظ الأسماء عند حفظ نشاط له لون.',
     },
     'es': {
+      'seeAll': 'Ver todo',
+      'seeLess': 'Ver menos',
       'paletteTitle': 'Paleta de colores',
       'paletteDesc': 'Colores usados en toda la aplicación.',
       'uniColor': 'Color liso',

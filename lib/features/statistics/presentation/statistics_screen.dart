@@ -11,6 +11,7 @@ import '../../../core/localization/regional.dart';
 import '../../../core/localization/ui_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/responsive_grid.dart';
 import '../../../shared/widgets/stat_tile.dart';
@@ -65,6 +66,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     final recent = entries.take(30).toList();
 
     return PageBody(
+      scaleText: true,
       children: [
         ResponsiveGrid(
           balanced: true,
@@ -303,7 +305,10 @@ class _DayBarChart extends StatelessWidget {
         final chartWidth = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : 400.0;
-        final chartHeight = (chartWidth * 0.45).clamp(180.0, 280.0);
+        final chartHeight = (chartWidth * 0.45).clamp(
+          180.0,
+          280.0 * ContentScale.of(context),
+        );
         final barWidth = (chartWidth / days.length * 0.55).clamp(
           weekly ? 10.0 : 4.0,
           weekly ? 28.0 : 14.0,

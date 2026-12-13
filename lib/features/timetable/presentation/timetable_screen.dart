@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/app_pickers.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
@@ -457,7 +458,12 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     );
 
     final weekNav = Padding(
-      padding: EdgeInsets.fromLTRB(8, compact ? 0 : 4, 8, 0),
+      padding: EdgeInsets.fromLTRB(
+        DesktopLayout.isWide(context) ? 4 : 8,
+        compact ? 0 : 4,
+        DesktopLayout.isWide(context) ? 4 : 8,
+        0,
+      ),
       child: Row(
         children: [
           IconButton(

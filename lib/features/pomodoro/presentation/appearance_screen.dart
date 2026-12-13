@@ -25,6 +25,84 @@ const plainChoices = <Color>[
   Color(0xFFDBEAFE),
 ];
 
+/// Visual preview of one gradient with its name; rectangular like the other
+/// appearance choices, with a palette-colored outline when selected.
+class GradientChoice extends StatelessWidget {
+  const GradientChoice({
+    super.key,
+    required this.colors,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final List<Color> colors;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final radius = BorderRadius.circular(10);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Container(
+          width: 88,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? palette.selected : palette.border,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 40,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: colors,
+                  ),
+                ),
+                child: selected
+                    ? const Center(
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AppearanceScreen extends ConsumerWidget {
   const AppearanceScreen({super.key});
 
@@ -38,7 +116,7 @@ class AppearanceScreen extends ConsumerWidget {
     final ctl = ref.read(appearanceProvider.notifier);
 
     String themeName(String id) => switch (id) {
-      'aurora' => l10n.tmAurora,
+      TimerThemes.autoId => l10n.accentAuto,
       'midnight' => l10n.tmMidnight,
       'sunset' => l10n.tmSunset,
       'forest' => l10n.tmForest,
@@ -100,6 +178,7 @@ class AppearanceScreen extends ConsumerWidget {
                 title(l10n.backgroundLabel),
                 RectChoiceRow<TimerBackground>(
                   items: [
+                    (TimerBackground.auto, l10n.accentAuto),
                     (TimerBackground.plain, l10n.bgPlain),
                     (TimerBackground.gradient, l10n.bgGradient),
                     (TimerBackground.photo, l10n.bgPhoto),
@@ -138,6 +217,23 @@ class AppearanceScreen extends ConsumerWidget {
                     ],
                   ),
                 ],
+                if (a.background == TimerBackground.gradient) ...[
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      for (final t in TimerThemes.all)
+                        GradientChoice(
+                          key: ValueKey('gradient-${t.id}'),
+                          colors: timerThemeColors(t, palette),
+                          label: themeName(t.id),
+                          selected: a.themeId == t.id,
+                          onTap: () => ctl.update(a.copyWith(themeId: t.id)),
+                        ),
+                    ],
+                  ),
+                ],
                 if (a.background == TimerBackground.photo) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -161,52 +257,6 @@ class AppearanceScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                title(l10n.timerThemeLabel),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    SubtleChoiceChip(
-                      label: l10n.accentAuto,
-                      leading: Container(
-                        width: 18,
-                        height: 18,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: SweepGradient(
-                            colors: [
-                              Color(0xFF16866A),
-                              Color(0xFFE69A45),
-                              Color(0xFFA93658),
-                              Color(0xFF176B87),
-                              Color(0xFF16866A),
-                            ],
-                          ),
-                        ),
-                      ),
-                      selected: a.themeId == TimerThemes.autoId,
-                      onSelected: () =>
-                          ctl.update(a.copyWith(themeId: TimerThemes.autoId)),
-                    ),
-                    for (final t in TimerThemes.all)
-                      SubtleChoiceChip(
-                        leading: Container(
-                          width: 18,
-                          height: 18,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: timerThemeColors(t, palette),
-                            ),
-                          ),
-                        ),
-                        label: themeName(t.id),
-                        selected: a.themeId == t.id,
-                        onSelected: () => ctl.update(a.copyWith(themeId: t.id)),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 20),
                 title(l10n.accentColor),
                 ColorChoices(
                   palette: accentChoices,
