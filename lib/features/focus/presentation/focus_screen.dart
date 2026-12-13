@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/widgets/flat_progress_bar.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/new_strings.dart';
@@ -396,10 +397,7 @@ class _InfoCard extends ConsumerWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(value: overall, minHeight: 8),
-          ),
+          FlatProgressBar(value: overall, height: 8),
         ],
       ),
     );

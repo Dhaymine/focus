@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../shared/widgets/app_pickers.dart';
 import '../../../shared/validation/required_text.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/color_choices.dart';
@@ -102,14 +103,14 @@ class _CountdownEditorScreenState extends ConsumerState<CountdownEditorScreen> {
   }
 
   Future<void> _pickDateTime() async {
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: _target,
       firstDate: DateTime(DateTime.now().year - 1),
       lastDate: DateTime(DateTime.now().year + 15),
     );
     if (date == null || !mounted) return;
-    final time = await showTimePicker(
+    final time = await showAppTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_target),
     );

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
+import '../../../shared/widgets/app_pickers.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/regional.dart';
@@ -134,6 +135,21 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     int? startMin,
     required List<DateTime> weekDays,
   }) {
+    if (ShellScope.usesBottomNavOf(context)) {
+      // Phones: a full page like Add Task / Add Event.
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => _SlotEditor(
+            asPage: true,
+            task: task,
+            weekDays: weekDays,
+            initialDay: day,
+            initialStartMin: startMin,
+          ),
+        ),
+      );
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -424,6 +440,22 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     final label =
         '${localizeDigits(loc, DateFormat.MMMd(loc).format(days.first))} – ${localizeDigits(loc, DateFormat.MMMd(loc).format(days.last))}';
 
+    final mobileLayout = ShellScope.usesBottomNavOf(context);
+    final overflowMenu = PopupMenuButton<String>(
+      onSelected: (v) {
+        if (v == 'copy') _copyWeek(weekStart);
+        if (v == 'xlTemplate') _downloadTemplate();
+        if (v == 'xlImport') _importExcel();
+        if (v == 'xlExport') _exportExcel();
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'copy', child: Text(ui.t('ttCopyWeek'))),
+        PopupMenuItem(value: 'xlTemplate', child: Text(ui.t('xlMenuTemplate'))),
+        PopupMenuItem(value: 'xlImport', child: Text(ui.t('xlMenuImport'))),
+        PopupMenuItem(value: 'xlExport', child: Text(ui.t('xlMenuExport'))),
+      ],
+    );
+
     final weekNav = Padding(
       padding: EdgeInsets.fromLTRB(8, compact ? 0 : 4, 8, 0),
       child: Row(
@@ -455,6 +487,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
             ),
             onPressed: () => setState(() => _week++),
           ),
+          if (!ShellScope.usesBottomNavOf(context)) overflowMenu,
         ],
       ),
     );
@@ -477,43 +510,25 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: compact ? 44 : null,
-        title: Text(ui.t('ttTitle')),
-        actions: [
-          // On the mobile layout the shell has no app bar of its own here, so
-          // Settings stays reachable from this one.
-          if (ShellScope.usesBottomNavOf(context))
-            IconButton(
-              tooltip: AppLocalizations.of(context).settings,
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: () => context.push('/settings'),
-            ),
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'copy') _copyWeek(weekStart);
-              if (v == 'xlTemplate') _downloadTemplate();
-              if (v == 'xlImport') _importExcel();
-              if (v == 'xlExport') _exportExcel();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'copy', child: Text(ui.t('ttCopyWeek'))),
-              PopupMenuItem(
-                value: 'xlTemplate',
-                child: Text(ui.t('xlMenuTemplate')),
-              ),
-              PopupMenuItem(
-                value: 'xlImport',
-                child: Text(ui.t('xlMenuImport')),
-              ),
-              PopupMenuItem(
-                value: 'xlExport',
-                child: Text(ui.t('xlMenuExport')),
-              ),
-            ],
-          ),
-        ],
-      ),
+      // Desktop: no separate title row (the sidebar already names the page);
+      // the overflow menu lives in the week toolbar below. Phones keep the
+      // app bar unchanged.
+      appBar: mobileLayout
+          ? AppBar(
+              toolbarHeight: compact ? 44 : null,
+              title: Text(ui.t('ttTitle')),
+              actions: [
+                // On the mobile layout the shell has no app bar of its own
+                // here, so Settings stays reachable from this one.
+                IconButton(
+                  tooltip: AppLocalizations.of(context).settings,
+                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => context.push('/settings'),
+                ),
+                overflowMenu,
+              ],
+            )
+          : null,
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openEditor(
           day: _week == 0 ? DateTime(now.year, now.month, now.day) : days.first,
@@ -915,15 +930,18 @@ class _DayColumn extends StatelessWidget {
   }
 }
 
-/// Bottom sheet to create or edit an activity.
+/// Creates or edits an activity: a bottom sheet on desktop, a full page
+/// ([asPage], with back arrow, title and a save check mark) on phones.
 class _SlotEditor extends ConsumerStatefulWidget {
   const _SlotEditor({
+    this.asPage = false,
     required this.weekDays,
     this.task,
     this.initialDay,
     this.initialStartMin,
   });
 
+  final bool asPage;
   final TaskRow? task;
   final List<DateTime> weekDays;
   final DateTime? initialDay;
@@ -1027,7 +1045,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
   }
 
   Future<void> _pickStart() async {
-    final r = await showTimePicker(
+    final r = await showAppTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: (_start ~/ 60) % 24, minute: _start % 60),
     );
@@ -1041,7 +1059,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
 
   Future<void> _pickEnd() async {
     final ui = UiStrings.of(context);
-    final r = await showTimePicker(
+    final r = await showAppTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: (_end ~/ 60) % 24, minute: _end % 60),
     );
@@ -1059,7 +1077,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
   }
 
   Future<void> _pickDate() async {
-    final r = await showDatePicker(
+    final r = await showAppDatePicker(
       context: context,
       initialDate: _day,
       firstDate: DateTime(_day.year - 2),
@@ -1231,6 +1249,254 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       ),
     );
 
+    final form = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!widget.asPage) ...[
+          Text(
+            _editing ? ui.t('ttEditSlot') : ui.t('ttNewSlot'),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (!_editing)
+          // Same compact chips as the Pending / Completed task filters.
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final existing in const [false, true])
+                SubtleChoiceChip(
+                  label: existing ? ui.t('ttExisting') : ui.t('ttNewTask'),
+                  selected: _existing == existing,
+                  onSelected: () => setState(() {
+                    _existing = existing;
+                    if (_existing && _dayIdx.length > 1) {
+                      _dayIdx = {_dayIdx.first};
+                    }
+                    _error = null;
+                  }),
+                ),
+            ],
+          ),
+        const SizedBox(height: 12),
+        if (_existing) ...[
+          if (free.isEmpty)
+            Text(
+              ui.t('ttNoFree'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            )
+          else
+            DropdownButton<String>(
+              isExpanded: true,
+              hint: Text(ui.t('ttPickTask')),
+              value: free.any((t) => t.id == _taskId) ? _taskId : null,
+              items: [
+                for (final t in free)
+                  DropdownMenuItem(
+                    value: t.id,
+                    child: Text(t.title, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (v) => setState(() {
+                _error = null;
+                _taskId = v;
+                final t = free.firstWhere((x) => x.id == v);
+                final est = t.estimatedMinutes;
+                if (est != null && est > 0) {
+                  _end = math.min(1440, _start + est);
+                }
+                final p = ref.read(slotPresetsProvider.notifier).find(t.title);
+                if (p != null) _color = p.value;
+              }),
+            ),
+        ] else
+          TextField(
+            controller: _title,
+            focusNode: _titleFocus,
+            onChanged: _onNameChanged,
+            decoration: InputDecoration(
+              labelText: ui.t('ttName'),
+              errorText: _showNameError && !hasText(_title.text)
+                  ? ui.t('ttErrName')
+                  : null,
+            ),
+          ),
+        if (presets.isNotEmpty) ...[
+          heading(ui.t('ttSaved')),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final p in presets)
+                InputChip(
+                  avatar: CircleAvatar(backgroundColor: p.color),
+                  label: Text(p.name),
+                  onPressed: () => _usePreset(p),
+                  onDeleted: () =>
+                      ref.read(slotPresetsProvider.notifier).remove(p.name),
+                ),
+            ],
+          ),
+          Text(
+            ui.t('ttSavedHint'),
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+        ],
+        if (_editing) ...[
+          heading(ui.t('ttDay')),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              localizeDigits(loc, DateFormat.yMMMEd(loc).format(_day)),
+            ),
+            trailing: const Icon(Icons.edit_calendar_rounded),
+            onTap: _pickDate,
+          ),
+        ] else ...[
+          heading(ui.t('ttDays')),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < widget.weekDays.length; i++)
+                FilterChip(
+                  label: Text(
+                    '${DateFormat.E(loc).format(widget.weekDays[i])} ${widget.weekDays[i].day}',
+                  ),
+                  selected: _dayIdx.contains(i),
+                  onSelected: (v) => _toggleDay(i, v),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(ui.t('ttStart')),
+          trailing: Text(fmtMin(_start), style: theme.textTheme.titleMedium),
+          onTap: _pickStart,
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(ui.t('ttEnd')),
+          trailing: Text(fmtEnd(_end), style: theme.textTheme.titleMedium),
+          onTap: _pickEnd,
+        ),
+        DurationField(
+          label: ui.t('ttDuration'),
+          minutes: math.max(1, _end - _start),
+          minMinutes: 1,
+          maxMinutes: math.max(1, 1440 - _start),
+          step: 15,
+          onChanged: (v) => setState(() {
+            _end = _start + v;
+            _error = null;
+          }),
+        ),
+        heading(ui.t('ttColor')),
+        ColorChoices(
+          palette: categoryColors,
+          value: _color,
+          onChanged: _setColor,
+          leading: [
+            ChoiceChip(
+              label: Text(l10n.accentAuto),
+              selected: _color == null,
+              onSelected: (_) => _setColor(null),
+            ),
+          ],
+        ),
+        if (_editing)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(ui.t('ttDone')),
+            value: _done,
+            onChanged: (v) => setState(() => _done = v ?? false),
+          ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+        ],
+        const SizedBox(height: 12),
+        Text(
+          ui.t('ttNote'),
+          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            if (!widget.asPage) ...[
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: const Icon(Icons.check_rounded),
+                label: Text(l10n.actionSave),
+              ),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(
+                  MaterialLocalizations.of(context).cancelButtonLabel,
+                ),
+              ),
+            ],
+            if (_editing) ...[
+              TextButton(
+                onPressed: () async {
+                  await ref
+                      .read(taskRepositoryProvider)
+                      .clearSchedule(widget.task!.id);
+                  if (context.mounted) Navigator.of(context).pop();
+                },
+                child: Text(ui.t('ttUnschedule')),
+              ),
+              TextButton(
+                onPressed: _delete,
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error,
+                ),
+                child: Text(ui.t('ttDeleteTask')),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+
+    if (widget.asPage) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(_editing ? ui.t('ttEditSlot') : ui.t('ttNewSlot')),
+          actions: [
+            IconButton(
+              tooltip: l10n.actionSave,
+              icon: const Icon(Icons.check_rounded),
+              onPressed: _saving ? null : _save,
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: SingleChildScrollView(
+                controller: _scroll,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: form,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -1238,224 +1504,7 @@ class _SlotEditorState extends ConsumerState<_SlotEditor> {
       child: SingleChildScrollView(
         controller: _scroll,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _editing ? ui.t('ttEditSlot') : ui.t('ttNewSlot'),
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (!_editing)
-              // Same compact chips as the Pending / Completed task filters.
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final existing in const [false, true])
-                    SubtleChoiceChip(
-                      label: existing ? ui.t('ttExisting') : ui.t('ttNewTask'),
-                      selected: _existing == existing,
-                      onSelected: () => setState(() {
-                        _existing = existing;
-                        if (_existing && _dayIdx.length > 1) {
-                          _dayIdx = {_dayIdx.first};
-                        }
-                        _error = null;
-                      }),
-                    ),
-                ],
-              ),
-            const SizedBox(height: 12),
-            if (_existing) ...[
-              if (free.isEmpty)
-                Text(
-                  ui.t('ttNoFree'),
-                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                )
-              else
-                DropdownButton<String>(
-                  isExpanded: true,
-                  hint: Text(ui.t('ttPickTask')),
-                  value: free.any((t) => t.id == _taskId) ? _taskId : null,
-                  items: [
-                    for (final t in free)
-                      DropdownMenuItem(
-                        value: t.id,
-                        child: Text(t.title, overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _error = null;
-                    _taskId = v;
-                    final t = free.firstWhere((x) => x.id == v);
-                    final est = t.estimatedMinutes;
-                    if (est != null && est > 0) {
-                      _end = math.min(1440, _start + est);
-                    }
-                    final p = ref
-                        .read(slotPresetsProvider.notifier)
-                        .find(t.title);
-                    if (p != null) _color = p.value;
-                  }),
-                ),
-            ] else
-              TextField(
-                controller: _title,
-                focusNode: _titleFocus,
-                onChanged: _onNameChanged,
-                decoration: InputDecoration(
-                  labelText: ui.t('ttName'),
-                  errorText: _showNameError && !hasText(_title.text)
-                      ? ui.t('ttErrName')
-                      : null,
-                ),
-              ),
-            if (presets.isNotEmpty) ...[
-              heading(ui.t('ttSaved')),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final p in presets)
-                    InputChip(
-                      avatar: CircleAvatar(backgroundColor: p.color),
-                      label: Text(p.name),
-                      onPressed: () => _usePreset(p),
-                      onDeleted: () =>
-                          ref.read(slotPresetsProvider.notifier).remove(p.name),
-                    ),
-                ],
-              ),
-              Text(
-                ui.t('ttSavedHint'),
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              ),
-            ],
-            if (_editing) ...[
-              heading(ui.t('ttDay')),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  localizeDigits(loc, DateFormat.yMMMEd(loc).format(_day)),
-                ),
-                trailing: const Icon(Icons.edit_calendar_rounded),
-                onTap: _pickDate,
-              ),
-            ] else ...[
-              heading(ui.t('ttDays')),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (var i = 0; i < widget.weekDays.length; i++)
-                    FilterChip(
-                      label: Text(
-                        '${DateFormat.E(loc).format(widget.weekDays[i])} ${widget.weekDays[i].day}',
-                      ),
-                      selected: _dayIdx.contains(i),
-                      onSelected: (v) => _toggleDay(i, v),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(ui.t('ttStart')),
-              trailing: Text(
-                fmtMin(_start),
-                style: theme.textTheme.titleMedium,
-              ),
-              onTap: _pickStart,
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(ui.t('ttEnd')),
-              trailing: Text(fmtEnd(_end), style: theme.textTheme.titleMedium),
-              onTap: _pickEnd,
-            ),
-            DurationField(
-              label: ui.t('ttDuration'),
-              minutes: math.max(1, _end - _start),
-              minMinutes: 1,
-              maxMinutes: math.max(1, 1440 - _start),
-              step: 15,
-              onChanged: (v) => setState(() {
-                _end = _start + v;
-                _error = null;
-              }),
-            ),
-            heading(ui.t('ttColor')),
-            ColorChoices(
-              palette: categoryColors,
-              value: _color,
-              onChanged: _setColor,
-              leading: [
-                ChoiceChip(
-                  label: Text(l10n.accentAuto),
-                  selected: _color == null,
-                  onSelected: (_) => _setColor(null),
-                ),
-              ],
-            ),
-            if (_editing)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(ui.t('ttDone')),
-                value: _done,
-                onChanged: (v) => setState(() => _done = v ?? false),
-              ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-            ],
-            const SizedBox(height: 12),
-            Text(
-              ui.t('ttNote'),
-              style: theme.textTheme.bodySmall?.copyWith(color: muted),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: _saving ? null : _save,
-                  icon: const Icon(Icons.check_rounded),
-                  label: Text(l10n.actionSave),
-                ),
-                OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    MaterialLocalizations.of(context).cancelButtonLabel,
-                  ),
-                ),
-                if (_editing) ...[
-                  TextButton(
-                    onPressed: () async {
-                      await ref
-                          .read(taskRepositoryProvider)
-                          .clearSchedule(widget.task!.id);
-                      if (context.mounted) Navigator.of(context).pop();
-                    },
-                    child: Text(ui.t('ttUnschedule')),
-                  ),
-                  TextButton(
-                    onPressed: _delete,
-                    style: TextButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
-                    ),
-                    child: Text(ui.t('ttDeleteTask')),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
+        child: form,
       ),
     );
   }

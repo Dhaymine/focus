@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../localization/regional.dart';
+import '../theme/palette_presets.dart';
 import 'preferences_provider.dart';
 
 const _localeKey = 'app_locale';
@@ -50,6 +51,26 @@ class ThemeModeController extends Notifier<ThemeMode> {
 
 final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(
   ThemeModeController.new,
+);
+
+const paletteKey = 'app_palette';
+
+/// The global color palette (one of [PalettePresets.all]); independent from
+/// the light / dark theme mode.
+class PaletteController extends Notifier<PalettePreset> {
+  @override
+  PalettePreset build() => PalettePresets.byId(
+    ref.read(sharedPreferencesProvider).getString(paletteKey),
+  );
+
+  Future<void> setPalette(PalettePreset preset) async {
+    state = preset;
+    await ref.read(sharedPreferencesProvider).setString(paletteKey, preset.id);
+  }
+}
+
+final paletteProvider = NotifierProvider<PaletteController, PalettePreset>(
+  PaletteController.new,
 );
 
 const _sidebarModeKey = 'sidebar_mode';

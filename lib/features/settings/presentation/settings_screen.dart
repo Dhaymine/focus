@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/extra_strings.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/localization/ui_strings.dart';
 import '../../../core/services/app_settings.dart';
 import '../../../core/services/data_reset.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_logo.dart';
 import '../../../shared/widgets/language_selector.dart';
 import '../../../shared/widgets/page_body.dart';
+import '../../../shared/widgets/palette_selector.dart';
 import '../../../shared/widgets/theme_mode_selector.dart';
 import '../../sync/presentation/sync_screen.dart';
 import '../../sync/presentation/sync_strings.dart';
@@ -128,6 +130,8 @@ class SettingsScreen extends ConsumerWidget {
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final preset = ref.watch(paletteProvider);
+    final ui = UiStrings.of(context);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
@@ -180,6 +184,31 @@ class SettingsScreen extends ConsumerWidget {
                   value: themeMode,
                   onChanged: (mode) =>
                       ref.read(themeModeProvider.notifier).setThemeMode(mode),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ui.t('paletteTitle'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ui.t('paletteDesc'),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+                const SizedBox(height: 12),
+                PaletteSelector(
+                  value: preset,
+                  onChanged: (p) =>
+                      ref.read(paletteProvider.notifier).setPalette(p),
                 ),
               ],
             ),

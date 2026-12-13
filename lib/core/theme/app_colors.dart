@@ -58,6 +58,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.secondary,
     required this.selected,
     required this.selectedText,
+    required this.onSelected,
+    required this.brandPrimary,
+    required this.brandSecondary,
     required this.onPrimary,
     required this.success,
     required this.warning,
@@ -89,6 +92,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Emerald used for text or thin icons on the surface (readable in both
   /// themes; [selected] is for fills and indicators).
   final Color selectedText;
+
+  /// Text and icons on top of [selected] fills.
+  final Color onSelected;
+
+  /// The raw colors of the chosen global palette (first = selection color,
+  /// second = action color), for gradients and the Pomodoro timer.
+  final Color brandPrimary;
+  final Color brandSecondary;
   final Color success;
   final Color warning;
   final Color error;
@@ -107,6 +118,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     secondary: AppColors.emerald,
     selected: AppColors.emerald,
     selectedText: AppColors.emeraldOnDark,
+    onSelected: AppColors.white,
+    brandPrimary: AppColors.emerald,
+    brandSecondary: AppColors.amber,
     success: AppColors.success,
     warning: AppColors.warning,
     error: AppColors.danger,
@@ -125,6 +139,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     secondary: AppColors.emerald,
     selected: AppColors.emerald,
     selectedText: AppColors.emerald,
+    onSelected: AppColors.white,
+    brandPrimary: AppColors.emerald,
+    brandSecondary: AppColors.amber,
     success: AppColors.success,
     warning: AppColors.warning,
     error: AppColors.danger,
@@ -144,6 +161,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? secondary,
     Color? selected,
     Color? selectedText,
+    Color? onSelected,
+    Color? brandPrimary,
+    Color? brandSecondary,
     Color? success,
     Color? warning,
     Color? error,
@@ -161,6 +181,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       secondary: secondary ?? this.secondary,
       selected: selected ?? this.selected,
       selectedText: selectedText ?? this.selectedText,
+      onSelected: onSelected ?? this.onSelected,
+      brandPrimary: brandPrimary ?? this.brandPrimary,
+      brandSecondary: brandSecondary ?? this.brandSecondary,
       success: success ?? this.success,
       warning: warning ?? this.warning,
       error: error ?? this.error,
@@ -184,6 +207,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       secondary: mix(secondary, other.secondary),
       selected: mix(selected, other.selected),
       selectedText: mix(selectedText, other.selectedText),
+      onSelected: mix(onSelected, other.onSelected),
+      brandPrimary: mix(brandPrimary, other.brandPrimary),
+      brandSecondary: mix(brandSecondary, other.brandSecondary),
       success: mix(success, other.success),
       warning: mix(warning, other.warning),
       error: mix(error, other.error),

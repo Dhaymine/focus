@@ -3,11 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../core/localization/ui_strings.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/color_choices.dart';
+import '../../../shared/widgets/segmented_capsule.dart';
+import '../../../shared/widgets/subtle_choice_chip.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../data/appearance_controller.dart';
 import '../domain/timer_appearance.dart';
 import 'timer_view.dart';
+
+/// Quick Uni background colors (the full picker is behind the "+" button).
+const plainChoices = <Color>[
+  Color(0xFF111111),
+  Color(0xFF1E293B),
+  Color(0xFF14532D),
+  Color(0xFF4C1D95),
+  Color(0xFF7F1D1D),
+  Color(0xFFF5F5F4),
+  Color(0xFFFEF3C7),
+  Color(0xFFDBEAFE),
+];
 
 class AppearanceScreen extends ConsumerWidget {
   const AppearanceScreen({super.key});
@@ -16,32 +32,35 @@ class AppearanceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final ui = UiStrings.of(context);
+    final palette = context.palette;
     final a = ref.watch(appearanceProvider);
     final ctl = ref.read(appearanceProvider.notifier);
 
     String themeName(String id) => switch (id) {
-          'aurora' => l10n.tmAurora,
-          'midnight' => l10n.tmMidnight,
-          'sunset' => l10n.tmSunset,
-          'forest' => l10n.tmForest,
-          'mono' => l10n.tmMono,
-          _ => id,
-        };
+      'aurora' => l10n.tmAurora,
+      'midnight' => l10n.tmMidnight,
+      'sunset' => l10n.tmSunset,
+      'forest' => l10n.tmForest,
+      'mono' => l10n.tmMono,
+      _ => id,
+    };
 
     String fontName(String id) => switch (id) {
-          'mono' => l10n.fontMono,
-          'serif' => l10n.fontSerif,
-          _ => l10n.fontDefault,
-        };
+      'mono' => l10n.fontMono,
+      'serif' => l10n.fontSerif,
+      _ => l10n.fontDefault,
+    };
 
     Widget title(String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Text(
-            text,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        text,
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.appearanceSettings)),
@@ -54,21 +73,14 @@ class AppearanceScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 title(l10n.timerStyle),
-                SegmentedButton<TimerStyle>(
-                  segments: [
-                    ButtonSegment(
-                        value: TimerStyle.circular,
-                        label: Text(l10n.styleCircular)),
-                    ButtonSegment(
-                        value: TimerStyle.digital,
-                        label: Text(l10n.styleDigital)),
-                    ButtonSegment(
-                        value: TimerStyle.minimal,
-                        label: Text(l10n.styleMinimal)),
+                SegmentedCapsule<TimerStyle>(
+                  items: [
+                    (TimerStyle.circular, l10n.styleCircular),
+                    (TimerStyle.digital, l10n.styleDigital),
+                    (TimerStyle.minimal, l10n.styleMinimal),
                   ],
-                  selected: {a.style},
-                  onSelectionChanged: (s) =>
-                      ctl.update(a.copyWith(style: s.first)),
+                  value: a.style,
+                  onChanged: (v) => ctl.update(a.copyWith(style: v)),
                 ),
                 if (a.style == TimerStyle.circular)
                   SwitchListTile(
@@ -86,21 +98,14 @@ class AppearanceScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 title(l10n.backgroundLabel),
-                SegmentedButton<TimerBackground>(
-                  segments: [
-                    ButtonSegment(
-                        value: TimerBackground.plain,
-                        label: Text(l10n.bgPlain)),
-                    ButtonSegment(
-                        value: TimerBackground.gradient,
-                        label: Text(l10n.bgGradient)),
-                    ButtonSegment(
-                        value: TimerBackground.photo,
-                        label: Text(l10n.bgPhoto)),
+                SegmentedCapsule<TimerBackground>(
+                  items: [
+                    (TimerBackground.plain, l10n.bgPlain),
+                    (TimerBackground.gradient, l10n.bgGradient),
+                    (TimerBackground.photo, l10n.bgPhoto),
                   ],
-                  selected: {a.background},
-                  onSelectionChanged: (s) {
-                    final next = s.first;
+                  value: a.background,
+                  onChanged: (next) {
                     if (next == TimerBackground.photo &&
                         (a.photoPath == null || a.photoPath!.isEmpty)) {
                       ctl.pickPhoto();
@@ -109,6 +114,30 @@ class AppearanceScreen extends ConsumerWidget {
                     }
                   },
                 ),
+                if (a.background == TimerBackground.plain) ...[
+                  const SizedBox(height: 14),
+                  Text(ui.t('uniColor'), style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  ColorChoices(
+                    palette: plainChoices,
+                    value: a.plainColorValue,
+                    size: 32,
+                    unselectedBorder: theme.colorScheme.outline.withValues(
+                      alpha: 0.3,
+                    ),
+                    defaultPickerColor: theme.colorScheme.surface,
+                    onChanged: (c) =>
+                        ctl.update(a.copyWith(plainColorValue: c)),
+                    leading: [
+                      SubtleChoiceChip(
+                        label: ui.t('uniColorAuto'),
+                        selected: a.plainColorValue == null,
+                        onSelected: () =>
+                            ctl.update(a.copyWith(clearPlainColor: true)),
+                      ),
+                    ],
+                  ),
+                ],
                 if (a.background == TimerBackground.photo) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -144,12 +173,15 @@ class AppearanceScreen extends ConsumerWidget {
                           height: 18,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(colors: t.colors),
+                            gradient: LinearGradient(
+                              colors: timerThemeColors(t, palette),
+                            ),
                           ),
                         ),
                         label: Text(themeName(t.id)),
                         selected: a.themeId == t.id,
-                        onSelected: (_) => ctl.update(a.copyWith(themeId: t.id)),
+                        onSelected: (_) =>
+                            ctl.update(a.copyWith(themeId: t.id)),
                       ),
                   ],
                 ),
@@ -159,14 +191,15 @@ class AppearanceScreen extends ConsumerWidget {
                   palette: accentChoices,
                   value: a.accentValue,
                   size: 32,
-                  unselectedBorder:
-                      theme.colorScheme.outline.withValues(alpha: 0.3),
+                  unselectedBorder: theme.colorScheme.outline.withValues(
+                    alpha: 0.3,
+                  ),
                   onChanged: (c) => ctl.update(a.copyWith(accentValue: c)),
                   leading: [
-                    ChoiceChip(
-                      label: Text(l10n.accentAuto),
+                    SubtleChoiceChip(
+                      label: l10n.accentAuto,
                       selected: a.accentValue == null,
-                      onSelected: (_) =>
+                      onSelected: () =>
                           ctl.update(a.copyWith(clearAccent: true)),
                     ),
                   ],

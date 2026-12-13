@@ -43,7 +43,46 @@ String westernDigits(String text) {
   return out.toString();
 }
 
-/// Applies the digit convention of the locale named [localeName] to a date or
-/// number that was formatted by `intl`. Other locales are returned unchanged.
+/// Month names of Moroccan Arabic, January to December. They differ from the
+/// Mashriqi names `intl` provides for Arabic in six months.
+const moroccanMonths = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'ماي',
+  'يونيو',
+  'يوليوز',
+  'غشت',
+  'شتنبر',
+  'أكتوبر',
+  'نونبر',
+  'دجنبر',
+];
+
+const _mashriqiToMoroccan = {
+  'مايو': 'ماي',
+  'يوليو': 'يوليوز',
+  'أغسطس': 'غشت',
+  'سبتمبر': 'شتنبر',
+  'نوفمبر': 'نونبر',
+  'ديسمبر': 'دجنبر',
+};
+
+final _arabicWord = RegExp(r'[\u0621-\u064A]+');
+
+/// Replaces the six Mashriqi month names in an already formatted Arabic text
+/// by their Moroccan spelling; every other word is left alone.
+String moroccanMonthNames(String text) => text.replaceAllMapped(
+  _arabicWord,
+  (m) => _mashriqiToMoroccan[m[0]] ?? m[0]!,
+);
+
+/// Applies the regional conventions of the locale named [localeName] to a
+/// date or number that was formatted by `intl`: for Moroccan Arabic, Western
+/// digits and Moroccan month names. Every other locale (including ordinary
+/// Arabic) is returned unchanged.
 String localizeDigits(String localeName, String formatted) =>
-    usesWesternDigits(localeName) ? westernDigits(formatted) : formatted;
+    usesWesternDigits(localeName)
+    ? moroccanMonthNames(westernDigits(formatted))
+    : formatted;

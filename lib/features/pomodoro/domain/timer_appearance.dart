@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/palette_presets.dart';
+
 enum TimerStyle { circular, digital, minimal }
 
 enum TimerBackground { plain, gradient, photo }
@@ -11,6 +14,23 @@ class TimerTheme {
   final List<Color> colors;
   final Color accent;
 }
+
+/// Gradient colors of a Focus theme. The default theme (Aurora) follows the
+/// global palette; the other themes keep their own fixed colors. The default
+/// Emerald & Amber palette keeps the original Aurora colors exactly.
+List<Color> timerThemeColors(TimerTheme t, AppPalette palette) {
+  if (t.id != 'aurora') return t.colors;
+  final p = palette.brandPrimary;
+  final s = palette.brandSecondary;
+  if (p == AppColors.emerald && s == AppColors.amber) return t.colors;
+  // White text sits on top: keep every stop dark enough to read.
+  Color dark(Color c) => ensureContrast(c, Colors.white, 4.5, lighten: false);
+  return [dark(p), dark(Color.lerp(p, s, 0.55)!)];
+}
+
+/// Automatic accent (ring, progress) of a Focus theme.
+Color timerThemeAccent(TimerTheme t, AppPalette palette) =>
+    t.id == 'aurora' ? palette.brandSecondary : t.accent;
 
 class TimerThemes {
   TimerThemes._();
@@ -81,6 +101,7 @@ class TimerAppearance {
     this.showRing = true,
     this.background = TimerBackground.gradient,
     this.photoPath,
+    this.plainColorValue,
   });
 
   final TimerStyle style;
@@ -91,6 +112,9 @@ class TimerAppearance {
   final bool showRing;
   final TimerBackground background;
   final String? photoPath;
+
+  /// Custom solid (Uni) background color; null = automatic (theme surface).
+  final int? plainColorValue;
 
   TimerAppearance copyWith({
     TimerStyle? style,
@@ -103,6 +127,8 @@ class TimerAppearance {
     TimerBackground? background,
     String? photoPath,
     bool clearPhoto = false,
+    int? plainColorValue,
+    bool clearPlainColor = false,
   }) {
     return TimerAppearance(
       style: style ?? this.style,
@@ -113,6 +139,9 @@ class TimerAppearance {
       showRing: showRing ?? this.showRing,
       background: background ?? this.background,
       photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
+      plainColorValue: clearPlainColor
+          ? null
+          : (plainColorValue ?? this.plainColorValue),
     );
   }
 
@@ -125,6 +154,7 @@ class TimerAppearance {
     'showRing': showRing,
     'background': background.name,
     'photo': photoPath,
+    'plainColor': plainColorValue,
   };
 
   factory TimerAppearance.fromJson(Map<String, dynamic> j) {
@@ -143,6 +173,7 @@ class TimerAppearance {
         orElse: () => TimerBackground.gradient,
       ),
       photoPath: j['photo'] as String?,
+      plainColorValue: (j['plainColor'] as num?)?.toInt(),
     );
   }
 }

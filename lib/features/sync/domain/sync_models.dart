@@ -14,6 +14,7 @@ const backupPrefKeys = [
   'timer_config',
   'app_theme_mode',
   'app_locale',
+  'app_palette',
   'ambient_volumes',
 ];
 

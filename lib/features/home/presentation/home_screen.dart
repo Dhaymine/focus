@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/flat_progress_bar.dart';
 import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/responsive_grid.dart';
@@ -233,13 +234,7 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 10,
-                    ),
-                  ),
+                  FlatProgressBar(value: progress, height: 10),
                 ],
               ),
             ),

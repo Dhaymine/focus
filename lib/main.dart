@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
 import 'core/localization/generated/app_localizations.dart';
+import 'core/localization/regional.dart';
 import 'core/routing/app_router.dart';
 import 'core/services/app_settings.dart';
 import 'core/services/mini_window_controller.dart';
@@ -64,6 +65,7 @@ class FocusApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final preset = ref.watch(paletteProvider);
     final router = ref.watch(routerProvider);
     final mini = ref.watch(miniWindowProvider);
 
@@ -77,12 +79,15 @@ class FocusApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'FOCUS',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.build(Brightness.light, preset),
+      darkTheme: AppTheme.build(Brightness.dark, preset),
       themeMode: themeMode,
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+      // Arabic (Morocco) must be a supported locale of its own: otherwise
+      // Flutter resolves it to plain Arabic and every regional rule (digits,
+      // month names, Monday-first weeks) is lost.
+      supportedLocales: [...AppLocalizations.supportedLocales, arabicMorocco],
       routerConfig: router,
       builder: (context, child) {
         return Stack(

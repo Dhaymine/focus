@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../shared/widgets/app_pickers.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/localization/generated/app_localizations.dart';
 import '../../../core/localization/ui_strings.dart';
@@ -114,14 +115,14 @@ class _TaskEditorScreenState extends ConsumerState<TaskEditorScreen> {
 
   Future<DateTime?> _pickDateTime(DateTime? initial) async {
     final now = DateTime.now();
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: initial ?? now,
       firstDate: DateTime(now.year - 5),
       lastDate: DateTime(now.year + 10),
     );
     if (date == null || !mounted) return null;
-    final time = await showTimePicker(
+    final time = await showAppTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(
         initial ?? now.add(const Duration(hours: 1)),

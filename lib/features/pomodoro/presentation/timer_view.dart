@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/session_name_controller.dart';
 import '../../../core/localization/generated/app_localizations.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/palette_presets.dart';
+import '../../../shared/widgets/flat_progress_bar.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../data/appearance_controller.dart';
 import '../data/timer_controller.dart';
@@ -62,6 +65,10 @@ class TimerView extends StatelessWidget {
   final double? height;
   final double borderRadius;
 
+  /// Near-black or white, whichever reads better on [bg].
+  @visibleForTesting
+  static Color readableOn(Color bg) => onColor(bg);
+
   static String format(int ms) {
     final totalSec = (ms / 1000).ceil();
     final h = totalSec ~/ 3600;
@@ -82,10 +89,21 @@ class TimerView extends StatelessWidget {
       bg = TimerBackground.gradient;
     }
     final plain = bg == TimerBackground.plain;
-    final onColor = plain ? scheme.onSurface : Colors.white;
+    final palette = context.palette;
+    final plainColor = appearance.plainColorValue != null
+        ? Color(appearance.plainColorValue!)
+        : null;
+    final plainFill = plainColor ?? scheme.surface;
+    // Text on a custom solid color is chosen by contrast; on the automatic
+    // surface it follows the theme.
+    final onColor = plain
+        ? (plainColor != null ? readableOn(plainColor) : scheme.onSurface)
+        : Colors.white;
+    // Automatic: derived from the global palette. Custom: the user's color,
+    // kept across palette changes.
     final accent = appearance.accentValue != null
         ? Color(appearance.accentValue!)
-        : (plain ? scheme.primary : timerTheme.accent);
+        : (plain ? palette.selected : timerThemeAccent(timerTheme, palette));
 
     final remaining = snapshot.remainingMs(nowMs);
     final progress = snapshot.progress(nowMs);
@@ -114,12 +132,12 @@ class TimerView extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        color: plain ? scheme.surface : null,
+        color: plain ? plainFill : null,
         gradient: bg == TimerBackground.gradient
             ? LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: timerTheme.colors,
+                colors: timerThemeColors(timerTheme, palette),
               )
             : null,
         image: bg == TimerBackground.photo
@@ -166,7 +184,13 @@ class TimerView extends StatelessWidget {
                       value: progress,
                       size: side,
                       strokeWidth: side * 0.06,
-                      colors: [accent, accent.withValues(alpha: 0.6)],
+                      colors: [
+                        accent,
+                        Color.alphaBlend(
+                          Colors.white.withValues(alpha: 0.28),
+                          accent,
+                        ),
+                      ],
                       trackColor: onColor.withValues(alpha: 0.15),
                       child: Padding(
                         padding: EdgeInsets.all(side * 0.14),
@@ -189,14 +213,11 @@ class TimerView extends StatelessWidget {
                   const SizedBox(height: 18),
                   SizedBox(
                     width: math.min(side * 1.2, c.maxWidth * 0.7),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 8,
-                        color: accent,
-                        backgroundColor: onColor.withValues(alpha: 0.15),
-                      ),
+                    child: FlatProgressBar(
+                      value: progress,
+                      height: 8,
+                      color: accent,
+                      trackColor: onColor.withValues(alpha: 0.15),
                     ),
                   ),
                 ],

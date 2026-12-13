@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'palette_presets.dart';
 
 class AppTheme {
   AppTheme._();
@@ -12,43 +13,45 @@ class AppTheme {
   /// target of every destination.
   static const double navBarHeight = 64;
 
-  static ThemeData get dark {
-    final scheme = ColorScheme.dark(
-      // Emerald is the active / selected color; amber is reserved for the
-      // primary action buttons (see the button themes below).
-      primary: AppColors.emerald,
-      onPrimary: AppColors.white,
-      secondary: AppColors.amber,
-      onSecondary: AppColors.black,
-      secondaryContainer: AppColors.emerald,
-      onSecondaryContainer: AppColors.white,
-      surface: AppColors.darkSurface,
-      onSurface: AppColors.darkText,
-      surfaceContainerHighest: AppColors.darkSurfaceHigh,
-    );
-    return _build(
-      scheme: scheme,
-      background: AppColors.darkBackground,
-      palette: AppPalette.dark,
-    );
-  }
+  /// The default palette (Emerald & Amber).
+  static ThemeData get dark => build(Brightness.dark);
 
-  static ThemeData get light {
-    final scheme = ColorScheme.light(
-      primary: AppColors.emerald,
-      onPrimary: AppColors.white,
-      secondary: AppColors.amber,
-      onSecondary: AppColors.black,
-      secondaryContainer: AppColors.emerald,
-      onSecondaryContainer: AppColors.white,
-      surface: AppColors.lightSurface,
-      onSurface: AppColors.lightText,
-      surfaceContainerHighest: AppColors.lightSurfaceHigh,
-    );
+  static ThemeData get light => build(Brightness.light);
+
+  /// Theme for a brightness and a global palette preset. The palette and the
+  /// theme mode are independent: every preset has a light and a dark variant.
+  static ThemeData build(
+    Brightness brightness, [
+    PalettePreset preset = PalettePresets.emeraldAmber,
+  ]) {
+    final isDark = brightness == Brightness.dark;
+    final palette = buildPalette(preset, brightness);
+    // The selection color is the Material primary; the action color is the
+    // secondary (see the button themes below).
+    final scheme =
+        (isDark
+                ? ColorScheme.dark(
+                    surface: AppColors.darkSurface,
+                    onSurface: AppColors.darkText,
+                    surfaceContainerHighest: AppColors.darkSurfaceHigh,
+                  )
+                : ColorScheme.light(
+                    surface: AppColors.lightSurface,
+                    onSurface: AppColors.lightText,
+                    surfaceContainerHighest: AppColors.lightSurfaceHigh,
+                  ))
+            .copyWith(
+              primary: palette.selected,
+              onPrimary: palette.onSelected,
+              secondary: palette.primary,
+              onSecondary: palette.onPrimary,
+              secondaryContainer: palette.selected,
+              onSecondaryContainer: palette.onSelected,
+            );
     return _build(
       scheme: scheme,
-      background: AppColors.lightBackground,
-      palette: AppPalette.light,
+      background: isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      palette: palette,
     );
   }
 
@@ -131,7 +134,7 @@ class AppTheme {
           (states) => IconThemeData(
             size: 24,
             color: states.contains(WidgetState.selected)
-                ? AppColors.white
+                ? palette.onSelected
                 : palette.textSecondary,
           ),
         ),
@@ -139,7 +142,7 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.white
+              ? palette.onSelected
               : palette.textSecondary,
         ),
         trackColor: WidgetStateProperty.resolveWith(
