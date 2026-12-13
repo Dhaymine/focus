@@ -31,6 +31,20 @@ jobs:
       - name: Test
         run: flutter test
 
+      - name: Prepare CocoaPods (CDN trunk)
+        run: |
+          pod --version
+          rm -rf "$HOME/.cocoapods/repos/trunk"
+          for i in 1 2 3; do
+            if pod repo add-cdn trunk https://cdn.cocoapods.org/; then
+              break
+            fi
+            echo "add-cdn failed (attempt $i), retrying..."
+            rm -rf "$HOME/.cocoapods/repos/trunk"
+            sleep 10
+          done
+          pod repo list
+
       - name: Build iOS (no codesign)
         run: flutter build ios --release --no-codesign --dart-define=FOCUS_REPO=dhaymine/focus --dart-define=FOCUS_SITE_URL=https://dhaymine.github.io/focus/
 
