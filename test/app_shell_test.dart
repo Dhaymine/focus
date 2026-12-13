@@ -89,9 +89,10 @@ void main() {
 
     await tester.tap(find.text('Timetable').first);
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(AppBar), findsOneWidget);
-    expect(find.descendant(of: find.byType(AppBar), matching: find.text('Timetable')),
-        findsOneWidget);
+    // Desktop: the redundant title row is gone and the overflow menu now
+    // lives in the week toolbar.
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(PopupMenuButton<String>), findsOneWidget);
   });
 
   // Found by key, not by tooltip: the tooltip text is localized.
