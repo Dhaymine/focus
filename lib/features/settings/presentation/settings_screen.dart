@@ -14,6 +14,8 @@ import '../../../shared/widgets/page_body.dart';
 import '../../../shared/widgets/palette_selector.dart';
 import '../../../shared/widgets/theme_mode_selector.dart';
 import '../../sync/presentation/sync_screen.dart';
+import '../../updates/data/update_controller.dart';
+import '../../updates/presentation/updates_screen.dart';
 import '../../sync/presentation/sync_strings.dart';
 
 const _appVersion = '1.0.0';
@@ -132,6 +134,7 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final preset = ref.watch(paletteProvider);
     final ui = UiStrings.of(context);
+    final updateAvailable = ref.watch(updateProvider).hasUpdate;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settings)),
@@ -157,6 +160,64 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       Text(
                         sync.t('subtitle'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          AppCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()),
+            ),
+            child: Row(
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.system_update_alt_rounded),
+                    // Red dot only while a newer release exists.
+                    if (updateAvailable)
+                      PositionedDirectional(
+                        top: -2,
+                        end: -3,
+                        child: Container(
+                          key: const ValueKey('update-dot'),
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: theme.colorScheme.surface,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ui.t('updTitle'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        updateAvailable
+                            ? ui.t('updAvailable')
+                            : ui.t('updSubtitle'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,
                         ),

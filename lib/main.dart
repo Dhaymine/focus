@@ -15,6 +15,7 @@ import 'core/services/mini_window_controller.dart';
 import 'core/services/preferences_provider.dart';
 import 'core/services/widget_sync.dart';
 import 'core/theme/app_theme.dart';
+import 'features/updates/data/update_controller.dart';
 import 'features/focus/data/focus_blocker.dart';
 import 'features/pomodoro/data/legacy_history_migration.dart';
 import 'features/pomodoro/data/timer_controller.dart';
@@ -58,6 +59,10 @@ Future<void> _initLinuxWindow() async {
   }
 }
 
+final _startupUpdateCheck = Provider<void>((ref) {
+  Future.microtask(() => ref.read(updateProvider.notifier).check());
+});
+
 class FocusApp extends ConsumerWidget {
   const FocusApp({super.key});
 
@@ -67,6 +72,8 @@ class FocusApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final preset = ref.watch(paletteProvider);
     final router = ref.watch(routerProvider);
+    // One silent check at startup feeds the red dot in Settings.
+    ref.watch(_startupUpdateCheck);
     final mini = ref.watch(miniWindowProvider);
 
     // Keep these alive for the whole app lifetime: the timer engine,
