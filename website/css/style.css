@@ -628,3 +628,17 @@ html[data-theme="light"] .hero-glow-two { background: radial-gradient(ellipse, r
 @media (hover: none) {
   .button:hover, .feature-card:hover, .download-card:hover { transform: none; }
 }
+
+
+/* Keep the What's New release-note cards visually flat and consistent. */
+.changelog-section .cl-item,
+.changelog-section .cl-item summary,
+.changelog-section .cl-item .release-tag,
+.changelog-section .cl-body {
+  box-shadow: none;
+  filter: none;
+  text-shadow: none;
+}
+.changelog-section .cl-item .release-tag {
+  background: var(--surface-2);
+}

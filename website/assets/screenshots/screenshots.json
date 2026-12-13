@@ -1,19 +1,67 @@
 {
   "screenshots": [
     {
-      "file": "dashboard.webp",
-      "title": "Dashboard",
-      "caption": "Your day at a glance.",
-      "titleKey": "shot.dashboard.title",
-      "captionKey": "shot.dashboard.caption",
+      "file": "home-dashboard.webp",
+      "title": "Home dashboard",
+      "caption": "Your day, priorities and upcoming events.",
+      "titleKey": "shot.home.title",
+      "captionKey": "shot.home.caption",
       "platform": "desktop"
     },
     {
-      "file": "focus-timer.webp",
+      "file": "tasks.webp",
+      "title": "Tasks",
+      "caption": "Organize daily tasks and track what is done.",
+      "titleKey": "shot.tasks.title",
+      "captionKey": "shot.tasks.caption",
+      "platform": "desktop"
+    },
+    {
+      "file": "timetable.webp",
+      "title": "Weekly timetable",
+      "caption": "Plan activities across the week with flexible time slots.",
+      "titleKey": "shot.timetable.title",
+      "captionKey": "shot.timetable.caption",
+      "platform": "desktop"
+    },
+    {
+      "file": "countdowns.webp",
+      "title": "Countdowns",
+      "caption": "Keep important dates and milestones in view.",
+      "titleKey": "shot.countdowns.title",
+      "captionKey": "shot.countdowns.caption",
+      "platform": "desktop"
+    },
+    {
+      "file": "focus-timer-new.webp",
       "title": "Focus timer",
-      "caption": "A focused study session with a clear break cycle.",
-      "titleKey": "shot.timer.title",
-      "captionKey": "shot.timer.caption",
+      "caption": "A focused session with a clear study and break cycle.",
+      "titleKey": "shot.focus.title",
+      "captionKey": "shot.focus.caption",
+      "platform": "desktop"
+    },
+    {
+      "file": "statistics-summary.webp",
+      "title": "Study statistics",
+      "caption": "Review study time, sessions and progress at a glance.",
+      "titleKey": "shot.statsSummary.title",
+      "captionKey": "shot.statsSummary.caption",
+      "platform": "desktop"
+    },
+    {
+      "file": "statistics-charts.webp",
+      "title": "Progress charts",
+      "caption": "Explore daily study activity and trends.",
+      "titleKey": "shot.statsCharts.title",
+      "captionKey": "shot.statsCharts.caption",
+      "platform": "desktop"
+    },
+    {
+      "file": "settings-palettes.webp",
+      "title": "Appearance & color palettes",
+      "caption": "Customize the interface with two-color palettes and theme options.",
+      "titleKey": "shot.palettes.title",
+      "captionKey": "shot.palettes.caption",
       "platform": "desktop"
     }
   ]

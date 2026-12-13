@@ -367,10 +367,19 @@
     if (last < text.length) parent.append(document.createTextNode(text.slice(last)));
   }
 
+  function cleanDisplayDash(value) {
+    return String(value ?? "").replace(/\u2013/g, " ").replace(/[ \t]{2,}/g, " ").trim();
+  }
+
   function renderReleaseNotes(markdown) {
     const box = create("div", { class: "cl-body" });
     let list = null;
-    for (const raw of (markdown || "").replace(/\r/g, "").split("\n")) {
+    const releaseLines = String(markdown || "").replace(/\r/g, "").split("\n").map(raw => {
+      // Preserve a list item if the release author used an en dash as its bullet.
+      const listLine = raw.replace(/^(\s*)\u2013\s+/, "$1- ");
+      return listLine.replace(/\u2013/g, " ").replace(/[ \t]{2,}/g, " ").trimEnd();
+    });
+    for (const raw of releaseLines) {
       const line = raw.trimEnd();
       let match;
       if (!line.trim()) { list = null; continue; }
@@ -405,7 +414,7 @@
     releases.slice(0, 8).forEach((release, index) => {
       const details = create("details", { class: "cl-item" });
       const summary = create("summary", {},
-        create("span", { class: "version", text: release.name || release.tag_name }),
+        create("span", { class: "version", text: cleanDisplayDash(release.name || release.tag_name) }),
         create("span", { class: "release-date", text: formatDate(release.published_at || release.created_at) })
       );
       if (index === 0) summary.append(create("span", { class: "release-tag", text: t("release.latest") }));
@@ -420,13 +429,13 @@
 
   function renderReleaseState(releases, latest) {
     const heroVersion = $("#hero-version");
-    if (heroVersion) heroVersion.textContent = t("hero.whatsNew", { tag: latest.tag_name });
+    if (heroVersion) heroVersion.textContent = t("hero.whatsNew", { tag: cleanDisplayDash(latest.tag_name) });
     const subtitle = $("#dl-sub");
     if (subtitle) subtitle.textContent = t("release.subtitle");
     const releaseBar = $("#release-bar");
     releaseBar.hidden = false;
     observeScrollReveal(releaseBar);
-    $("#rb-ver").textContent = "Focus " + latest.tag_name;
+    $("#rb-ver").textContent = "Focus " + cleanDisplayDash(latest.tag_name);
     const downloads = (latest.assets || []).reduce((sum, asset) => sum + (asset.download_count || 0), 0);
     const locale = ({ en: "en-US", ar: "ar", es: "es-ES", fr: "fr-FR" })[currentLanguage()];
     const downloadCount = new Intl.NumberFormat(locale).format(downloads);
