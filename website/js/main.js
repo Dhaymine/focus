@@ -47,12 +47,10 @@
     ".section-heading h2",
     ".section-heading > p",
     ".feature-card:not([hidden])",
-    ".palette-card:not([hidden])",
     ".screenshot-item",
     ".step-card",
     ".privacy-inner > *",
     ".release-summary",
-    ".palette-note",
     ".download-card",
     "#install-help-guides > details",
     ".changelog-list > *",
@@ -138,30 +136,6 @@
     });
     document.addEventListener("focus-language-change", () => {
       if (label) label.textContent = t(label.dataset.i18n || "features.showMore");
-    });
-  }
-
-  /* Expand/collapse the full two-color palette collection. */
-  const palettesToggle = $("#palettes-toggle");
-  const extraPaletteCards = Array.from(document.querySelectorAll(".palette-card-extra"));
-  if (palettesToggle && extraPaletteCards.length) {
-    const label = palettesToggle.querySelector("[data-i18n]");
-    const setPalettesExpanded = expanded => {
-      extraPaletteCards.forEach(card => { card.hidden = !expanded; });
-      if (expanded) observeScrollReveal($("#palette-grid"));
-      palettesToggle.setAttribute("aria-expanded", String(expanded));
-      const key = expanded ? "palettes.showLess" : "palettes.showMore";
-      if (label) {
-        label.dataset.i18n = key;
-        label.textContent = t(key);
-      }
-    };
-    setPalettesExpanded(false);
-    palettesToggle.addEventListener("click", () => {
-      setPalettesExpanded(palettesToggle.getAttribute("aria-expanded") !== "true");
-    });
-    document.addEventListener("focus-language-change", () => {
-      if (label) label.textContent = t(label.dataset.i18n || "palettes.showMore");
     });
   }
 

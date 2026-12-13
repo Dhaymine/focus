@@ -1,9 +1,5 @@
 # Focus website
 
-The website has been refreshed to match the current FOCUS app identity: a dark-first interface, a restrained violet-to-blue brand gradient, clear responsive cards, and a two-color palette showcase. The palette section mirrors the app's system: each palette contains exactly two colors, with the first six shown by default and the remaining palettes revealed with **See all palettes**.
-
-The redesign keeps the site static (plain HTML, CSS and JavaScript) and preserves the existing GitHub Releases download discovery, release notes, multilingual support, theme toggle, install guides, screenshot gallery, and GitHub Pages deployment workflow.
-
 A static website for Focus, built with plain HTML, CSS and JavaScript. It has no build step or framework dependency.
 
 The layout follows the same broad product-site structure used by Sideloadly: a compact top navigation, a clear product introduction and download action, a feature overview, a short getting-started section, release notes and FAQs. Focus has its own copy, colors, icons and layout. Both dark and light themes are included. The site supports English, Arabic (RTL), Spanish, and French.
