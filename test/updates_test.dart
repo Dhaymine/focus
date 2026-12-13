@@ -89,7 +89,11 @@ void main() {
 
   group('config', () {
     test('pages url', () {
-      expect(pagesUrlFor('Acme/Focus'), 'https://acme.github.io/focus/');
+      expect(pagesUrlFor('Acme/Focus'), 'https://acme.github.io/Focus/');
+      expect(
+        pagesUrlFor('dhaymine/focus'),
+        'https://dhaymine.github.io/focus/',
+      );
       expect(pagesUrlFor('acme/acme.github.io'), 'https://acme.github.io/');
       expect(pagesUrlFor(''), '');
     });
