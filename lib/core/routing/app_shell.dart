@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 import '../services/app_settings.dart';
 import '../utils/responsive.dart';
+import '../../features/updates/presentation/update_dot.dart';
 import 'shell_scope.dart';
 
 class _Dest {
@@ -107,7 +108,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final labels = [for (final d in destinations) d.label];
 
     final settingsButton = IconButton(
-      icon: const Icon(Icons.settings_outlined),
+      icon: const UpdateDotBadge(child: Icon(Icons.settings_outlined)),
       tooltip: l10n.settings,
       onPressed: () => context.push('/settings'),
     );
@@ -387,6 +388,7 @@ class _Sidebar extends StatelessWidget {
                   selected: false,
                   showLabel: showLabels,
                   onTap: onSettings,
+                  badge: true,
                 ),
               ),
             ],
@@ -405,14 +407,21 @@ class _SidebarItem extends StatelessWidget {
     required this.selected,
     required this.showLabel,
     required this.onTap,
+    this.badge = false,
   });
 
+  final bool badge;
   final IconData icon;
   final IconData selectedIcon;
   final String label;
   final bool selected;
   final bool showLabel;
   final VoidCallback onTap;
+
+  Widget _icon(IconData data, Color color) {
+    final icon = Icon(data, color: color);
+    return badge ? UpdateDotBadge(child: icon) : icon;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -426,7 +435,7 @@ class _SidebarItem extends StatelessWidget {
     final content = showLabel
         ? Row(
             children: [
-              Icon(selected ? selectedIcon : icon, color: color),
+              _icon(selected ? selectedIcon : icon, color),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
@@ -442,7 +451,7 @@ class _SidebarItem extends StatelessWidget {
               ),
             ],
           )
-        : Center(child: Icon(selected ? selectedIcon : icon, color: color));
+        : Center(child: _icon(selected ? selectedIcon : icon, color));
 
     final item = Semantics(
       button: true,

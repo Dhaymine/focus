@@ -41,7 +41,11 @@ class UpdateState {
   /// The newer release when [status] is [UpdateStatus.available].
   final ReleaseInfo? release;
 
-  bool get hasUpdate => status == UpdateStatus.available;
+  /// True while a newer release is known. A re-check in progress keeps the
+  /// previously found release, so opening Settings never hides the dot.
+  bool get hasUpdate =>
+      release != null &&
+      (status == UpdateStatus.available || status == UpdateStatus.checking);
 }
 
 /// Compares the latest release with [currentVersion].

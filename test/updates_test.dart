@@ -10,6 +10,7 @@ import 'package:focus/features/updates/data/update_controller.dart';
 import 'package:focus/features/updates/data/update_service.dart';
 import 'package:focus/features/updates/domain/release_info.dart';
 import 'package:focus/features/updates/presentation/release_notes.dart';
+import 'package:focus/features/updates/presentation/update_dot.dart';
 import 'package:focus/features/updates/presentation/updates_screen.dart';
 
 const _notes = '''## New Features
@@ -43,7 +44,75 @@ Widget _app(
   ),
 );
 
+class _FixedUpdate extends UpdateController {
+  _FixedUpdate(this._s);
+  final UpdateState _s;
+  @override
+  UpdateState build() => _s;
+}
+
+Widget _badge(UpdateState s) => ProviderScope(
+  overrides: [updateProvider.overrideWith(() => _FixedUpdate(s))],
+  child: const MaterialApp(
+    home: Scaffold(
+      body: Row(
+        children: [
+          UpdateDotBadge(child: Icon(Icons.settings_outlined)),
+          UpdateDotBadge(child: Icon(Icons.system_update_alt_rounded)),
+        ],
+      ),
+    ),
+  ),
+);
+
 void main() {
+  group('display version', () {
+    test('lowercase v prefix, no doubling', () {
+      expect(displayVersion('1.1.0'), 'v1.1.0');
+      expect(displayVersion('v1.2.0'), 'v1.2.0');
+      expect(displayVersion('V2.0.0'), 'v2.0.0');
+      expect(isNewerVersion('v1.2.0', 'v1.1.0'), isTrue);
+    });
+  });
+
+  group('shared red dot', () {
+    testWidgets('both dots show while an update is available', (t) async {
+      await t.pumpWidget(
+        _badge(
+          const UpdateState(
+            status: UpdateStatus.available,
+            release: ReleaseInfo(tag: 'v1.2.0', name: '', body: ''),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('update-dot')), findsNWidgets(2));
+      final sizes = t
+          .widgetList<UpdateDot>(find.byType(UpdateDot))
+          .map((_) => 10)
+          .toSet();
+      expect(sizes, {10});
+    });
+
+    testWidgets('a re-check in progress keeps the dots', (t) async {
+      await t.pumpWidget(
+        _badge(
+          const UpdateState(
+            status: UpdateStatus.checking,
+            release: ReleaseInfo(tag: 'v1.2.0', name: '', body: ''),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('update-dot')), findsNWidgets(2));
+    });
+
+    testWidgets('no dots when up to date', (t) async {
+      await t.pumpWidget(
+        _badge(const UpdateState(status: UpdateStatus.upToDate)),
+      );
+      expect(find.byKey(const ValueKey('update-dot')), findsNothing);
+    });
+  });
+
   group('versions', () {
     test('newer comparison', () {
       expect(isNewerVersion('v1.2.0', '1.1.9'), isTrue);
@@ -164,7 +233,7 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('Update Available'), findsOneWidget);
-      expect(find.text('FOCUS Version 9.9.9'), findsOneWidget);
+      expect(find.text('FOCUS Version v9.9.9'), findsOneWidget);
       expect(find.text("What's New"), findsOneWidget);
       expect(find.text('New Features'), findsOneWidget);
       expect(find.text('Bug Fixes'), findsOneWidget);

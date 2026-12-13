@@ -20,7 +20,10 @@ class UpdateController extends Notifier<UpdateState> {
   Future<void> check() async {
     if (state.status == UpdateStatus.checking) return;
     final previous = state;
-    state = const UpdateState(status: UpdateStatus.checking);
+    state = UpdateState(
+      status: UpdateStatus.checking,
+      release: previous.hasUpdate ? previous.release : null,
+    );
     final next = await checkForUpdate(
       config: ref.read(updateConfigProvider),
       fetch: ref.read(releaseFetcherProvider),

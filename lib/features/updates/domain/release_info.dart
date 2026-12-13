@@ -36,6 +36,10 @@ class ReleaseInfo {
   );
 }
 
+/// Display form with a lowercase `v` prefix: `1.1.0` / `V1.1.0` → `v1.1.0`.
+/// Only for showing; comparisons use [normalizeVersion].
+String displayVersion(String v) => 'v${normalizeVersion(v)}';
+
 /// `v1.2.3`, `V1.2.3-beta` → `1.2.3-beta`.
 String normalizeVersion(String v) {
   final t = v.trim();

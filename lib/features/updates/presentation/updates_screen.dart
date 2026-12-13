@@ -61,25 +61,23 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
     final state = ref.watch(updateProvider);
     final checking = state.status == UpdateStatus.checking;
 
-    final Widget status = switch (state.status) {
-      UpdateStatus.available => _Available(
-        release: state.release!,
-        onDownload: _download,
-      ),
-      UpdateStatus.upToDate => _Message(
-        icon: Icons.check_circle_rounded,
-        text: ui.t('updUpToDate'),
-      ),
-      UpdateStatus.error => _Message(
-        icon: Icons.cloud_off_rounded,
-        text: ui.t('updError'),
-      ),
-      UpdateStatus.notConfigured => _Message(
-        icon: Icons.info_outline_rounded,
-        text: ui.t('updNotConfigured'),
-      ),
-      _ => const SizedBox.shrink(),
-    };
+    final Widget status = state.hasUpdate
+        ? _Available(release: state.release!, onDownload: _download)
+        : switch (state.status) {
+            UpdateStatus.upToDate => _Message(
+              icon: Icons.check_circle_rounded,
+              text: ui.t('updUpToDate'),
+            ),
+            UpdateStatus.error => _Message(
+              icon: Icons.cloud_off_rounded,
+              text: ui.t('updError'),
+            ),
+            UpdateStatus.notConfigured => _Message(
+              icon: Icons.info_outline_rounded,
+              text: ui.t('updNotConfigured'),
+            ),
+            _ => const SizedBox.shrink(),
+          };
 
     return Scaffold(
       appBar: AppBar(title: Text(ui.t('updTitle'))),
@@ -90,7 +88,7 @@ class _UpdatesScreenState extends ConsumerState<UpdatesScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    ui.t('updCurrent', {'v': kAppVersion}),
+                    ui.t('updCurrent', {'v': displayVersion(kAppVersion)}),
                     style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                   ),
                 ),
@@ -176,7 +174,7 @@ class _Available extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                ui.t('updVersion', {'v': release.version}),
+                ui.t('updVersion', {'v': displayVersion(release.version)}),
                 key: const ValueKey('update-version'),
                 style: theme.textTheme.titleMedium?.copyWith(color: muted),
               ),

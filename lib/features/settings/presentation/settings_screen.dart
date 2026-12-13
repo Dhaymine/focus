@@ -16,6 +16,7 @@ import '../../../shared/widgets/theme_mode_selector.dart';
 import '../../sync/presentation/sync_screen.dart';
 import '../../updates/data/update_controller.dart';
 import '../../updates/domain/release_info.dart';
+import '../../updates/presentation/update_dot.dart';
 import '../../updates/presentation/updates_screen.dart';
 import '../../sync/presentation/sync_strings.dart';
 
@@ -140,6 +141,42 @@ class SettingsScreen extends ConsumerWidget {
       body: PageBody(
         children: [
           AppCard(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()),
+            ),
+            child: Row(
+              children: [
+                const UpdateDotBadge(
+                  child: Icon(Icons.system_update_alt_rounded),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ui.t('updTitle'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        updateAvailable
+                            ? ui.t('updAvailable')
+                            : ui.t('updSubtitle'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          AppCard(
             onTap: () => Navigator.of(
               context,
             ).push(MaterialPageRoute<void>(builder: (_) => const SyncScreen())),
@@ -159,64 +196,6 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       Text(
                         sync.t('subtitle'),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          AppCard(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()),
-            ),
-            child: Row(
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const Icon(Icons.system_update_alt_rounded),
-                    // Red dot only while a newer release exists.
-                    if (updateAvailable)
-                      PositionedDirectional(
-                        top: -2,
-                        end: -3,
-                        child: Container(
-                          key: const ValueKey('update-dot'),
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: theme.colorScheme.surface,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ui.t('updTitle'),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        updateAvailable
-                            ? ui.t('updAvailable')
-                            : ui.t('updSubtitle'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,
                         ),
@@ -348,7 +327,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       Text(x.t('devBy'), style: theme.textTheme.bodyMedium),
                       Text(
-                        x.t('version', {'v': kAppVersion}),
+                        x.t('version', {'v': displayVersion(kAppVersion)}),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,
                         ),
