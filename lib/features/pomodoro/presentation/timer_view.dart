@@ -88,10 +88,7 @@ class TimerView extends StatelessWidget {
       bg = TimerBackground.gradient;
     }
     final plain = bg == TimerBackground.plain;
-    // Auto background = the palette gradient; a chosen gradient uses its theme.
-    final timerTheme = TimerThemes.byId(
-      bg == TimerBackground.auto ? TimerThemes.autoId : appearance.themeId,
-    );
+    final timerTheme = TimerThemes.byId(appearance.themeId);
     final palette = context.palette;
     final plainColor = appearance.plainColorValue != null
         ? Color(appearance.plainColorValue!)
@@ -136,7 +133,7 @@ class TimerView extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
         color: plain ? plainFill : null,
-        gradient: (bg == TimerBackground.gradient || bg == TimerBackground.auto)
+        gradient: bg == TimerBackground.gradient
             ? LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -182,27 +179,25 @@ class TimerView extends StatelessWidget {
                   ),
                 ],
               );
-              content = appearance.showRing
-                  ? ProgressRing(
-                      value: progress,
-                      size: side,
-                      strokeWidth: side * 0.06,
-                      colors: [
-                        accent,
-                        Color.alphaBlend(
-                          Colors.white.withValues(alpha: 0.28),
-                          accent,
-                        ),
-                      ],
-                      trackColor: onColor.withValues(alpha: 0.15),
-                      child: Padding(
-                        padding: EdgeInsets.all(side * 0.14),
-                        // Scales the label + time down with the ring instead
-                        // of overflowing it.
-                        child: FittedBox(fit: BoxFit.scaleDown, child: inner),
-                      ),
-                    )
-                  : inner;
+              content = ProgressRing(
+                value: progress,
+                size: side,
+                strokeWidth: side * 0.06,
+                colors: [
+                  accent,
+                  Color.alphaBlend(
+                    Colors.white.withValues(alpha: 0.28),
+                    accent,
+                  ),
+                ],
+                trackColor: onColor.withValues(alpha: 0.15),
+                child: Padding(
+                  padding: EdgeInsets.all(side * 0.14),
+                  // Scales the label + time down with the ring instead of
+                  // overflowing it.
+                  child: FittedBox(fit: BoxFit.scaleDown, child: inner),
+                ),
+              );
             case TimerStyle.digital:
               content = Column(
                 mainAxisSize: MainAxisSize.min,

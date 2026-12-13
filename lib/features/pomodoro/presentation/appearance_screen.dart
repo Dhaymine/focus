@@ -160,13 +160,6 @@ class AppearanceScreen extends ConsumerWidget {
                   value: a.style,
                   onChanged: (v) => ctl.update(a.copyWith(style: v)),
                 ),
-                if (a.style == TimerStyle.circular)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.showRing),
-                    value: a.showRing,
-                    onChanged: (v) => ctl.update(a.copyWith(showRing: v)),
-                  ),
               ],
             ),
           ),
@@ -178,7 +171,6 @@ class AppearanceScreen extends ConsumerWidget {
                 title(l10n.backgroundLabel),
                 RectChoiceRow<TimerBackground>(
                   items: [
-                    (TimerBackground.auto, l10n.accentAuto),
                     (TimerBackground.plain, l10n.bgPlain),
                     (TimerBackground.gradient, l10n.bgGradient),
                     (TimerBackground.photo, l10n.bgPhoto),

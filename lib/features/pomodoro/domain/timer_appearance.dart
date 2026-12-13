@@ -5,9 +5,9 @@ import '../../../core/theme/palette_presets.dart';
 
 enum TimerStyle { circular, digital, minimal }
 
-/// [auto] follows the global palette; [plain] is one solid color; [gradient]
-/// is a chosen gradient (its own Auto choice follows the palette too).
-enum TimerBackground { auto, plain, gradient, photo }
+/// There is a single Auto: the "Auto" gradient inside [gradient], which
+/// follows the global palette.
+enum TimerBackground { plain, gradient, photo }
 
 class TimerTheme {
   const TimerTheme(this.id, this.colors, this.accent);
@@ -142,8 +142,7 @@ class TimerAppearance {
     this.accentValue,
     this.fontId = 'default',
     this.fontScale = 1.0,
-    this.showRing = true,
-    this.background = TimerBackground.auto,
+    this.background = TimerBackground.gradient,
     this.photoPath,
     this.plainColorValue,
   });
@@ -153,7 +152,6 @@ class TimerAppearance {
   final int? accentValue;
   final String fontId;
   final double fontScale;
-  final bool showRing;
   final TimerBackground background;
   final String? photoPath;
 
@@ -167,7 +165,6 @@ class TimerAppearance {
     bool clearAccent = false,
     String? fontId,
     double? fontScale,
-    bool? showRing,
     TimerBackground? background,
     String? photoPath,
     bool clearPhoto = false,
@@ -180,7 +177,6 @@ class TimerAppearance {
       accentValue: clearAccent ? null : (accentValue ?? this.accentValue),
       fontId: fontId ?? this.fontId,
       fontScale: fontScale ?? this.fontScale,
-      showRing: showRing ?? this.showRing,
       background: background ?? this.background,
       photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
       plainColorValue: clearPlainColor
@@ -195,7 +191,6 @@ class TimerAppearance {
     'accent': accentValue,
     'fontId': fontId,
     'fontScale': fontScale,
-    'showRing': showRing,
     'background': background.name,
     'photo': photoPath,
     'plainColor': plainColorValue,
@@ -211,10 +206,10 @@ class TimerAppearance {
       accentValue: (j['accent'] as num?)?.toInt(),
       fontId: (j['fontId'] as String?) ?? 'default',
       fontScale: ((j['fontScale'] as num?)?.toDouble() ?? 1.0).clamp(0.7, 1.5),
-      showRing: j['showRing'] != false,
+      // The short-lived top-level "auto" background is now Dégradé → Auto.
       background: TimerBackground.values.firstWhere(
         (e) => e.name == j['background'],
-        orElse: () => TimerBackground.auto,
+        orElse: () => TimerBackground.gradient,
       ),
       photoPath: j['photo'] as String?,
       plainColorValue: (j['plainColor'] as num?)?.toInt(),

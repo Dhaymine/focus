@@ -47,24 +47,8 @@ class HomeScreen extends ConsumerWidget {
         ? statusText(l10n, snap)
         : '${statusText(l10n, snap)} · ${segmentName(l10n, snap.segment.type)}';
 
-    return PageBody(
-      scaleText: true,
-      children: [
-        const HomeDate(),
-        const SizedBox(height: 20),
-        ResponsiveGrid(
-          minItemWidth: 320,
-          children: [
-            AppCard(
-              child: LayoutBuilder(
-                builder: (context, c) {
-                  // The ring follows the card width (never wider than 40%)
-                  // so it is drawn whole and the text keeps its room.
-                  final grow = ContentScale.of(context);
-                  final ring = c.maxWidth.isFinite
-                      ? (c.maxWidth * 0.4).clamp(72.0, 110.0 * grow)
-                      : 110.0;
-                  return Row(
+    final wide = DesktopLayout.isWide(context);
+    Widget ringRow(double ring) => Row(
                     children: [
                       ProgressRing(
                         value: progress,
@@ -102,8 +86,34 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ],
                   );
-                },
-              ),
+
+    return PageBody(
+      scaleText: true,
+      children: [
+        const HomeDate(),
+        const SizedBox(height: 20),
+        ResponsiveGrid(
+          // Wide windows: equal-height rows (no LayoutBuilder in the cards).
+          balanced: wide,
+          maxItemWidth: 900,
+          minItemWidth: 320,
+          children: [
+            AppCard(
+              child: wide
+                  ? Builder(
+                      builder: (context) =>
+                          ringRow(110 * ContentScale.of(context)),
+                    )
+                  : LayoutBuilder(
+                      builder: (context, c) {
+                        // The ring follows the card width (never wider than
+                        // 40%) so it is drawn whole and the text keeps room.
+                        final ring = c.maxWidth.isFinite
+                            ? (c.maxWidth * 0.4).clamp(72.0, 110.0)
+                            : 110.0;
+                        return ringRow(ring);
+                      },
+                    ),
             ),
             AppCard(
               child: Column(
@@ -142,6 +152,8 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         ResponsiveGrid(
+          balanced: wide,
+          maxItemWidth: 460,
           minItemWidth: 200,
           children: [
             StatTile(
@@ -168,6 +180,8 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         ResponsiveGrid(
+          balanced: wide,
+          maxItemWidth: 900,
           minItemWidth: 320,
           children: [
             AppCard(

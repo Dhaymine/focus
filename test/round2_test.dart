@@ -421,15 +421,42 @@ void main() {
       expect(timerThemeColors(auto, p2), isNot(timerThemeColors(auto, p1)));
     });
 
-    test('background types: Auto first, accent independent', () {
-      expect(TimerBackground.values.first, TimerBackground.auto);
+    test('defaults: Dégradé → Auto, accent Auto; no top-level Auto', () {
+      expect(TimerBackground.values, [
+        TimerBackground.plain,
+        TimerBackground.gradient,
+        TimerBackground.photo,
+      ]);
       const a = TimerAppearance();
-      expect(a.background, TimerBackground.auto);
-      final b = a.copyWith(accentValue: 0xFF22C55E);
-      expect(b.background, a.background);
-      expect(b.themeId, a.themeId);
-      final c = b.copyWith(background: TimerBackground.plain);
-      expect(c.accentValue, 0xFF22C55E);
+      expect(a.background, TimerBackground.gradient);
+      expect(a.themeId, TimerThemes.autoId);
+      expect(a.accentValue, isNull);
+      // Nothing saved at all → same defaults.
+      final fresh = TimerAppearance.fromJson(const {});
+      expect(fresh.background, TimerBackground.gradient);
+      expect(fresh.themeId, TimerThemes.autoId);
+      expect(fresh.accentValue, isNull);
+    });
+
+    test('saved preferences are kept; background and accent independent', () {
+      final saved = TimerAppearance.fromJson({
+        'background': 'plain',
+        'themeId': 'sunset',
+        'accent': 0xFF22C55E,
+        'showRing': false, // removed option: ignored
+      });
+      expect(saved.background, TimerBackground.plain);
+      expect(saved.themeId, 'sunset');
+      expect(saved.accentValue, 0xFF22C55E);
+      // The short-lived top-level "auto" background maps to Dégradé.
+      final old = TimerAppearance.fromJson({'background': 'auto'});
+      expect(old.background, TimerBackground.gradient);
+      final b = saved.copyWith(background: TimerBackground.gradient);
+      expect(b.accentValue, saved.accentValue);
+      final c = saved.copyWith(accentValue: 0xFFEF4444);
+      expect(c.background, saved.background);
+      expect(c.themeId, saved.themeId);
+      expect(saved.toJson().containsKey('showRing'), isFalse);
     });
   });
 }

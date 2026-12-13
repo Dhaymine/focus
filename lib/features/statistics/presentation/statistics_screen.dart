@@ -65,6 +65,48 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
 
     final recent = entries.take(30).toList();
 
+    Widget studyCard({required bool withNote}) => AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title(l10n.chartStudyTitle),
+              _DayBarChart(
+                days: days,
+                values: study,
+                color: context.palette.selected,
+                goal: goal.toDouble(),
+                // Stored values stay in minutes; only the display is h + min.
+                tooltip: (v) => formatMinutes(l10n, v.round()),
+                goalLabel: (v) => formatMinutes(l10n, v.round()),
+                locale: locale,
+              ),
+              if (withNote) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.statsGoalNote,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              ],
+            ],
+          ),
+        );
+
+    final tasksCard = AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title(l10n.chartTasksTitle),
+              _DayBarChart(
+                days: days,
+                values: doneTasks,
+                color: context.palette.primary,
+                tooltip: (v) => l10n.tasksCountLabel(v.round()),
+                locale: locale,
+              ),
+            ],
+          ),
+        );
+
     return PageBody(
       scaleText: true,
       children: [
@@ -135,45 +177,27 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
           onChanged: (v) => setState(() => _range = v),
         ),
         const SizedBox(height: 16),
-        AppCard(
-          child: Column(
+        if (DesktopLayout.isWide(context)) ...[
+          // Wide windows: the two charts side by side with the same structure
+          // and height; the goal note moves below them.
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              title(l10n.chartStudyTitle),
-              _DayBarChart(
-                days: days,
-                values: study,
-                color: context.palette.selected,
-                goal: goal.toDouble(),
-                // Stored values stay in minutes; only the display is h + min.
-                tooltip: (v) => formatMinutes(l10n, v.round()),
-                goalLabel: (v) => formatMinutes(l10n, v.round()),
-                locale: locale,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.statsGoalNote,
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              ),
+              Expanded(child: studyCard(withNote: false)),
+              const SizedBox(width: 16),
+              Expanded(child: tasksCard),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              title(l10n.chartTasksTitle),
-              _DayBarChart(
-                days: days,
-                values: doneTasks,
-                color: context.palette.primary,
-                tooltip: (v) => l10n.tasksCountLabel(v.round()),
-                locale: locale,
-              ),
-            ],
+          const SizedBox(height: 8),
+          Text(
+            l10n.statsGoalNote,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
-        ),
+        ] else ...[
+          studyCard(withNote: true),
+          const SizedBox(height: 16),
+          tasksCard,
+        ],
         const SizedBox(height: 16),
         AppCard(
           child: Column(
